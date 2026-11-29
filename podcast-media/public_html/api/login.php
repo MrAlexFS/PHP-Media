@@ -1,0 +1,92 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * API: вход в систему.
+ * Принимает JSON: { login, password }, где login — ник или email.
+ * Блокирует неактивные и неподтверждённые аккаунты.
+ */
+
+require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
+
+requireMethod('POST');
+
+$data = requestJson();
+
+$login = clip((string) ($data['login'] ?? ''), 254);
+$password = (string) ($data['password'] ?? '');
+
+$errors = [];
+
+if ($login === '') {
+    $errors['login'] = 'Введите логин или email.';
+}
+
+if ($password === '') {
+    $errors['password'] = 'Введите пароль.';
+}
+
+if ($errors !== []) {
+    jsonFail(400, 'Заполните все поля.', $errors);
+}
+
+$stmt = $pdo->prepare(
+    'SELECT id, username, display_name, email, phone, role, password_hash,
+            is_verified, is_active, session_version
+     FROM users
+     WHERE username = :login OR email = :email
+     LIMIT 1'
+);
+
+$stmt->execute(['login' => $login, 'email' => $login]);
+$user = $stmt->fetch();
+
+if ($user === false || !password_verify($password, (string) $user['password_hash'])) {
+    jsonFail(401, 'Неверный логин или пароль.', [
+        'login' => 'Неверный логин или пароль.',
+        'password' => 'Неверный логин или пароль.',
+    ]);
+}
+
+if ((int) $user['is_active'] !== 1) {
+    jsonFail(403, 'Учётная запись заблокирована администратором.');
+}
+
+if ((int) $user['is_verified'] !== 1) {
+    jsonFail(403, 'Аккаунт не подтверждён. Пройдите верификацию.');
+}
+
+// Обновляем хеш, если изменились параметры алгоритма.
+if (password_needs_rehash((string) $user['password_hash'], PASSWORD_BCRYPT, ['cost' => 12])) {
+    $rehash = $pdo->prepare(
+        'UPDATE users SET password_hash = :hash WHERE id = :id'
+    );
+
+    $rehash->execute([
+        'hash' => password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]),
+        'id' => (int) $user['id'],
+    ]);
+}
+
+session_regenerate_id(true);
+
+$_SESSION['user_id'] = (int) $user['id'];
+$_SESSION['session_version'] = (int) ($user['session_version'] ?? 0);
+$_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+
+jsonOut([
+    'status' => 'logged_in',
+    'message' => 'Добро пожаловать!',
+    'authenticated' => true,
+    'csrf' => $_SESSION['csrf_token'],
+    'user' => [
+        'id' => (int) $user['id'],
+        'username' => (string) $user['username'],
+        'display_name' => (string) ($user['display_name'] ?? ''),
+        'email' => (string) $user['email'],
+        'phone' => (string) ($user['phone'] ?? ''),
+        'role' => (string) $user['role'],
+        'can_upload' => in_array($user['role'], ['editor', 'admin'], true),
+        'is_admin' => $user['role'] === 'admin',
+    ],
+]);

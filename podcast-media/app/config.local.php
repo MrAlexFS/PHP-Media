@@ -10,6 +10,7 @@ return [
 
     'storage_root' => dirname(__DIR__) . '/storage',
 
-    // ВСТАВЬТЕ СЮДА ВАШ CLIENT ID ОТ JAMENDO:
+    // OAuth-токен Яндекс.Музыки. Можно переопределить в админке
+    // (Студия → Яндекс.Музыка), значение из БД имеет приоритет.
     'yandex_token' => 'y0__wgBENC_vaUHGN74BiDxvIHqGTDr866LCB4Fw4nCZfEt0HGU-9b2G4VGhEgK',
 ];

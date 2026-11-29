@@ -1,101 +1,130 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__)
-    . '/app/bootstrap.php';
+/**
+ * Отдача обложек треков и подкастов.
+ *
+ * GET cover.php?id=<track_id>          — обложка трека;
+ * GET cover.php?podcast=<podcast_id>   — обложка подкаста.
+ *
+ * Если своей обложки нет, она подтягивается из Яндекс.Музыки
+ * и сохраняется в закрытом хранилище. Если найти не удалось —
+ * отдаётся брендированная SVG-заглушка (без 404, чтобы в списках
+ * не было «битых» картинок).
+ */
 
-$pdo = appDb();
-$user = requireAuthenticatedUser($pdo);
+require_once dirname(__DIR__) . '/app/bootstrap.php';
+require_once dirname(__DIR__) . '/app/cover_service.php';
 
-$trackId = filter_input(
-    INPUT_GET,
-    'id',
-    FILTER_VALIDATE_INT,
-    ['options' => ['min_range' => 1]]
-);
+$user = requireAuth($pdo);
 
-if ($trackId === false || $trackId === null) {
-    sendPlainError(400, 'Некорректный ID материала.');
+$kind = 'track';
+$id = intParam($_GET, 'id', 1);
+
+if ($id === null) {
+    $podcastId = intParam($_GET, 'podcast', 1);
+
+    if ($podcastId === null) {
+        jsonFail(400, 'Некорректный идентификатор обложки.');
+    }
+
+    $kind = 'podcast';
+    $id = $podcastId;
 }
 
-$stmt = $pdo->prepare(
-    'SELECT cover_path, status, uploader_id
-     FROM tracks
-     WHERE id = :id
-     LIMIT 1'
-);
+if ($kind === 'track') {
+    $stmt = $pdo->prepare(
+        'SELECT id, title, cover_path, status, uploader_id
+         FROM tracks
+         WHERE id = :id
+         LIMIT 1'
+    );
+    $stmt->execute(['id' => $id]);
+    $row = $stmt->fetch();
 
-$stmt->execute(['id' => $trackId]);
-$track = $stmt->fetch();
+    $isAllowed = $row !== false && (
+        $row['status'] === 'published'
+        || canManageTrack($user, $row)
+    );
 
-if (!$track || empty($track['cover_path'])) {
-    sendPlainError(404, 'Обложка не найдена.');
+    $title = $row === false ? '' : (string) $row['title'];
+} else {
+    $stmt = $pdo->prepare(
+        'SELECT id, title, cover_path, status, created_by
+         FROM podcasts
+         WHERE id = :id
+         LIMIT 1'
+    );
+    $stmt->execute(['id' => $id]);
+    $row = $stmt->fetch();
+
+    $isAllowed = $row !== false && (
+        $row['status'] === 'published'
+        || $user['role'] === 'admin'
+        || (
+            $row['created_by'] !== null
+            && (int) $row['created_by'] === (int) $user['id']
+        )
+    );
+
+    $title = $row === false ? '' : (string) $row['title'];
 }
-
-$isAllowed = (
-    $track['status'] === 'published'
-    || $user['role'] === 'admin'
-    || (
-        $user['role'] === 'editor'
-        && $track['uploader_id'] !== null
-        && (int) $track['uploader_id'] === (int) $user['id']
-    )
-);
 
 if (!$isAllowed) {
-    sendPlainError(404, 'Обложка не найдена.');
+    jsonFail(404, 'Обложка не найдена.');
 }
 
-if (!preg_match(
-    '~\Acovers/([a-f0-9]{32}\.(?:jpg|jpeg|png|webp))\z~',
-    (string) $track['cover_path'],
-    $matches
-)) {
-    sendPlainError(404, 'Обложка не найдена.');
+// Освобождаем сессию до возможного сетевого поиска обложки:
+// списки с десятками обложек не должны выстраиваться в очередь.
+session_write_close();
+
+$absolute = null;
+$mime = null;
+
+if (!empty($row['cover_path'])) {
+    $absolute = resolveStoredCoverPath((string) $row['cover_path']);
+    $mime = $absolute === null ? null : coverMimeByPath($absolute);
 }
 
-$baseDirectory = realpath(COVER_STORAGE_DIR);
+if ($absolute === null) {
+    $resolved = resolveCover($pdo, $kind, $id);
 
-if ($baseDirectory === false) {
-    sendPlainError(404, 'Обложка не найдена.');
+    if ($resolved !== null) {
+        $absolute = $resolved['absolute'];
+        $mime = $resolved['mime'];
+    }
 }
 
-$path = realpath(
-    $baseDirectory . DIRECTORY_SEPARATOR . $matches[1]
-);
-
-if (
-    $path === false
-    || !str_starts_with(
-        $path,
-        $baseDirectory . DIRECTORY_SEPARATOR
-    )
-    || !is_file($path)
-    || !is_readable($path)
-) {
-    sendPlainError(404, 'Обложка не найдена.');
-}
-
-$extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-
-$mimeMap = [
-    'jpg' => 'image/jpeg',
-    'jpeg' => 'image/jpeg',
-    'png' => 'image/png',
-    'webp' => 'image/webp',
-];
-
-if (!isset($mimeMap[$extension])) {
-    sendPlainError(404, 'Обложка не найдена.');
-}
-
-header('Content-Type: ' . $mimeMap[$extension]);
-header('Content-Disposition: inline; filename="cover-'
-    . (int) $trackId . '.' . $extension . '"');
 header('X-Content-Type-Options: nosniff');
-header('Cache-Control: private, no-store');
+header('Cache-Control: private, max-age=3600');
 
-header('Content-Length: ' . filesize($path));
+if ($absolute !== null && $mime !== null) {
+    $fileSize = filesize($absolute);
 
-readfile($path);
+    if ($fileSize !== false && $fileSize > 0) {
+        header('Content-Type: ' . $mime);
+        header('Content-Length: ' . $fileSize);
+        header('Content-Disposition: inline; filename="cover-'
+            . $id . '.' . pathinfo($absolute, PATHINFO_EXTENSION) . '"');
+
+        readfile($absolute);
+        exit;
+    }
+}
+
+// Заглушка: всегда валидная картинка.
+$svg = placeholderCoverSvg($title, $id);
+$etag = '"' . md5($svg) . '"';
+
+if (($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === $etag) {
+    http_response_code(304);
+    exit;
+}
+
+header('Content-Type: image/svg+xml; charset=utf-8');
+header('Content-Length: ' . strlen($svg));
+header('ETag: ' . $etag);
+header('Cache-Control: private, max-age=600');
+
+echo $svg;
 exit;

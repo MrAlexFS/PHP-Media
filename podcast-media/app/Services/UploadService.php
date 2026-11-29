@@ -29,13 +29,16 @@ function validateIncomingUpload(
     $errorCode = (int) $file['error'];
 
     if ($errorCode !== UPLOAD_ERR_OK) {
+        $limitMb = (int) round($maxBytes / 1048576);
+
         $message = match ($errorCode) {
             UPLOAD_ERR_INI_SIZE,
             UPLOAD_ERR_FORM_SIZE =>
-                "Файл {$label} превышает допустимый размер.",
+                "Файл {$label} превышает лимит сервера. "
+                . "Максимальный размер — {$limitMb} МБ.",
 
             UPLOAD_ERR_PARTIAL =>
-                "Файл {$label} загружен не полностью.",
+                "Файл {$label} загружен не полностью. Попробуйте снова.",
 
             UPLOAD_ERR_NO_TMP_DIR =>
                 'На сервере отсутствует временная директория.',
@@ -58,15 +61,17 @@ function validateIncomingUpload(
     }
 
     $actualSize = filesize($file['tmp_name']);
+    $limitMb = (int) round($maxBytes / 1048576);
 
-    if (
-        $actualSize === false
-        || $actualSize < 1
-        || $actualSize > $maxBytes
-        || (int) ($file['size'] ?? 0) > $maxBytes
-    ) {
+    if ($actualSize === false || $actualSize < 1) {
         throw new UploadValidationException(
-            "Недопустимый размер файла {$label}."
+            "Файл {$label} пустой или недоступен для чтения."
+        );
+    }
+
+    if ($actualSize > $maxBytes || (int) ($file['size'] ?? 0) > $maxBytes) {
+        throw new UploadValidationException(
+            "Файл {$label} слишком большой: максимум {$limitMb} МБ."
         );
     }
 
@@ -162,11 +167,22 @@ function storeAudioUpload(?array $file): array
             'audio/ogg',
             'application/ogg',
         ],
+
+        'm4a' => [
+            'audio/mp4',
+            'audio/x-m4a',
+            'audio/m4a',
+        ],
+
+        'mp4' => [
+            'audio/mp4',
+            'video/mp4',
+        ],
     ];
 
     if (!isset($allowed[$extension])) {
         throw new UploadValidationException(
-            'Разрешены только файлы MP3, WAV и OGG.'
+            'Разрешены только файлы MP3, WAV, OGG, M4A и MP4.'
         );
     }
 
@@ -213,6 +229,8 @@ function storeAudioUpload(?array $file): array
             'mp3' => 'audio/mpeg',
             'wav' => 'audio/wav',
             'ogg' => 'audio/ogg',
+            'm4a' => 'audio/mp4',
+            'mp4' => 'audio/mp4',
         },
         'size_bytes' => $upload['size_bytes'],
     ];

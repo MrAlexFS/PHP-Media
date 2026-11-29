@@ -71,6 +71,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 /**
  * Возвращает подключение PDO.
  * Подключение создаётся только один раз за запрос.
+ * Также определяет глобальную переменную $pdo.
  */
 function appDb(): PDO
 {
@@ -108,43 +109,31 @@ function appDb(): PDO
         PDO::ATTR_EMULATE_PREPARES => false,
     ]);
 
+    // Определяем глобальную переменную $pdo для обратной совместимости
+    $GLOBALS['pdo'] = $pdo;
+
     return $pdo;
 }
 
 /**
+ * Общие помощники: экранирование, CSRF, JSON, RBAC.
+ */
+require_once __DIR__ . '/helpers.php';
+
+// Инициализируем PDO при загрузке bootstrap
+$pdo = appDb();
+
+/**
  * Возвращает текущего активного пользователя.
  * Роль проверяется по БД, а не только по данным сессии.
+ * Возвращает полную запись (id, username, email, role, is_active и т.д.).
  */
 function requireAuthenticatedUser(PDO $pdo): array
 {
-    $userId = filter_var(
-        $_SESSION['user_id'] ?? null,
-        FILTER_VALIDATE_INT,
-        ['options' => ['min_range' => 1]]
-    );
+    $user = currentUser($pdo);
 
-    if ($userId === false) {
+    if ($user === null) {
         sendPlainError(401, 'Необходима авторизация.');
-    }
-
-    $stmt = $pdo->prepare(
-        'SELECT id, role, is_active
-         FROM users
-         WHERE id = :id
-         LIMIT 1'
-    );
-
-    $stmt->execute(['id' => $userId]);
-    $user = $stmt->fetch();
-
-    if (!$user || (int) $user['is_active'] !== 1) {
-        $_SESSION = [];
-        session_regenerate_id(true);
-
-        sendPlainError(
-            401,
-            'Учётная запись неактивна или не найдена.'
-        );
     }
 
     return $user;

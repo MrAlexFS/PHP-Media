@@ -1,0 +1,25 @@
+# ============================================================
+# Корень проекта. Публичная директория — только public_html/.
+# Эти правила закрывают служебные каталоги и файлы, если сайт
+# открыт по адресу вида http://localhost/.../podcast-media/.
+# ============================================================
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Служебные каталоги и git недоступны по HTTP.
+    RewriteRule ^(app|storage|tools|vendor|\.git) - [F,L]
+</IfModule>
+
+<FilesMatch "\.(sql|md|log|ini|lock|json|txt|dist|bak)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule !mod_authz_core.c>
+    <FilesMatch "\.(sql|md|log|ini|lock|json|txt|dist|bak)$">
+        Order allow,deny
+        Deny from all
+    </FilesMatch>
+</IfModule>
