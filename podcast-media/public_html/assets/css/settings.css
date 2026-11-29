@@ -813,3 +813,17 @@ html[data-theme="light"] #view-wave .vis-btn.active {
     background: rgba(255, 255, 255, 0.2);
     color: #ffffff;
 }
+/* Активные Shuffle/Repeat в светлой теме «Моей волны». */
+html[data-theme="light"] #view-wave .wave-mode-btn.is-active {
+    color: #e11d48;
+    opacity: 1;
+    filter: drop-shadow(0 0 9px rgba(225, 29, 72, 0.28));
+}
+
+html[data-theme="light"] #view-wave .wave-mode-btn:hover {
+    color: #e11d48;
+}
+
+html[data-theme="light"] .bp-btn.is-active {
+    color: #e11d48;
+}

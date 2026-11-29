@@ -19,6 +19,9 @@
         queue: [],
         index: -1,
         track: null,
+        originalQueue: null,
+        isShuffle: false,
+        repeatMode: 'off',
         favorites: new Set(),
         dislikes: new Set(),
         view: 'search',
@@ -48,6 +51,7 @@
         preloadEl: null,
         preloadedKey: '',
         pendingPodcastPlay: false,
+        resetPodcastPosition: false,
         autoplayArmed: false,
         autoplayTrackKey: '',
         autoStarted: false,
@@ -57,6 +61,8 @@
     };
 
     const POSITIONS_KEY = 'mediateka_positions_v1';
+    const SHUFFLE_KEY = 'mediateka_player_shuffle_v1';
+    const REPEAT_KEY = 'mediateka_player_repeat_v1';
     const SEARCH_DEBOUNCE = 350;
     let searchTimer = null;
 
@@ -97,6 +103,219 @@
         if (url.startsWith('data:')) return '';
         if (url.startsWith('javascript:')) return '';
         return url;
+    }
+
+    function trackIdentity(track) {
+        if (!track) return '';
+        return String(
+            track.uid
+            || track.id
+            || track.audio
+            || track.title
+            || ''
+        );
+    }
+
+    function cloneQueue(queue) {
+        return Array.isArray(queue) ? queue.slice() : [];
+    }
+
+    function findTrackPosition(queue, key) {
+        if (!Array.isArray(queue) || key === '') return -1;
+
+        for (let i = 0; i < queue.length; i += 1) {
+            if (trackIdentity(queue[i]) === key) return i;
+        }
+
+        return -1;
+    }
+
+    /** Fisher–Yates для копии массива. */
+    function shuffledCopy(items) {
+        const result = items.slice();
+
+        for (let i = result.length - 1; i > 0; i -= 1) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = result[i];
+            result[i] = result[j];
+            result[j] = tmp;
+        }
+
+        return result;
+    }
+
+    /**
+     * Перемешивает только треки после текущей позиции.
+     * Сам текущий трек и уже проигранный префикс остаются на местах.
+     */
+    function shuffledTail(source, currentIndex) {
+        const result = source.slice();
+
+        if (currentIndex < 0 || currentIndex >= result.length - 1) {
+            return result;
+        }
+
+        for (let i = result.length - 1; i > currentIndex + 1; i -= 1) {
+            const j = currentIndex + 1
+                + Math.floor(Math.random() * (i - currentIndex));
+            const tmp = result[i];
+            result[i] = result[j];
+            result[j] = tmp;
+        }
+
+        return result;
+    }
+
+    function appendQueueTracks(tracks) {
+        if (!Array.isArray(tracks) || tracks.length === 0) return;
+
+        if (!Array.isArray(state.originalQueue)) {
+            state.originalQueue = state.queue.slice();
+        }
+
+        const original = tracks.slice();
+        state.originalQueue = state.originalQueue.concat(original);
+
+        const addition = state.isShuffle
+            ? shuffledCopy(original)
+            : original;
+
+        state.queue = state.queue.concat(addition);
+    }
+
+    /**
+     * Применяет/снимает перемешивание, не прерывая текущий звук.
+     */
+    function applyShuffleState() {
+        if (state.queue.length === 0) return;
+
+        const current = state.track || state.queue[state.index] || null;
+        const currentKey = trackIdentity(current);
+
+        let source = Array.isArray(state.originalQueue)
+            && state.originalQueue.length > 0
+            ? state.originalQueue.slice()
+            : state.queue.slice();
+
+        let currentPosition = findTrackPosition(source, currentKey);
+
+        if (currentPosition < 0) {
+            source = state.queue.slice();
+            currentPosition = Math.max(
+                0,
+                Math.min(state.index, source.length - 1)
+            );
+        }
+
+        if (state.isShuffle) {
+            state.queue = shuffledTail(source, currentPosition);
+            state.index = currentPosition;
+            state.originalQueue = source;
+        } else {
+            state.queue = source;
+            state.index = currentPosition >= 0 ? currentPosition : 0;
+        }
+    }
+
+    function persistPlaybackModes() {
+        try {
+            localStorage.setItem(SHUFFLE_KEY, state.isShuffle ? '1' : '0');
+            localStorage.setItem(REPEAT_KEY, state.repeatMode);
+        } catch (error) {
+            // localStorage может быть недоступен в приватном режиме.
+        }
+    }
+
+    function syncPlaybackModeButtons() {
+        const shuffleButtons = [
+            document.getElementById('bpShuffle'),
+            document.getElementById('waveShuffle')
+        ].filter(Boolean);
+
+        const repeatButtons = [
+            document.getElementById('bpRepeat'),
+            document.getElementById('waveRepeat')
+        ].filter(Boolean);
+
+        const repeatTitles = {
+            off: 'Повтор: выключен',
+            all: 'Повтор: вся очередь',
+            one: 'Повтор: один трек'
+        };
+
+        shuffleButtons.forEach(function (button) {
+            button.classList.toggle('is-active', state.isShuffle);
+            button.setAttribute('aria-pressed', state.isShuffle ? 'true' : 'false');
+            button.setAttribute(
+                'aria-label',
+                state.isShuffle ? 'Перемешать: включено' : 'Перемешать'
+            );
+            button.title = state.isShuffle
+                ? 'Перемешать: включено'
+                : 'Перемешать';
+        });
+
+        repeatButtons.forEach(function (button) {
+            button.classList.toggle(
+                'is-active',
+                state.repeatMode !== 'off'
+            );
+            button.dataset.repeat = state.repeatMode;
+            button.setAttribute(
+                'aria-pressed',
+                state.repeatMode !== 'off' ? 'true' : 'false'
+            );
+            button.setAttribute(
+                'aria-label',
+                repeatTitles[state.repeatMode] || repeatTitles.off
+            );
+            button.title = repeatTitles[state.repeatMode] || repeatTitles.off;
+        });
+    }
+
+    function restorePlaybackModes() {
+        try {
+            state.isShuffle = localStorage.getItem(SHUFFLE_KEY) === '1';
+            const storedRepeat = localStorage.getItem(REPEAT_KEY);
+
+            state.repeatMode = ['off', 'all', 'one'].indexOf(storedRepeat) !== -1
+                ? storedRepeat
+                : 'off';
+        } catch (error) {
+            state.isShuffle = false;
+            state.repeatMode = 'off';
+        }
+
+        syncPlaybackModeButtons();
+    }
+
+    function toggleShuffle() {
+        state.isShuffle = !state.isShuffle;
+        applyShuffleState();
+        persistPlaybackModes();
+        syncPlaybackModeButtons();
+
+        if (state.isShuffle && state.waveMode) {
+            addMoreWaveIfNeeded().catch(function () {
+                // Сеть не должна мешать уже играющему треку.
+            });
+        }
+    }
+
+    function cycleRepeatMode() {
+        const order = ['off', 'all', 'one'];
+        const current = order.indexOf(state.repeatMode);
+
+        state.repeatMode = order[(current + 1) % order.length];
+        persistPlaybackModes();
+        syncPlaybackModeButtons();
+    }
+
+    function restartQueue() {
+        if (state.queue.length === 0) return;
+
+        state.index = 0;
+        playTrack(state.queue[0], { autoplay: true, resetPosition: true });
     }
 
     async function api(url, options) {
@@ -1316,11 +1535,12 @@
         }
     }
 
-    function playPodcastWithRange(src, track, autoplay) {
+    function playPodcastWithRange(src, track, autoplay, resetPosition) {
         // Волну уничтожаем: длинные файлы не декодируем.
         destroyWaveSurfer();
         setPlayerProgressMode(true);
 
+        state.resetPodcastPosition = Boolean(resetPosition);
         audioEl.pause();
 
         let absolute = src;
@@ -1335,7 +1555,7 @@
             && audioEl.currentSrc === absolute;
 
         if (sameSource && audioEl.readyState >= 1) {
-            const saved = getSavedPosition(track);
+            const saved = resetPosition ? 0 : getSavedPosition(track);
 
             try {
                 audioEl.currentTime = saved;
@@ -1344,6 +1564,7 @@
             }
 
             state.pendingPodcastPlay = false;
+            state.resetPodcastPosition = false;
 
             if (autoplay) {
                 audioEl.play().catch(function (error) {
@@ -1361,10 +1582,15 @@
     function playQueue(queue, index) {
         if (!Array.isArray(queue) || index < 0 || index >= queue.length) return;
 
-        state.queue = queue;
+        const source = queue.slice();
+
+        state.originalQueue = source.slice();
+        state.queue = state.isShuffle
+            ? shuffledTail(source, index)
+            : source;
         state.index = index;
         state.waveMode = state.view === 'wave';
-        playTrack(queue[index], { autoplay: true });
+        playTrack(state.queue[index], { autoplay: true });
     }
 
     function feedbackEnabled() {
@@ -1476,6 +1702,7 @@
         if (!track) return;
 
         const autoplay = !options || options.autoplay !== false;
+        const resetPosition = Boolean(options && options.resetPosition);
 
         disarmAutoplayRecovery();
 
@@ -1502,7 +1729,7 @@
 
         if (isPodcastTrack(track)) {
             // Подкасты и длинные выпуски — лёгкий прогресс-бар без волны.
-            playPodcastWithRange(src, track, autoplay);
+            playPodcastWithRange(src, track, autoplay, resetPosition);
         } else {
             // Музыка — интерактивная волна WaveSurfer.
             playMusicWithWaveform(src, track, autoplay);
@@ -1569,7 +1796,13 @@
         const nextIndex = state.index + 1;
 
         if (nextIndex >= state.queue.length) {
-            playQueue(state.queue, 0);
+            if (state.repeatMode === 'all'
+                || (!auto && state.repeatMode !== 'off')) {
+                restartQueue();
+                return;
+            }
+
+            setPlayState(false);
             return;
         }
 
@@ -1585,7 +1818,13 @@
         }
 
         if (state.index <= 0) {
-            playTrack(state.queue[0]);
+            if (state.repeatMode === 'all') {
+                state.index = state.queue.length - 1;
+                playTrack(state.queue[state.index]);
+            } else {
+                playTrack(state.queue[0]);
+            }
+
             return;
         }
 
@@ -1657,6 +1896,7 @@
         state.waveMode = true;
         state.wave.mode = isYandexTrack(track) ? 'yandex' : 'local';
         state.queue = [track];
+        state.originalQueue = [track];
         state.index = 0;
 
         setWaveStationForTrack(track);
@@ -1700,7 +1940,13 @@
             state.wave.queue = data.queue || '';
             state.wave.mode = 'yandex';
             state.waveMode = true;
-            state.queue = head.concat(fresh);
+
+            const source = head.concat(fresh);
+            state.originalQueue = source.slice();
+            state.queue = head.concat(
+                state.isShuffle ? shuffledCopy(fresh) : fresh
+            );
+            state.index = Math.max(0, head.length - 1);
         } catch (error) {
             // Если Яндекс недоступен, оставляем текущую очередь как есть.
             console.warn('Wave reset:', error.message);
@@ -1849,11 +2095,16 @@
                 return 0;
             }
 
-            state.queue = tracks;
+            const source = tracks.slice();
+
+            state.originalQueue = source.slice();
+            state.queue = state.isShuffle
+                ? shuffledCopy(source)
+                : source;
             state.index = 0;
             playTrack(state.queue[0], { autoplay: true });
         } else {
-            state.queue = state.queue.concat(tracks);
+            appendQueueTracks(tracks);
         }
 
         return tracks.length;
@@ -2144,7 +2395,6 @@
                 };
             });
 
-            state.queue = tracks;
             renderTrackRows(container, tracks);
             markPlayingRow();
         } catch (error) {
@@ -2713,12 +2963,14 @@
             state.csrf = getCsrf();
             loadFavorites();
             switchView('search');
+            syncPlaybackModeButtons();
             startInitialWaveAutoplay();
             return;
         }
 
         state.playerReady = true;
         state.csrf = getCsrf();
+        restorePlaybackModes();
 
         if (window.WaveVisualizer) {
             window.WaveVisualizer.attach(audioEl);
@@ -2749,7 +3001,10 @@
                 return;
             }
 
-            const saved = getSavedPosition(state.track);
+            const saved = state.resetPodcastPosition
+                ? 0
+                : getSavedPosition(state.track);
+            state.resetPodcastPosition = false;
 
             if (saved > 3 && Number.isFinite(audioEl.duration)
                 && saved < audioEl.duration - 10) {
@@ -2772,6 +3027,28 @@
         });
 
         audioEl.addEventListener('ended', function () {
+            // «Повтор одного» — именно автоматическое окончание трека.
+            // Ручной Next/Prev обрабатывается отдельно и всегда переключает.
+            if (state.repeatMode === 'one') {
+                try {
+                    audioEl.currentTime = 0;
+                } catch (error) {
+                    // ignore
+                }
+
+                const replay = audioEl.play();
+
+                setPlayState(true);
+
+                if (replay && typeof replay.catch === 'function') {
+                    replay.catch(function (error) {
+                        handlePlayFailure(error);
+                    });
+                }
+
+                return;
+            }
+
             const finished = state.track;
 
             if (finished) {
@@ -2817,6 +3094,25 @@
         });
 
         // Кнопки плеера: ручной переход считается «skip» для ротора.
+        const shuffleButtons = [
+            document.getElementById('bpShuffle'),
+            document.getElementById('waveShuffle')
+        ];
+        const repeatButtons = [
+            document.getElementById('bpRepeat'),
+            document.getElementById('waveRepeat')
+        ];
+
+        shuffleButtons.forEach(function (button) {
+            if (!button) return;
+            button.addEventListener('click', toggleShuffle);
+        });
+
+        repeatButtons.forEach(function (button) {
+            if (!button) return;
+            button.addEventListener('click', cycleRepeatMode);
+        });
+
         document.getElementById('bpPlay').addEventListener('click', togglePlay);
         document.getElementById('wavePlay').addEventListener('click', togglePlay);
         document.getElementById('bpNext').addEventListener('click', function () {
@@ -3129,6 +3425,7 @@
         state.queue = [];
         state.index = -1;
         state.track = null;
+        state.originalQueue = [];
         state.favorites = new Set();
         state.autoStarted = false;
         state.pendingPodcastPlay = false;
