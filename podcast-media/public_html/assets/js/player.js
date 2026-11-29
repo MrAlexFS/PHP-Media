@@ -140,11 +140,90 @@
     }
 
     /**
+     * Динамические SEO/Open Graph метаданные для SPA-экранов.
+     */
+    function updateSeo(options) {
+        const opts = options || {};
+        const title = opts.title || 'Медиатека — музыка и подкасты';
+        const description = opts.description
+            || 'Медиатека — музыка и подкасты: поиск, «Моя волна», коллекция, плейлисты и подкасты.';
+        const type = opts.type || 'website';
+        const url = window.location.origin + window.location.pathname;
+        let image = opts.image || '';
+
+        if (image !== '') {
+            try {
+                image = new URL(image, window.location.href).href;
+            } catch (error) {
+                image = '';
+            }
+        }
+
+        document.title = title;
+
+        const setMeta = function (selector, value) {
+            const node = document.querySelector(selector);
+            if (node) node.setAttribute('content', value);
+        };
+
+        setMeta('meta[name="description"]', description);
+        setMeta('meta[property="og:title"]', title);
+        setMeta('meta[property="og:description"]', description);
+        setMeta('meta[property="og:type"]', type);
+        setMeta('meta[property="og:url"]', url);
+        setMeta('meta[name="twitter:title"]', title);
+        setMeta('meta[name="twitter:description"]', description);
+
+        if (image !== '') {
+            setMeta('meta[property="og:image"]', image);
+            setMeta('meta[name="twitter:image"]', image);
+        }
+
+        const canonical = document.querySelector('link[rel="canonical"]');
+        if (canonical) canonical.setAttribute('href', url);
+
+        let script = document.getElementById('dynamic-jsonld');
+
+        if (!script) {
+            script = document.createElement('script');
+            script.type = 'application/ld+json';
+            script.id = 'dynamic-jsonld';
+            document.head.appendChild(script);
+        }
+
+        script.textContent = JSON.stringify(opts.jsonLd || {
+            '@context': 'https://schema.org',
+            '@type': 'WebApplication',
+            name: 'Медиатека',
+            description: description,
+            url: url,
+            applicationCategory: 'MultimediaApplication',
+            inLanguage: 'ru'
+        });
+    }
+
+    function updateSeoForView(name) {
+        const pages = {
+            search: ['Поиск — Медиатека', 'Поиск треков, подкастов, альбомов и исполнителей.'],
+            podcasts: ['Подкасты — Медиатека', 'Популярные подкасты и выпуски в Медиатеке.'],
+            wave: ['Моя волна — Медиатека', 'Персональный поток музыки в Медиатеке.'],
+            favorites: ['Коллекция — Медиатека', 'Избранные треки и выпуски в Медиатеке.'],
+            playlists: ['Плейлисты — Медиатека', 'Личные плейлисты и сохранённая музыка.']
+        };
+        const page = pages[name] || pages.search;
+
+        updateSeo({
+            title: page[0],
+            description: page[1],
+            type: 'website'
+        });
+    }
+    /**
      * Обложки: ленивая загрузка и асинхронное декодирование.
      */
     function coverImage() {
         const img = document.createElement('img');
-        img.alt = '';
+        img.alt = 'Обложка';
         img.loading = 'lazy';
         img.decoding = 'async';
         return img;
@@ -418,6 +497,7 @@
 
         if (views[name]) views[name].classList.remove('hidden');
         state.view = name;
+        updateSeoForView(name);
 
         // Визуализатор работает только на экране «Моя волна».
         if (window.WaveVisualizer) {
@@ -471,7 +551,11 @@
         const fragment = document.createDocumentFragment();
 
         tracks.forEach(function (track, index) {
-            fragment.appendChild(renderTrackRow(track, index, tracks));
+            const row = renderTrackRow(track, index, tracks);
+            row._trackData = track;
+            row._queueData = tracks;
+            row._queueIndex = index;
+            fragment.appendChild(row);
         });
 
         container.appendChild(fragment);
@@ -487,10 +571,10 @@
         row.tabIndex = 0;
 
         const cover = coverImage();
-        cover.alt = '';
+        cover.alt = 'Обложка: ' + (track.title || 'трек');
         cover.loading = 'lazy';
         cover.src = safeMediaUrl(
-            track.cover || track.coverSmall,
+            track.coverSmall || track.cover,
             'assets/img/cover-default.svg'
         );
         cover.addEventListener('error', function () {
@@ -570,13 +654,10 @@
         favBtn.title = 'Добавить в коллекцию';
         const favId = track.uid || ('db_' + track.id);
         favBtn.dataset.uid = favId;
+        favBtn.dataset.trackAction = 'favorite';
         const isFav = state.favorites.has(favId);
         favBtn.textContent = isFav ? '♥' : '♡';
         favBtn.classList.toggle('is-fav', isFav);
-        favBtn.addEventListener('click', function (event) {
-            event.stopPropagation();
-            toggleFavorite(track, favBtn);
-        });
         row.appendChild(favBtn);
 
         // Кнопка «скачать» — между сердцем и плюсом.
@@ -584,6 +665,7 @@
         downloadBtn.type = 'button';
         downloadBtn.title = 'Скачать';
         downloadBtn.setAttribute('aria-label', 'Скачать трек');
+        downloadBtn.dataset.trackAction = 'download';
         downloadBtn.innerHTML = '<span class="dl-spinner" aria-hidden="true"></span>'
             + '<svg class="dl-icon" viewBox="0 0 24 24" width="18" height="18" fill="none"'
             + ' stroke="currentColor" stroke-width="2" stroke-linecap="round"'
@@ -592,20 +674,13 @@
             + '<polyline points="7 10 12 15 17 10"/>'
             + '<line x1="12" y1="15" x2="12" y2="3"/>'
             + '</svg>';
-        downloadBtn.addEventListener('click', function (event) {
-            event.stopPropagation();
-            downloadTrack(track, downloadBtn);
-        });
         row.appendChild(downloadBtn);
 
         // Кнопка «в плейлист».
         const addBtn = el('button', 'list-add-btn', '＋');
         addBtn.type = 'button';
         addBtn.title = 'Добавить в плейлист';
-        addBtn.addEventListener('click', function (event) {
-            event.stopPropagation();
-            openPlaylistPicker(track);
-        });
+        addBtn.dataset.trackAction = 'playlist';
         row.appendChild(addBtn);
 
         // Ссылка на редактирование для редактора/администратора.
@@ -613,23 +688,9 @@
             const editLink = el('a', 'list-edit-link', '✎');
             editLink.href = 'admin/tracks.php?edit=' + encodeURIComponent(track.id);
             editLink.title = 'Редактировать материал';
-            editLink.addEventListener('click', function (event) {
-                event.stopPropagation();
-            });
+            editLink.dataset.trackAction = 'edit';
             row.appendChild(editLink);
         }
-
-        const play = function () {
-            playQueue(queue, index);
-        };
-
-        row.addEventListener('click', play);
-        row.addEventListener('keydown', function (event) {
-            if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                play();
-            }
-        });
 
         if (state.track && String(state.track.uid || state.track.id) === rowUid) {
             row.classList.add('is-playing');
@@ -745,6 +806,15 @@
         }
 
         results.appendChild(fragment);
+
+        if (data.text) {
+            updateSeo({
+                title: 'Поиск: ' + data.text + ' — Медиатека',
+                description: 'Результаты поиска «' + data.text
+                    + '»: треки, альбомы, исполнители и подкасты.',
+                type: 'website'
+            });
+        }
     }
 
     function buildBestCard(item, query) {
@@ -752,7 +822,7 @@
         best.type = 'button';
 
         const cover = coverImage();
-        cover.alt = '';
+        cover.alt = 'Обложка: ' + (item.title || item.name || 'результат');
         cover.src = safeMediaUrl(item.cover, 'assets/img/cover-default.svg');
         best.appendChild(cover);
 
@@ -808,7 +878,7 @@
             card.type = 'button';
 
             const img = coverImage();
-            img.src = safeMediaUrl(item.cover, 'assets/img/cover-default.svg');
+            img.src = safeMediaUrl(item.coverSmall || item.cover, 'assets/img/cover-default.svg');
             card.appendChild(img);
 
             card.appendChild(el(
@@ -837,18 +907,11 @@
                 metaParts.filter(Boolean).join(' · ')
             ));
 
-            card.addEventListener('click', function () {
-                if (item.type === 'artist') {
-                    openYandexArtist(item.id, item);
-                } else if (item.type === 'podcast') {
-                    openYandexPodcast(item.id, item);
-                } else {
-                    openYandexAlbum(item.id, item);
-                }
-            });
-
+            card._yxItem = item;
             fragment.appendChild(card);
         });
+
+        row.appendChild(fragment);
 
         row.appendChild(fragment);
 
@@ -902,10 +965,22 @@
 
             const album = data.album || {};
             const tracks = album.episodes || [];
+            const collectionTitle = album.title
+                || (preloaded && (preloaded.title || preloaded.name))
+                || label;
+
+            updateSeo({
+                title: collectionTitle + ' — ' + label + ' — Медиатека',
+                description: (album.description
+                    || (label + ' «' + collectionTitle + '» в Медиатеке'))
+                    .slice(0, 300),
+                type: 'website',
+                image: album.cover || ''
+            });
 
             const head = el('div', 'playlist-detail-head');
             const cover = coverImage();
-            cover.alt = '';
+            cover.alt = 'Обложка';
             cover.className = 'podcast-detail-cover';
             cover.src = safeMediaUrl(
                 album.cover || (preloaded && preloaded.cover),
@@ -978,7 +1053,7 @@
 
             const head = el('div', 'playlist-detail-head');
             const cover = coverImage();
-            cover.alt = '';
+            cover.alt = 'Обложка';
             cover.className = 'podcast-detail-cover';
             cover.src = safeMediaUrl(
                 (preloaded && preloaded.cover) || (tracks[0] && tracks[0].cover),
@@ -1347,15 +1422,54 @@
         const waveCover = document.getElementById('waveCover');
 
         if (waveCover) {
-            waveCover.src = yandexCover(track, 'large');
+            waveCover.src = yandexCover(track, 'medium');
+            waveCover.alt = track.title
+                ? 'Обложка: ' + track.title
+                : 'Обложка трека';
         }
 
         bp.cover.src = safeMediaUrl(track.cover, 'assets/img/cover-default.svg');
+        bp.cover.alt = track.title
+            ? 'Обложка: ' + track.title
+            : 'Обложка трека';
         bp.title.textContent = track.title || '';
         bp.artist.textContent = artist;
 
         updateFavoriteButtons();
         markPlayingRow();
+
+        const seoImage = /^(https?:|assets\/)/.test(String(track.cover || ''))
+            ? track.cover
+            : (track.coverLarge || '');
+        const isPodcast = isPodcastTrack(track);
+
+        updateSeo({
+            title: (track.title || 'Трек') + ' — ' + artist + ' — Медиатека',
+            description: (isPodcast ? 'Выпуск подкаста' : 'Трек')
+                + ' «' + (track.title || '') + '» — ' + artist + '.',
+            type: isPodcast ? 'website' : 'music.song',
+            image: seoImage,
+            jsonLd: isPodcast ? {
+                '@context': 'https://schema.org',
+                '@type': 'PodcastEpisode',
+                name: track.title || '',
+                partOfSeries: {
+                    '@type': 'PodcastSeries',
+                    name: track.podcast || track.album || ''
+                }
+            } : {
+                '@context': 'https://schema.org',
+                '@type': 'MusicRecording',
+                name: track.title || '',
+                byArtist: {
+                    '@type': 'MusicGroup',
+                    name: artist
+                },
+                duration: track.duration
+                    ? 'PT' + Math.max(1, Math.round(track.duration)) + 'S'
+                    : undefined
+            }
+        });
     }
 
     function playTrack(track, options) {
@@ -1892,9 +2006,9 @@
         card.type = 'button';
 
         const cover = coverImage();
-        cover.alt = '';
+        cover.alt = 'Обложка';
         cover.loading = 'lazy';
-        cover.src = safeMediaUrl(podcast.cover, 'assets/img/cover-default.svg');
+        cover.src = safeMediaUrl(podcast.coverSmall || podcast.cover, 'assets/img/cover-default.svg');
         cover.addEventListener('error', function () {
             cover.src = 'assets/img/cover-default.svg';
         });
@@ -1911,7 +2025,7 @@
             (podcast.trackCount || podcast.count || 0) + ' выпусков'
         ));
 
-        card.addEventListener('click', onClick);
+        card._podcastClick = onClick;
 
         return card;
     }
@@ -1954,6 +2068,23 @@
                 album.year || ''
             ].filter(Boolean).join(' · ');
             description.textContent = album.description || '';
+
+            const podcastTitle = album.title || title.textContent || 'Подкаст';
+
+            updateSeo({
+                title: podcastTitle + ' — подкаст — Медиатека',
+                description: (album.description || ('Подкаст «' + podcastTitle + '»'))
+                    .slice(0, 300),
+                type: 'website',
+                image: album.cover || '',
+                jsonLd: {
+                    '@context': 'https://schema.org',
+                    '@type': 'PodcastSeries',
+                    name: podcastTitle,
+                    numberOfEpisodes: episodes.length,
+                    image: album.cover || undefined
+                }
+            });
 
             if (episodes.length === 0) {
                 list.appendChild(el('p', 'muted', 'У подкаста нет доступных выпусков.'));
@@ -2416,6 +2547,22 @@
 
     // ==================== ВОЛНОВАЯ ДОРОЖКА ====================
 
+    function setPlayerExpanded(expanded) {
+        const player = bp.player;
+        const button = document.getElementById('bpExpand');
+
+        if (!player) return;
+
+        player.classList.toggle('is-expanded', expanded);
+        document.body.classList.toggle('player-expanded', expanded);
+
+        if (button) {
+            const label = expanded ? 'Свернуть плеер' : 'Развернуть плеер';
+            button.setAttribute('aria-label', label);
+            button.setAttribute('title', label);
+        }
+    }
+
     function setPlayState(isPlaying) {
         const wavePlayBtn = document.getElementById('wavePlay');
         const waveIconPlay = document.getElementById('icon-play');
@@ -2675,6 +2822,103 @@
         document.getElementById('bpNext').addEventListener('click', function () {
             playNext(false);
         });
+
+        // Делегирование кликов по большим спискам треков: один
+        // обработчик вместо сотен слушателей на строках.
+        document.addEventListener('click', function (event) {
+            const yxCard = event.target.closest('.yx-card');
+
+            if (yxCard && yxCard._yxItem) {
+                const item = yxCard._yxItem;
+
+                if (item.type === 'artist') {
+                    openYandexArtist(item.id, item);
+                } else if (item.type === 'podcast') {
+                    openYandexPodcast(item.id, item);
+                } else {
+                    openYandexAlbum(item.id, item);
+                }
+
+                return;
+            }
+
+            const podcastCard = event.target.closest('.podcast-card');
+
+            if (podcastCard && typeof podcastCard._podcastClick === 'function') {
+                podcastCard._podcastClick();
+                return;
+            }
+
+            const row = event.target.closest('.track-row');
+
+            if (!row || !row._trackData) return;
+
+            const actionNode = event.target.closest('[data-track-action]');
+
+            if (actionNode && row.contains(actionNode)) {
+                const action = actionNode.dataset.trackAction;
+
+                if (action === 'edit') return;
+
+                event.stopPropagation();
+                event.preventDefault();
+
+                if (action === 'favorite') {
+                    toggleFavorite(row._trackData, actionNode);
+                } else if (action === 'download') {
+                    downloadTrack(row._trackData, actionNode);
+                } else if (action === 'playlist') {
+                    openPlaylistPicker(row._trackData);
+                }
+
+                return;
+            }
+
+            if (event.target.closest('a,button,input,select,textarea')) return;
+
+            playQueue(row._queueData, row._queueIndex);
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+
+            const row = event.target.closest('.track-row');
+
+            if (!row || !row._trackData) return;
+            if (event.target.closest('a,button,input,select,textarea')) return;
+
+            event.preventDefault();
+            playQueue(row._queueData, row._queueIndex);
+        });
+
+        const expandButton = document.getElementById('bpExpand');
+
+        if (expandButton) {
+            expandButton.addEventListener('click', function (event) {
+                event.stopPropagation();
+                setPlayerExpanded(!bp.player.classList.contains('is-expanded'));
+            });
+        }
+
+        // На мобильном клик по информации о треке тоже раскрывает плеер.
+        const bpLeft = document.querySelector('.bp-left');
+
+        if (bpLeft) {
+            bpLeft.addEventListener('click', function (event) {
+                if (window.innerWidth > 767) return;
+                if (event.target.closest('button')) return;
+                if (!bp.player.classList.contains('is-expanded')) {
+                    setPlayerExpanded(true);
+                }
+            });
+        }
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape'
+                && bp.player.classList.contains('is-expanded')) {
+                setPlayerExpanded(false);
+            }
+        });
         document.getElementById('bpPrev').addEventListener('click', playPrev);
         document.getElementById('waveNext').addEventListener('click', function () {
             playNext(false);
@@ -2900,6 +3144,7 @@
 
         audioEl.pause();
         audioEl.removeAttribute('src');
+        setPlayerExpanded(false);
         bp.player.classList.add('hidden');
         appLayout.classList.remove('has-bottom-player');
         setPlayState(false);

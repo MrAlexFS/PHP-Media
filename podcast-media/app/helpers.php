@@ -23,6 +23,21 @@ function e(mixed $value): string
 }
 
 /**
+ * Публичный URL аватара пользователя (файл отдаёт avatar.php).
+ */
+function avatarUrl(array $user): string
+{
+    $path = (string) ($user['avatar_path'] ?? '');
+
+    if ($path === '') {
+        return '';
+    }
+
+    return 'avatar.php?id=' . (int) $user['id']
+        . '&v=' . substr(sha1($path), 0, 10);
+}
+
+/**
  * Экранирует строку для безопасной вставки в JS-строку
  * (например, в атрибут data-*).
  */
@@ -171,7 +186,7 @@ function findUser(PDO $pdo, int $userId): ?array
 {
     $stmt = $pdo->prepare(
         'SELECT id, username, email, phone, role, is_verified, is_active,
-                session_version, display_name, created_at
+                session_version, display_name, avatar_path, created_at
          FROM users
          WHERE id = :id
          LIMIT 1'

@@ -32,7 +32,7 @@ if ($errors !== []) {
 
 $stmt = $pdo->prepare(
     'SELECT id, username, display_name, email, phone, role, password_hash,
-            is_verified, is_active, session_version
+            is_verified, is_active, session_version, avatar_path
      FROM users
      WHERE username = :login OR email = :email
      LIMIT 1'
@@ -85,6 +85,7 @@ jsonOut([
         'display_name' => (string) ($user['display_name'] ?? ''),
         'email' => (string) $user['email'],
         'phone' => (string) ($user['phone'] ?? ''),
+        'avatar_url' => avatarUrl($user),
         'role' => (string) $user['role'],
         'can_upload' => in_array($user['role'], ['editor', 'admin'], true),
         'is_admin' => $user['role'] === 'admin',

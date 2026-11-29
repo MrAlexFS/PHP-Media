@@ -21,18 +21,66 @@ if ($user !== null) {
     $isEditor = in_array($user['role'], ['editor', 'admin'], true);
     $isAdmin = $user['role'] === 'admin';
 }
+
+$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    ? 'https'
+    : 'http';
+$host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+$host = preg_replace('/[^A-Za-z0-9.\-:\[\]]/', '', $host) ?: 'localhost';
+$scriptDir = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/'))), '/');
+$baseUrl = $scheme . '://' . $host . ($scriptDir === '' ? '' : $scriptDir) . '/';
+$defaultDescription = 'Медиатека — музыка и подкасты: поиск, «Моя волна», '
+    . 'коллекция, плейлисты и выпуски подкастов.';
+$defaultTitle = 'Медиатека — музыка и подкасты';
+$ogImage = $baseUrl . 'assets/img/cover-default.svg';
+
+/**
+ * URL статики с версией по времени изменения файла.
+ */
+function assetUrl(string $path): string
+{
+    $absolute = __DIR__ . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $path);
+    $version = is_file($absolute) ? (string) filemtime($absolute) : '1';
+
+    return $path . '?v=' . rawurlencode($version);
+}
 ?>
 <!doctype html>
 <html lang="ru">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= e(csrfToken()) ?>">
-    <title>Медиатека — подкасты и аудио</title>
+    <title><?= e($defaultTitle) ?></title>
+    <meta name="description" content="<?= e($defaultDescription) ?>">
+    <meta name="robots" content="index,follow">
+    <link rel="canonical" href="<?= e($baseUrl) ?>">
+    <meta property="og:site_name" content="Медиатека">
+    <meta property="og:title" content="<?= e($defaultTitle) ?>">
+    <meta property="og:description" content="<?= e($defaultDescription) ?>">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="<?= e($baseUrl) ?>">
+    <meta property="og:image" content="<?= e($ogImage) ?>">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<?= e($defaultTitle) ?>">
+    <meta name="twitter:description" content="<?= e($defaultDescription) ?>">
+    <meta name="twitter:image" content="<?= e($ogImage) ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
           rel="stylesheet">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Медиатека",
+      "description": <?= json_encode($defaultDescription, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>,
+      "url": <?= json_encode($baseUrl, JSON_UNESCAPED_SLASHES) ?>,
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Any",
+      "inLanguage": "ru"
+    }
+    </script>
     <script>
         // Тема применяется до первой отрисовки, чтобы не было вспышки.
         (function () {
@@ -49,16 +97,16 @@ if ($user !== null) {
             }
         })();
     </script>
-    <link rel="stylesheet" href="assets/css/style.css?v=47">
-    <link rel="stylesheet" href="assets/css/auth-modal.css?v=27">
-    <link rel="stylesheet" href="assets/css/settings.css?v=2">
+    <link rel="stylesheet" href="<?= e(assetUrl('assets/css/style.css')) ?>">
+    <link rel="stylesheet" href="<?= e(assetUrl('assets/css/auth-modal.css')) ?>">
+    <link rel="stylesheet" href="<?= e(assetUrl('assets/css/settings.css')) ?>">
 </head>
 <body<?= $user === null ? ' class="auth-blocked"' : '' ?>>
 
 <div class="app-layout" id="appLayout">
     <!-- ЛЕВАЯ КОЛОНКА: МЕНЮ -->
     <aside class="sidebar">
-        <div class="logo">Медиатека</div>
+        <header class="logo">Медиатека</header>
 
         <nav class="nav-menu">
             <button class="nav-item active" id="navSearchBtn" data-view="search" data-i18n="nav.search">
@@ -85,7 +133,11 @@ if ($user !== null) {
         <div class="sidebar-bottom">
             <div class="profile-anchor">
                 <div class="user-profile" id="userProfileBtn">
-                    <div class="avatar" id="sidebarAvatar"><?= e($user === null ? '' : $userInitial) ?></div>
+                    <div class="avatar" id="sidebarAvatar">
+                        <img id="sidebarAvatarImage" class="avatar-img" alt="Аватар пользователя"
+                             loading="lazy" decoding="async" hidden>
+                        <span id="sidebarAvatarInitial"><?= e($user === null ? '' : $userInitial) ?></span>
+                    </div>
                     <div class="user-meta">
                         <span class="user-name" id="sidebarUserName"><?= e($user === null ? 'Мой профиль' : $userName) ?></span>
                         <span class="role-badge role-<?= e($user['role'] ?? 'listener') ?>"
@@ -129,6 +181,7 @@ if ($user !== null) {
 
     <!-- ПРАВАЯ ЧАСТЬ -->
     <main class="main-content">
+        <h1 class="sr-only">Медиатека — музыка и подкасты</h1>
 
         <!-- ВКЛАДКА: ПОИСК -->
         <div id="view-search" class="view-container">
@@ -170,7 +223,7 @@ if ($user !== null) {
             </div>
 
             <div class="wave-center-ui">
-                <h1 class="huge-wave-title">Моя волна</h1>
+                <h2 class="huge-wave-title">Моя волна</h2>
 
                 <button class="wave-track-chip hidden" id="waveTrackReset" type="button"
                         title="Вернуться к общей персональной волне">
@@ -180,7 +233,7 @@ if ($user !== null) {
                     <span class="wave-track-chip-close" aria-hidden="true">×</span>
                 </button>
 
-                <img src="" alt="" class="wave-cover" id="waveCover"
+                <img src="" alt="Обложка текущего трека" class="wave-cover" id="waveCover"
                      loading="lazy" decoding="async">
 
                 <div class="wave-player-row">
@@ -246,14 +299,14 @@ if ($user !== null) {
                 </div>
 
                 <div class="wave-main-controls">
-                    <button class="ctrl-icon" id="wavePrev" type="button" title="Предыдущий трек" data-i18n-title="player.prev">
+                    <button class="ctrl-icon" id="wavePrev" type="button" aria-label="Предыдущий трек" title="Предыдущий трек" data-i18n-title="player.prev">
                         <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
                     </button>
-                    <button class="ctrl-play" id="wavePlay" type="button" title="Играть / пауза" data-i18n-title="player.playPause">
+                    <button class="ctrl-play" id="wavePlay" type="button" aria-label="Играть или пауза" title="Играть / пауза" data-i18n-title="player.playPause">
                         <svg id="icon-play" viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                         <svg id="icon-pause" viewBox="0 0 24 24" width="32" height="32" fill="currentColor" style="display: none;"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
                     </button>
-                    <button class="ctrl-icon" id="waveNext" type="button" title="Следующий трек" data-i18n-title="player.next">
+                    <button class="ctrl-icon" id="waveNext" type="button" aria-label="Следующий трек" title="Следующий трек" data-i18n-title="player.next">
                         <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
                     </button>
                 </div>
@@ -262,7 +315,7 @@ if ($user !== null) {
 
         <!-- ВКЛАДКА: ПОДКАСТЫ -->
         <div id="view-podcasts" class="view-container hidden">
-            <h1 class="page-title">Подкасты</h1>
+            <h2 class="page-title">Подкасты</h2>
             <p class="page-subtitle">
                 Подборка подкастов и выпусков
             </p>
@@ -277,7 +330,7 @@ if ($user !== null) {
                     <button class="btn btn-secondary" id="podcastBack" type="button">
                         ← К подкастам
                     </button>
-                    <img src="" alt="" class="podcast-detail-cover" id="podcastDetailCover"
+                    <img src="" alt="Обложка подкаста" class="podcast-detail-cover" id="podcastDetailCover"
                          loading="lazy" decoding="async">
                     <div>
                         <h2 id="podcastDetailTitle"></h2>
@@ -296,7 +349,7 @@ if ($user !== null) {
 
         <!-- ВКЛАДКА: КОЛЛЕКЦИЯ -->
         <div id="view-favorites" class="view-container hidden">
-            <h1 class="page-title">Коллекция</h1>
+            <h2 class="page-title">Коллекция</h2>
             <p class="page-subtitle">Ваши сохранённые аудиоматериалы</p>
             <div id="favoritesList" class="track-list-view"></div>
             <div id="favoritesEmpty" class="empty-state hidden">
@@ -306,7 +359,7 @@ if ($user !== null) {
 
         <!-- ВКЛАДКА: ПЛЕЙЛИСТЫ -->
         <div id="view-playlists" class="view-container hidden">
-            <h1 class="page-title">Плейлисты</h1>
+            <h2 class="page-title">Плейлисты</h2>
 
             <section class="panel-inline">
                 <form id="playlistForm" class="inline-playlist-form">
@@ -351,12 +404,20 @@ if ($user !== null) {
 <!-- НИЖНИЙ ПЛЕЕР -->
 <div class="bottom-player hidden" id="bottomPlayer">
     <div class="bp-left">
-        <img src="" alt="" class="bp-cover" id="bpCover"
+        <img src="" alt="Обложка текущего трека" class="bp-cover" id="bpCover"
              loading="lazy" decoding="async">
         <div class="bp-info">
             <div class="bp-title" id="bpTitle">Трек</div>
             <div class="bp-artist" id="bpArtist">Исполнитель</div>
         </div>
+        <button class="bp-expand" id="bpExpand" type="button"
+                aria-label="Развернуть плеер" title="Развернуть плеер">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                 stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"></path>
+            </svg>
+        </button>
         <button class="bp-btn bp-small-btn" id="bpAddBtn" type="button"
                 title="В плейлист" data-i18n-title="player.add">＋</button>
     </div>
@@ -374,14 +435,14 @@ if ($user !== null) {
                     <line x1="4" y1="4" x2="9" y2="9"></line>
                 </svg>
             </button>
-            <button class="bp-btn" id="bpPrev" type="button" title="Предыдущий трек" data-i18n-title="player.prev">
+            <button class="bp-btn" id="bpPrev" type="button" aria-label="Предыдущий трек" title="Предыдущий трек" data-i18n-title="player.prev">
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
             </button>
-            <button class="bp-play-btn" id="bpPlay" type="button" title="Играть / пауза" data-i18n-title="player.playPause">
+            <button class="bp-play-btn" id="bpPlay" type="button" aria-label="Играть или пауза" title="Играть / пауза" data-i18n-title="player.playPause">
                 <svg id="bp-icon-play" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                 <svg id="bp-icon-pause" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" style="display: none;"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
             </button>
-            <button class="bp-btn" id="bpNext" type="button" title="Следующий трек" data-i18n-title="player.next">
+            <button class="bp-btn" id="bpNext" type="button" aria-label="Следующий трек" title="Следующий трек" data-i18n-title="player.next">
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
             </button>
             <button class="bp-btn bp-small-btn" id="bpRepeat" type="button"
@@ -427,7 +488,7 @@ if ($user !== null) {
 <div class="modal-overlay hidden" id="playlistPickOverlay">
     <div class="modal-card">
         <div class="modal-head">
-            <h3>Добавить в плейлист</h3>
+            <h3 style="color: #fd70d7;">Добавить в плейлист</h3>
             <button class="modal-close" id="playlistPickClose" type="button">×</button>
         </div>
         <p class="modal-track-title" id="playlistPickTrack"></p>
@@ -650,6 +711,23 @@ if ($user !== null) {
                 </section>
 
                 <section id="settingsProfilePane" class="settings-pane hidden">
+                    <div class="settings-avatar-block">
+                        <div class="settings-avatar-preview" id="settingsAvatarPreview">
+                            <img id="settingsAvatarImage" class="settings-avatar-img"
+                                 alt="Аватар пользователя" loading="lazy" decoding="async" hidden>
+                            <span id="settingsAvatarInitial">—</span>
+                        </div>
+                        <div class="settings-avatar-actions">
+                            <button class="settings-link" id="settingsAvatarChange"
+                                    type="button" data-i18n="avatar.change">Изменить фото</button>
+                            <button class="settings-link settings-avatar-remove"
+                                    id="settingsAvatarRemove" type="button"
+                                    data-i18n="avatar.remove">Удалить фото</button>
+                            <input type="file" id="settingsAvatarInput"
+                                   accept="image/jpeg,image/png,image/webp" hidden>
+                        </div>
+                    </div>
+
                     <div class="settings-row" id="settingsNameRow">
                         <span class="settings-label" data-i18n="settings.name">Имя</span>
                         <div class="settings-value-area">
@@ -752,10 +830,42 @@ if ($user !== null) {
     </div>
 </div>
 
+<!-- ВСТРОЕННЫЙ РЕДАКТОР АВАТАРА -->
+<div class="settings-overlay hidden" id="avatarCropper">
+    <div class="avatar-crop-card" role="dialog" aria-modal="true"
+         aria-labelledby="avatarCropTitle">
+        <div class="avatar-crop-head">
+            <h3 id="avatarCropTitle" data-i18n="avatar.cropTitle">Кадрирование фото</h3>
+            <button class="settings-close" id="avatarCropClose" type="button"
+                    aria-label="Закрыть">×</button>
+        </div>
+        <div class="avatar-crop-stage" id="avatarCropStage">
+            <canvas id="avatarCropCanvas" width="320" height="320"
+                    aria-label="Область кадрирования аватара"></canvas>
+        </div>
+        <p class="avatar-crop-hint" data-i18n="avatar.cropHint">
+            Перетаскивайте фото и меняйте масштаб
+        </p>
+        <div class="avatar-zoom">
+            <button type="button" id="avatarZoomOut" aria-label="Уменьшить">−</button>
+            <input type="range" id="avatarZoom" min="1" max="3" step="0.01" value="1"
+                   aria-label="Масштаб">
+            <button type="button" id="avatarZoomIn" aria-label="Увеличить">+</button>
+        </div>
+        <div class="avatar-crop-error" id="avatarCropError"></div>
+        <div class="avatar-crop-actions">
+            <button class="settings-cancel" id="avatarCropCancel" type="button"
+                    data-i18n="settings.cancel">Отмена</button>
+            <button class="settings-save" id="avatarCropSave" type="button"
+                    data-i18n="settings.save">Сохранить</button>
+        </div>
+    </div>
+</div>
+
 <script src="https://unpkg.com/wavesurfer.js@7"></script>
-<script src="assets/js/wave-visualizer.js?v=6"></script>
-<script src="assets/js/player.js?v=79"></script>
-<script src="assets/js/auth.js?v=38"></script>
-<script src="assets/js/settings.js?v=4"></script>
+<script src="<?= e(assetUrl('assets/js/wave-visualizer.js')) ?>"></script>
+<script src="<?= e(assetUrl('assets/js/player.js')) ?>"></script>
+<script src="<?= e(assetUrl('assets/js/auth.js')) ?>"></script>
+<script src="<?= e(assetUrl('assets/js/settings.js')) ?>"></script>
 </body>
 </html>

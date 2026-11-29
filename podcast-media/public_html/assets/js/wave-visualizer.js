@@ -23,6 +23,20 @@
     const CYAN = '63,208,255';
     const BACKGROUND = '#06060a';
 
+    function isLightTheme() {
+        return document.documentElement.getAttribute('data-theme') === 'light';
+    }
+
+    function clearCanvas(ctx, N, R) {
+        if (isLightTheme()) {
+            ctx.clearRect(0, 0, N, R);
+            return;
+        }
+
+        ctx.fillStyle = BACKGROUND;
+        ctx.fillRect(0, 0, N, R);
+    }
+
     const state = {
         audio: null,
         canvas: null,
@@ -56,6 +70,7 @@
         running: false,
         raf: 0,
         lastTs: 0,
+        lightTheme: null,
 
         width: 0,
         height: 0,
@@ -458,8 +473,7 @@
     // ==================== РЕЖИМЫ ====================
 
     function drawPulse(ctx, N, R) {
-        ctx.fillStyle = BACKGROUND;
-        ctx.fillRect(0, 0, N, R);
+        clearCanvas(ctx, N, R);
 
         const cx = N / 2;
         const cy = R / 2;
@@ -475,6 +489,23 @@
         ctx.beginPath();
         ctx.arc(cx, cy, 2.4 * pulse, 0, Math.PI * 2);
         ctx.fill();
+
+        // На светлом фоне добавляем деликатные «дышащие» кольца,
+        // чтобы композиция оставалась живой даже в паузе/загрузке.
+        if (isLightTheme()) {
+            const idleAlpha = state.T < 0.03 ? 0.14 : 0.05;
+
+            for (let ring = 0; ring < 5; ring += 1) {
+                const radius = a * (1.22 + ring * 0.34)
+                    + Math.sin(state.time * 0.7 + ring) * 6;
+
+                ctx.beginPath();
+                ctx.arc(cx, cy, Math.max(2, radius), 0, Math.PI * 2);
+                ctx.lineWidth = 1.1;
+                ctx.strokeStyle = 'rgba(225,29,72,' + idleAlpha + ')';
+                ctx.stroke();
+            }
+        }
 
         ctx.lineWidth = 2;
 
@@ -495,8 +526,7 @@
     }
 
     function drawSpectrum(ctx, N, R) {
-        ctx.fillStyle = BACKGROUND;
-        ctx.fillRect(0, 0, N, R);
+        clearCanvas(ctx, N, R);
 
         const base = 0.82 * R;
         const step = N / BANDS;
@@ -517,13 +547,19 @@
             ctx.fillStyle = 'hsla(348,100%,62%,' + (0.06 + 0.12 * r) + ')';
             ctx.fillRect(x + 0.12 * step, base, width, 0.4 * n);
 
-            ctx.fillStyle = 'rgba(' + CYAN + ',' + (0.4 + 0.5 * r) + ')';
+            const peakColor = isLightTheme() ? '8,145,178' : CYAN;
+            const peakAlpha = isLightTheme()
+                ? 0.5 + 0.45 * r
+                : 0.4 + 0.5 * r;
+            ctx.fillStyle = 'rgba(' + peakColor + ',' + peakAlpha + ')';
             ctx.fillRect(x + 0.12 * step, base - n - 2, width, 2);
         }
     }
 
     function drawGhost(ctx, N, R) {
-        ctx.fillStyle = 'rgba(6,6,10,0.2)';
+        ctx.fillStyle = isLightTheme()
+            ? 'rgba(244,246,251,0.22)'
+            : 'rgba(6,6,10,0.2)';
         ctx.fillRect(0, 0, N, R);
 
         for (let t = 0; t < 3; t += 1) {
@@ -547,8 +583,15 @@
                 ctx.strokeStyle = 'rgba(' + ACCENT + ',0.38)';
                 ctx.lineWidth = 2;
             } else {
-                ctx.strokeStyle = 'rgba(' + CYAN + ',' + (0.5 - 0.12 * t) + ')';
-                ctx.lineWidth = 1;
+                const light = isLightTheme();
+
+                if (light) {
+                    ctx.strokeStyle = 'rgba(8,145,178,' + (0.55 - 0.1 * t) + ')';
+                    ctx.lineWidth = 1.2;
+                } else {
+                    ctx.strokeStyle = 'rgba(' + CYAN + ',' + (0.5 - 0.12 * t) + ')';
+                    ctx.lineWidth = 1;
+                }
             }
 
             ctx.stroke();
@@ -556,8 +599,7 @@
     }
 
     function drawGrid(ctx, N, R) {
-        ctx.fillStyle = BACKGROUND;
-        ctx.fillRect(0, 0, N, R);
+        clearCanvas(ctx, N, R);
 
         const horizon = 0.33 * R;
         const bottom = 1.08 * R;
@@ -586,20 +628,22 @@
                 points.push([x, y - wave]);
             }
 
-            const fade = ctx.createLinearGradient(0, y, 0, R);
-            fade.addColorStop(0, 'rgba(6,6,10,0.05)');
-            fade.addColorStop(1, 'rgba(6,6,10,0.86)');
+            if (!isLightTheme()) {
+                const fade = ctx.createLinearGradient(0, y, 0, R);
+                fade.addColorStop(0, 'rgba(6,6,10,0.05)');
+                fade.addColorStop(1, 'rgba(6,6,10,0.86)');
 
-            ctx.beginPath();
-            points.forEach(function (point, index) {
-                if (index === 0) ctx.moveTo(point[0], point[1]);
-                else ctx.lineTo(point[0], point[1]);
-            });
-            ctx.lineTo(N, R);
-            ctx.lineTo(0, R);
-            ctx.closePath();
-            ctx.fillStyle = fade;
-            ctx.fill();
+                ctx.beginPath();
+                points.forEach(function (point, index) {
+                    if (index === 0) ctx.moveTo(point[0], point[1]);
+                    else ctx.lineTo(point[0], point[1]);
+                });
+                ctx.lineTo(N, R);
+                ctx.lineTo(0, R);
+                ctx.closePath();
+                ctx.fillStyle = fade;
+                ctx.fill();
+            }
 
             const valueAvg = state.grid[row + Math.floor(GRID_COLS / 2)];
             const hue = 348;
@@ -619,8 +663,7 @@
     }
 
     function drawChaos(ctx, N, R) {
-        ctx.fillStyle = BACKGROUND;
-        ctx.fillRect(0, 0, N, R);
+        clearCanvas(ctx, N, R);
 
         const cx = N / 2;
         const cy = R / 2;
@@ -665,6 +708,13 @@
         const ctx = state.ctx;
 
         if (!ctx) return;
+
+        const light = isLightTheme();
+
+        if (state.lightTheme !== light) {
+            ctx.clearRect(0, 0, state.width, state.height);
+            state.lightTheme = light;
+        }
 
         switch (state.mode) {
             case 'spectrum':

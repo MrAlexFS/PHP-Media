@@ -344,7 +344,7 @@ renderAdminHeader('Материалы', $user, 'tracks');
                     <td>
                         <img class="admin-cover"
                              src="../cover.php?id=<?= e($track['id']) ?>"
-                             alt="" loading="lazy" decoding="async" width="52" height="52">
+                             alt="Обложка: <?= e($track['title'] ?? 'трек') ?>" loading="lazy" decoding="async" width="52" height="52">
                     </td>
                     <td>
                         <div class="cell-strong"><?= e($track['title']) ?></div>

@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS users (
     phone VARCHAR(20) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     display_name VARCHAR(100) NULL,
+    avatar_path VARCHAR(190) NULL,
 
     role ENUM('listener', 'editor', 'admin')
         NOT NULL DEFAULT 'listener',

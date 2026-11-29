@@ -38,6 +38,16 @@ try {
     jsonFail(500, 'Не удалось удалить аккаунт. Попробуйте ещё раз.');
 }
 
+$avatarPath = (string) ($user['avatar_path'] ?? '');
+
+if ($avatarPath !== '') {
+    $avatarFile = AVATAR_STORAGE_DIR . DIRECTORY_SEPARATOR . basename($avatarPath);
+
+    if (is_file($avatarFile)) {
+        @unlink($avatarFile);
+    }
+}
+
 $_SESSION = [];
 
 if (ini_get('session.use_cookies')) {

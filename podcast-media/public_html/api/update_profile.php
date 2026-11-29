@@ -72,6 +72,7 @@ jsonOut([
         'display_name' => (string) ($fresh['display_name'] ?? ''),
         'email' => (string) $fresh['email'],
         'phone' => (string) ($fresh['phone'] ?? ''),
+        'avatar_url' => avatarUrl($fresh),
         'role' => (string) $fresh['role'],
     ],
 ]);

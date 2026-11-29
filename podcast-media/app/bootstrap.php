@@ -47,6 +47,11 @@ define(
     STORAGE_ROOT . DIRECTORY_SEPARATOR . 'covers'
 );
 
+define(
+    'AVATAR_STORAGE_DIR',
+    STORAGE_ROOT . DIRECTORY_SEPARATOR . 'avatars'
+);
+
 // Настройки сессии.
 ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');

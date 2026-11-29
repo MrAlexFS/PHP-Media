@@ -271,7 +271,7 @@ renderAdminHeader('Подкасты', $user, 'podcasts');
                     <td>
                         <img class="admin-cover"
                              src="../cover.php?podcast=<?= e($podcast['id']) ?>"
-                             alt="" loading="lazy" decoding="async" width="52" height="52">
+                             alt="Обложка: <?= e($podcast['title'] ?? 'подкаст') ?>" loading="lazy" decoding="async" width="52" height="52">
                     </td>
                     <td>
                         <div class="cell-strong"><?= e($podcast['title']) ?></div>

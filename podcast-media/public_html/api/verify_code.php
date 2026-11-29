@@ -203,6 +203,7 @@ if ($type === 'phone_reg') {
                 'username' => (string) $pending['username'],
                 'email' => (string) $pending['email'],
                 'phone' => (string) $pending['phone'],
+                'avatar_url' => '',
                 'role' => 'listener',
                 'can_upload' => false,
                 'is_admin' => false,

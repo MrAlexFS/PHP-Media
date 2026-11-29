@@ -187,6 +187,15 @@ final class YandexMusicService
             return ['ok' => true, 'empty' => true, 'text' => ''];
         }
 
+        $cacheFile = $this->cacheFile(
+            'search-' . sha1(mb_strtolower($text)) . '-' . max(0, $page) . '.json'
+        );
+        $cached = $this->readCache($cacheFile, 300);
+
+        if (is_array($cached)) {
+            return $cached;
+        }
+
         $response = $this->request('GET', '/search', [
             'text' => $text,
             'type' => 'all',
@@ -231,7 +240,7 @@ final class YandexMusicService
             $best['type'] = 'track';
         }
 
-        return [
+        $payload = [
             'ok' => true,
             'empty' => false,
             'text' => (string) ($result['text'] ?? $text),
@@ -243,6 +252,10 @@ final class YandexMusicService
             'albums' => $albums,
             'artists' => $artists,
         ];
+
+        $this->writeCache($cacheFile, $payload);
+
+        return $payload;
     }
 
     // ==================== «Моя волна» ====================
@@ -623,6 +636,13 @@ final class YandexMusicService
             return null;
         }
 
+        $cacheFile = $this->cacheFile('album-' . $albumId . '.json');
+        $cached = $this->readCache($cacheFile, 600);
+
+        if (is_array($cached)) {
+            return $cached;
+        }
+
         $response = $this->request(
             'GET',
             '/albums/' . $albumId . '/with-tracks'
@@ -670,6 +690,8 @@ final class YandexMusicService
             $album['description'] ?? $album['shortDescription'] ?? ''
         );
 
+        $this->writeCache($cacheFile, $normalized);
+
         return $normalized;
     }
 
@@ -677,6 +699,15 @@ final class YandexMusicService
     {
         if (!preg_match('/\A\d+\z/', $artistId)) {
             return [];
+        }
+
+        $cacheFile = $this->cacheFile(
+            'artist-' . $artistId . '-' . max(0, $page) . '.json'
+        );
+        $cached = $this->readCache($cacheFile, 600);
+
+        if (is_array($cached)) {
+            return $cached;
         }
 
         $response = $this->request('GET', '/artists/' . $artistId . '/tracks', [
@@ -689,8 +720,11 @@ final class YandexMusicService
         }
 
         $tracks = $response['data']['result']['tracks'] ?? [];
+        $mapped = $this->mapList($tracks, 'track');
 
-        return $this->mapList($tracks, 'track');
+        $this->writeCache($cacheFile, $mapped);
+
+        return $mapped;
     }
 
     public function landingPodcasts(bool $force = false): array

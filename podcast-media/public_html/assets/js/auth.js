@@ -147,7 +147,26 @@
         var avatar = userProfileBtn.querySelector('.avatar');
         var span = userProfileBtn.querySelector('.user-name');
         var displayName = user.display_name || user.username || '';
-        if (avatar) avatar.textContent = displayName.charAt(0).toUpperCase();
+        if (avatar) {
+            var avatarImg = avatar.querySelector('.avatar-img');
+            var avatarInitial = avatar.querySelector('#sidebarAvatarInitial')
+                || avatar.querySelector('span');
+
+            if (avatarImg) {
+                if (user.avatar_url) {
+                    avatarImg.src = user.avatar_url;
+                    avatarImg.hidden = false;
+                } else {
+                    avatarImg.hidden = true;
+                    avatarImg.removeAttribute('src');
+                }
+            }
+
+            if (avatarInitial) {
+                avatarInitial.textContent = displayName.charAt(0).toUpperCase();
+                avatarInitial.hidden = Boolean(user.avatar_url);
+            }
+        }
         if (span) span.textContent = displayName;
         closeBtn.style.display = 'flex';
 
@@ -178,7 +197,21 @@
         window.APP_CSRF = '';
         var avatar = userProfileBtn.querySelector('.avatar');
         var span = userProfileBtn.querySelector('.user-name');
-        if (avatar) avatar.textContent = '';
+        if (avatar) {
+            var avatarImg = avatar.querySelector('.avatar-img');
+            var avatarInitial = avatar.querySelector('#sidebarAvatarInitial')
+                || avatar.querySelector('span');
+
+            if (avatarImg) {
+                avatarImg.hidden = true;
+                avatarImg.removeAttribute('src');
+            }
+
+            if (avatarInitial) {
+                avatarInitial.textContent = '';
+                avatarInitial.hidden = false;
+            }
+        }
         if (span) span.textContent = 'Мой профиль';
         var badge = document.getElementById('roleBadge');
         if (badge) badge.textContent = '';
@@ -368,10 +401,16 @@
                     showVerifyStep(1, verifyTargetEmail, verifyTargetPhone);
                 }, emailWait);
             } else if (data.status === 'registered') {
+                if (data.csrf) {
+                    window.APP_CSRF = data.csrf;
+                    var registeredCsrf = document.querySelector('meta[name="csrf-token"]');
+                    if (registeredCsrf) registeredCsrf.setAttribute('content', data.csrf);
+                }
+
                 var phoneCells = codeInputs.querySelectorAll('input');
                 var phoneWait = (phoneCells.length * 100) + 450 + 750;
                 setTimeout(function () {
-                    onLoggedIn(data);
+                    onLoggedIn(data.user || data);
                     showPush('✅ Добро пожаловать!', 'Аккаунт создан успешно');
                 }, phoneWait);
             }
@@ -617,7 +656,11 @@
         try {
             var res = await fetch('api/change_password.php', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': (document.querySelector('meta[name="csrf-token"]') || {}).content
+                        || window.APP_CSRF || ''
+                },
                 body: JSON.stringify({ user_id: resetUserId, new_password: pw })
             });
             var data = await res.json();

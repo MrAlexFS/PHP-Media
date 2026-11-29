@@ -15,6 +15,7 @@ require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 
 requireMethod('POST');
 $user = requireAuth($pdo);
+requireCsrf();
 
 $data = requestData();
 

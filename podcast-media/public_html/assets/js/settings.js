@@ -51,6 +51,10 @@
             'settings.deleteConfirmText': 'Вы уверены, что хотите безвозвратно удалить аккаунт? Это действие нельзя отменить.',
             'settings.notSet': 'Не указан',
             'settings.saved': 'Профиль сохранён.',
+            'avatar.change': 'Изменить фото',
+            'avatar.remove': 'Удалить фото',
+            'avatar.cropTitle': 'Кадрирование фото',
+            'avatar.cropHint': 'Перетаскивайте фото и меняйте масштаб',
             'download.title': 'Приложение в разработке',
             'download.text': 'Мы уже работаем над десктопной и мобильной версиями медиатеки, чтобы вы могли слушать музыку и подкасты ещё удобнее. Совсем скоро здесь появятся ссылки для скачивания!',
             'download.ok': 'Понятно'
@@ -97,6 +101,10 @@
             'settings.deleteConfirmText': 'Are you sure you want to permanently delete your account? This action cannot be undone.',
             'settings.notSet': 'Not set',
             'settings.saved': 'Profile saved.',
+            'avatar.change': 'Change photo',
+            'avatar.remove': 'Remove photo',
+            'avatar.cropTitle': 'Crop photo',
+            'avatar.cropHint': 'Drag the photo and adjust the zoom',
             'download.title': 'App in development',
             'download.text': 'We are already working on desktop and mobile versions of the media library so you can enjoy music and podcasts even more comfortably. Download links will appear here very soon!',
             'download.ok': 'Got it'
@@ -108,7 +116,22 @@
         lang: 'ru',
         themePreference: 'dark',
         systemQuery: null,
-        editing: ''
+        editing: '',
+        crop: {
+            image: null,
+            objectUrl: '',
+            baseScale: 1,
+            zoom: 1,
+            offsetX: 0,
+            offsetY: 0,
+            stageW: 320,
+            stageH: 320,
+            dragging: false,
+            startX: 0,
+            startY: 0,
+            startOffsetX: 0,
+            startOffsetY: 0
+        }
     };
 
     const $ = function (selector, root) {
@@ -264,6 +287,42 @@
         if (phoneInput) phoneInput.placeholder = '+7 (999) 999-99-99';
     }
 
+    function applyAvatar(user) {
+        const displayName = user && (user.display_name || user.username) || '';
+        const initial = displayName.charAt(0).toUpperCase();
+        const url = user && user.avatar_url ? user.avatar_url : '';
+
+        [
+            ['#sidebarAvatarImage', '#sidebarAvatarInitial'],
+            ['#settingsAvatarImage', '#settingsAvatarInitial']
+        ].forEach(function (pair) {
+            const image = $(pair[0]);
+            const letter = $(pair[1]);
+
+            if (image) {
+                if (url) {
+                    image.onerror = function () {
+                        image.hidden = true;
+                        if (letter) letter.hidden = false;
+                    };
+                    image.src = url;
+                    image.hidden = false;
+                } else {
+                    image.hidden = true;
+                    image.removeAttribute('src');
+                }
+            }
+
+            if (letter) {
+                letter.textContent = initial || '—';
+                letter.hidden = Boolean(url);
+            }
+        });
+
+        const remove = $('#settingsAvatarRemove');
+        if (remove) remove.classList.toggle('hidden', !url);
+    }
+
     function setUser(user) {
         state.user = user;
         window.APP_USER = user;
@@ -272,11 +331,10 @@
 
         const displayName = user.display_name || user.username || '';
         const nameNode = document.querySelector('#sidebarUserName');
-        const avatar = document.querySelector('#sidebarAvatar');
 
         if (nameNode) nameNode.textContent = displayName;
-        if (avatar) avatar.textContent = displayName.charAt(0).toUpperCase();
 
+        applyAvatar(user);
         renderProfile();
     }
 
@@ -475,6 +533,398 @@
         }
     }
 
+    function resizeCropCanvas() {
+        const canvas = $('#avatarCropCanvas');
+        const stage = $('#avatarCropStage');
+
+        if (!canvas || !stage) return;
+
+        const rect = stage.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const width = Math.max(1, Math.round(rect.width));
+        const height = Math.max(1, Math.round(rect.height));
+
+        state.crop.stageW = width;
+        state.crop.stageH = height;
+
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+
+        const ctx = canvas.getContext('2d');
+
+        if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function clampCrop() {
+        const c = state.crop;
+
+        if (!c.image) return;
+
+        const scale = c.baseScale * c.zoom;
+        const imageW = c.image.naturalWidth * scale;
+        const imageH = c.image.naturalHeight * scale;
+
+        if (imageW <= c.stageW) {
+            c.offsetX = (c.stageW - imageW) / 2;
+        } else {
+            c.offsetX = Math.min(0, Math.max(c.stageW - imageW, c.offsetX));
+        }
+
+        if (imageH <= c.stageH) {
+            c.offsetY = (c.stageH - imageH) / 2;
+        } else {
+            c.offsetY = Math.min(0, Math.max(c.stageH - imageH, c.offsetY));
+        }
+    }
+
+    function drawCrop() {
+        const canvas = $('#avatarCropCanvas');
+        const c = state.crop;
+
+        if (!canvas || !c.image) return;
+
+        const ctx = canvas.getContext('2d');
+
+        if (!ctx) return;
+
+        clampCrop();
+        ctx.clearRect(0, 0, c.stageW, c.stageH);
+
+        const scale = c.baseScale * c.zoom;
+        const width = c.image.naturalWidth * scale;
+        const height = c.image.naturalHeight * scale;
+
+        ctx.drawImage(c.image, c.offsetX, c.offsetY, width, height);
+    }
+
+    function setCropZoom(value) {
+        const c = state.crop;
+
+        if (!c.image) return;
+
+        const oldScale = c.baseScale * c.zoom;
+        const nextZoom = Math.min(3, Math.max(1, Number(value) || 1));
+        const nextScale = c.baseScale * nextZoom;
+        const centerX = c.stageW / 2;
+        const centerY = c.stageH / 2;
+        const imageX = (centerX - c.offsetX) / oldScale;
+        const imageY = (centerY - c.offsetY) / oldScale;
+
+        c.zoom = nextZoom;
+        c.offsetX = centerX - imageX * nextScale;
+        c.offsetY = centerY - imageY * nextScale;
+
+        const zoom = $('#avatarZoom');
+        if (zoom) zoom.value = String(nextZoom);
+
+        drawCrop();
+    }
+
+    function closeCropper() {
+        const modal = $('#avatarCropper');
+        if (modal) modal.classList.add('hidden');
+
+        if (state.crop.objectUrl) {
+            URL.revokeObjectURL(state.crop.objectUrl);
+        }
+
+        state.crop.image = null;
+        state.crop.objectUrl = '';
+        state.crop.dragging = false;
+
+        const error = $('#avatarCropError');
+        if (error) error.textContent = '';
+
+        const input = $('#settingsAvatarInput');
+        if (input) input.value = '';
+    }
+
+    function openCropper(file) {
+        if (!file) return;
+
+        if (['image/jpeg', 'image/png', 'image/webp'].indexOf(file.type) === -1) {
+            showError('Выберите JPEG, PNG или WebP.');
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            showError('Файл больше 5 МБ.');
+            return;
+        }
+
+        closeCropper();
+
+        const image = new Image();
+        const objectUrl = URL.createObjectURL(file);
+
+        image.onload = function () {
+            state.crop.image = image;
+            state.crop.objectUrl = objectUrl;
+            state.crop.zoom = 1;
+
+            openModal($('#avatarCropper'));
+
+            window.requestAnimationFrame(function () {
+                resizeCropCanvas();
+
+                const c = state.crop;
+                c.baseScale = Math.max(
+                    c.stageW / image.naturalWidth,
+                    c.stageH / image.naturalHeight
+                );
+                c.offsetX = (c.stageW - image.naturalWidth * c.baseScale) / 2;
+                c.offsetY = (c.stageH - image.naturalHeight * c.baseScale) / 2;
+
+                const zoom = $('#avatarZoom');
+                if (zoom) zoom.value = '1';
+
+                drawCrop();
+            });
+        };
+
+        image.onerror = function () {
+            URL.revokeObjectURL(objectUrl);
+            showError('Не удалось открыть изображение.');
+        };
+
+        image.src = objectUrl;
+    }
+
+    async function uploadAvatar(blob) {
+        const form = new FormData();
+        form.append('avatar', blob, 'avatar.webp');
+
+        const button = $('#avatarCropSave');
+
+        if (button) button.disabled = true;
+        const error = $('#avatarCropError');
+        if (error) error.textContent = '';
+
+        try {
+            const response = await fetch('api/upload_avatar.php', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'X-CSRF-Token': csrf()
+                },
+                body: form
+            });
+
+            let data = {};
+
+            try {
+                data = await response.json();
+            } catch (parseError) {
+                // ignore
+            }
+
+            if (!response.ok) {
+                throw new Error(data.error || 'Не удалось сохранить фото.');
+            }
+
+            if (state.user) {
+                state.user.avatar_url = data.avatar_url || '';
+                window.APP_USER = state.user;
+                applyAvatar(state.user);
+            }
+
+            closeCropper();
+            showError('Фото профиля обновлено.', true);
+        } catch (uploadError) {
+            if (error) error.textContent = uploadError.message;
+        } finally {
+            if (button) button.disabled = false;
+        }
+    }
+
+    function saveCroppedAvatar() {
+        const c = state.crop;
+
+        if (!c.image) return;
+
+        const scale = c.baseScale * c.zoom;
+        const sourceX = Math.max(0, -c.offsetX / scale);
+        const sourceY = Math.max(0, -c.offsetY / scale);
+        const sourceSize = Math.min(
+            c.stageW / scale,
+            c.stageH / scale,
+            c.image.naturalWidth - sourceX,
+            c.image.naturalHeight - sourceY
+        );
+
+        const output = document.createElement('canvas');
+        output.width = 256;
+        output.height = 256;
+
+        const ctx = output.getContext('2d');
+
+        if (!ctx) return;
+
+        ctx.drawImage(
+            c.image,
+            sourceX,
+            sourceY,
+            sourceSize,
+            sourceSize,
+            0,
+            0,
+            256,
+            256
+        );
+
+        const finish = function (blob) {
+            if (!blob) {
+                const error = $('#avatarCropError');
+                if (error) error.textContent = 'Не удалось обработать изображение.';
+                return;
+            }
+
+            uploadAvatar(blob);
+        };
+
+        if (output.toBlob) {
+            output.toBlob(finish, 'image/webp', 0.88);
+        } else {
+            const dataUrl = output.toDataURL('image/jpeg', 0.88);
+            const parts = dataUrl.split(',');
+            const binary = atob(parts[1]);
+            const bytes = new Uint8Array(binary.length);
+
+            for (let i = 0; i < binary.length; i += 1) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+
+            finish(new Blob([bytes], { type: 'image/jpeg' }));
+        }
+    }
+
+    async function removeAvatar() {
+        const button = $('#settingsAvatarRemove');
+        if (button) button.disabled = true;
+
+        try {
+            const data = await apiJson('api/delete_avatar.php', {});
+
+            if (state.user) {
+                state.user.avatar_url = data.avatar_url || '';
+                window.APP_USER = state.user;
+                applyAvatar(state.user);
+            }
+
+            showError('Фото профиля удалено.', true);
+        } catch (error) {
+            showError(error.message, false);
+        } finally {
+            if (button) button.disabled = false;
+        }
+    }
+
+    function bindAvatarCropper() {
+        const change = $('#settingsAvatarChange');
+        const input = $('#settingsAvatarInput');
+        const remove = $('#settingsAvatarRemove');
+        const cropper = $('#avatarCropper');
+        const canvas = $('#avatarCropCanvas');
+
+        if (change && input) {
+            change.addEventListener('click', function () {
+                input.click();
+            });
+        }
+
+        if (input) {
+            input.addEventListener('change', function () {
+                openCropper(input.files && input.files[0]);
+                input.value = '';
+            });
+        }
+
+        if (remove) remove.addEventListener('click', removeAvatar);
+
+        const close = $('#avatarCropClose');
+        if (close) close.addEventListener('click', closeCropper);
+
+        const cancel = $('#avatarCropCancel');
+        if (cancel) cancel.addEventListener('click', closeCropper);
+
+        const save = $('#avatarCropSave');
+        if (save) save.addEventListener('click', saveCroppedAvatar);
+
+        const zoom = $('#avatarZoom');
+        if (zoom) {
+            zoom.addEventListener('input', function () {
+                setCropZoom(zoom.value);
+            });
+        }
+
+        const zoomIn = $('#avatarZoomIn');
+        if (zoomIn) {
+            zoomIn.addEventListener('click', function () {
+                setCropZoom(state.crop.zoom + 0.15);
+            });
+        }
+
+        const zoomOut = $('#avatarZoomOut');
+        if (zoomOut) {
+            zoomOut.addEventListener('click', function () {
+                setCropZoom(state.crop.zoom - 0.15);
+            });
+        }
+
+        if (cropper) {
+            cropper.addEventListener('click', function (event) {
+                if (event.target === cropper) closeCropper();
+            });
+        }
+
+        if (canvas) {
+            canvas.addEventListener('pointerdown', function (event) {
+                if (!state.crop.image) return;
+
+                state.crop.dragging = true;
+                state.crop.startX = event.clientX;
+                state.crop.startY = event.clientY;
+                state.crop.startOffsetX = state.crop.offsetX;
+                state.crop.startOffsetY = state.crop.offsetY;
+
+                if (canvas.setPointerCapture) {
+                    canvas.setPointerCapture(event.pointerId);
+                }
+
+                event.preventDefault();
+            });
+
+            canvas.addEventListener('pointermove', function (event) {
+                if (!state.crop.dragging || !state.crop.image) return;
+
+                state.crop.offsetX = state.crop.startOffsetX
+                    + (event.clientX - state.crop.startX);
+                state.crop.offsetY = state.crop.startOffsetY
+                    + (event.clientY - state.crop.startY);
+
+                drawCrop();
+                event.preventDefault();
+            });
+
+            const stopDrag = function () {
+                state.crop.dragging = false;
+            };
+
+            canvas.addEventListener('pointerup', stopDrag);
+            canvas.addEventListener('pointercancel', stopDrag);
+            canvas.addEventListener('pointerleave', stopDrag);
+        }
+
+        window.addEventListener('resize', function () {
+            if ($('#avatarCropper') && !$('#avatarCropper').classList.contains('hidden')) {
+                resizeCropCanvas();
+                drawCrop();
+            }
+        });
+    }
+
     function bind() {
         const settingsButton = document.querySelector('[data-action="settings"]');
         const downloadButton = document.querySelector('[data-action="download"]');
@@ -587,6 +1037,12 @@
 
         document.addEventListener('keydown', function (event) {
             if (event.key !== 'Escape') return;
+
+            if ($('#avatarCropper') && !$('#avatarCropper').classList.contains('hidden')) {
+                closeCropper();
+                return;
+            }
+
             if ($('#settingsConfirm') && !$('#settingsConfirm').classList.contains('hidden')) {
                 closeModal($('#settingsConfirm'));
                 return;
@@ -635,6 +1091,7 @@
         applyTheme(savedTheme);
         applyLanguage(savedLang);
         bind();
+        bindAvatarCropper();
 
         // Профиль мог загрузиться до settings.js.
         if (window.APP_USER) setUser(window.APP_USER);

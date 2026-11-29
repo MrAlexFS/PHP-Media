@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /$
+Disallow: /api/
+Disallow: /admin/
+Disallow: /stream.php
+Disallow: /stream_remote.php
+Disallow: /cover.php
+Disallow: /avatar.php
+Disallow: /download.php
+
+Sitemap: http://localhost/PHP%20WebSite/podcast-media/public_html/sitemap.php
