@@ -1,0 +1,13 @@
+{
+  "name": "PHP-Media",
+  "postStartCommand": "bash /workspaces/PHP-Media/start.sh",
+  "forwardPorts": [
+    8000
+  ],
+  "portsAttributes": {
+    "8000": {
+      "label": "PHP Media",
+      "visibility": "public"
+    }
+  }
+}
