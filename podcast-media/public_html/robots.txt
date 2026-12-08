@@ -8,4 +8,4 @@ Disallow: /cover.php
 Disallow: /avatar.php
 Disallow: /download.php
 
-Sitemap: http://localhost/PHP%20WebSite/podcast-media/public_html/sitemap.php
+Sitemap: http://localhost/sitemap.php

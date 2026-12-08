@@ -17,6 +17,7 @@ $user = requireAuthenticatedUser($pdo);
 requireEditorOrAdmin($user);
 
 $isAdmin = $user['role'] === 'admin';
+$tagSuggestions = allTagNames($pdo);
 
 /** Загружает трек и проверяет право на управление. */
 $loadTrack = static function (PDO $pdo, int $trackId, array $user): array {
@@ -280,7 +281,13 @@ renderAdminHeader('Материалы', $user, 'tracks');
             <div class="form-row">
                 <label for="tags">Теги (через запятую)</label>
                 <input id="tags" name="tags" type="text" maxlength="500"
-                       value="<?= e($editTags) ?>" placeholder="подкаст, интервью, новости">
+                       value="<?= e($editTags) ?>" placeholder="подкаст, интервью, новости"
+                       list="tagSuggestions" autocomplete="off">
+                <datalist id="tagSuggestions">
+                    <?php foreach ($tagSuggestions as $tagSuggestion): ?>
+                        <option value="<?= e($tagSuggestion) ?>"></option>
+                    <?php endforeach; ?>
+                </datalist>
             </div>
 
             <div class="form-actions">

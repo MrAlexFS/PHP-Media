@@ -264,10 +264,12 @@ email VARCHAR(254) NOT NULL,
 subject VARCHAR(200) NULL,
 message TEXT NOT NULL,
 status ENUM('new', 'in_progress', 'closed') NOT NULL DEFAULT 'new',
+ip_address VARCHAR(45) NULL,
 created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 PRIMARY KEY (id),
 KEY idx_feedback_status_date (status, created_at),
 KEY idx_feedback_email_date (email, created_at),
+KEY idx_feedback_created (created_at),
 CONSTRAINT fk_feedback_user FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4

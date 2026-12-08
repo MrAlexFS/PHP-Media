@@ -827,3 +827,20 @@ html[data-theme="light"] #view-wave .wave-mode-btn:hover {
 html[data-theme="light"] .bp-btn.is-active {
     color: #e11d48;
 }
+/* Нижний плеер сохраняет глубокий Spotify-фон и в светлой теме. */
+html[data-theme="light"] .bottom-player {
+    background: #0a0a0d;
+    border-top-color: #202028;
+}
+
+html[data-theme="light"] .bp-title {
+    color: #ffffff;
+}
+
+html[data-theme="light"] .bp-artist {
+    color: #a7a7a7;
+}
+
+html[data-theme="light"] .bp-progress-row {
+    color: #a7a7a7;
+}

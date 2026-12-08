@@ -48,7 +48,7 @@ if (preg_match('/\Adb_(\d+)\z/', $trackId, $matches)) {
     }
 
     $title = clip((string) $track['title'], 200);
-    $artist = 'Медиатека';
+    $artist = 'VARO SOUND';
     $audio = 'stream.php?id=' . (int) $track['id'];
     $cover = (int) $track['has_cover'] === 1
         ? 'cover.php?id=' . (int) $track['id']

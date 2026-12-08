@@ -187,7 +187,7 @@ foreach ($rows as $row) {
     }
 
     if ($author === '') {
-        $author = 'Медиатека';
+        $author = 'VARO SOUND';
     }
 
     $tracks[] = [

@@ -75,7 +75,7 @@ if ($isDownload) {
         $log->execute([
             'user_id' => (int) $user['id'],
             'title' => clip((string) $track['title'], 200),
-            'artist' => 'Медиатека',
+            'artist' => 'VARO SOUND',
             'audio' => 'stream.php?id=' . $trackId,
         ]);
     } catch (Throwable $e) {

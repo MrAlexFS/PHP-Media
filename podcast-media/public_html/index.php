@@ -22,6 +22,44 @@ if ($user !== null) {
     $isAdmin = $user['role'] === 'admin';
 }
 
+$isGuest = $user === null;
+$guestTracks = [];
+$guestPodcasts = [];
+$guestArtists = [];
+
+// Публичная витрина собирается только из опубликованных материалов.
+$guestTracks = $pdo->query(
+    "SELECT t.id, t.title, t.uploaded_at,
+            COALESCE(NULLIF(TRIM(u.display_name), ''), u.username) AS author_name
+     FROM tracks t
+     LEFT JOIN users u ON u.id = t.uploader_id
+     WHERE t.status = 'published'
+     ORDER BY t.uploaded_at DESC, t.id DESC
+     LIMIT 10"
+)->fetchAll();
+
+$guestPodcasts = $pdo->query(
+    "SELECT p.id, p.title, COUNT(t.id) AS episode_count
+     FROM podcasts p
+     LEFT JOIN tracks t ON t.podcast_id = p.id AND t.status = 'published'
+     WHERE p.status = 'published'
+     GROUP BY p.id, p.title
+     ORDER BY p.created_at DESC, p.id DESC
+     LIMIT 8"
+)->fetchAll();
+
+$guestArtists = $pdo->query(
+    "SELECT COALESCE(NULLIF(TRIM(u.display_name), ''), u.username) AS artist_name,
+            COUNT(t.id) AS track_count,
+            MAX(t.id) AS cover_track_id
+     FROM users u
+     JOIN tracks t ON t.uploader_id = u.id AND t.status = 'published'
+     WHERE u.is_active = 1
+     GROUP BY u.id, u.display_name, u.username
+     ORDER BY track_count DESC, artist_name ASC
+     LIMIT 8"
+)->fetchAll();
+
 $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
     ? 'https'
     : 'http';
@@ -29,9 +67,9 @@ $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
 $host = preg_replace('/[^A-Za-z0-9.\-:\[\]]/', '', $host) ?: 'localhost';
 $scriptDir = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/'))), '/');
 $baseUrl = $scheme . '://' . $host . ($scriptDir === '' ? '' : $scriptDir) . '/';
-$defaultDescription = 'Медиатека — музыка и подкасты: поиск, «Моя волна», '
+$defaultDescription = 'VARO SOUND — музыка и подкасты: поиск, «Моя волна», '
     . 'коллекция, плейлисты и выпуски подкастов.';
-$defaultTitle = 'Медиатека — музыка и подкасты';
+$defaultTitle = 'VARO SOUND — музыка и подкасты';
 $ogImage = $baseUrl . 'assets/img/cover-default.svg';
 
 /**
@@ -55,7 +93,7 @@ function assetUrl(string $path): string
     <meta name="description" content="<?= e($defaultDescription) ?>">
     <meta name="robots" content="index,follow">
     <link rel="canonical" href="<?= e($baseUrl) ?>">
-    <meta property="og:site_name" content="Медиатека">
+    <meta property="og:site_name" content="VARO SOUND">
     <meta property="og:title" content="<?= e($defaultTitle) ?>">
     <meta property="og:description" content="<?= e($defaultDescription) ?>">
     <meta property="og:type" content="website">
@@ -67,13 +105,13 @@ function assetUrl(string $path): string
     <meta name="twitter:image" content="<?= e($ogImage) ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap&subset=cyrillic"
           rel="stylesheet">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "WebApplication",
-      "name": "Медиатека",
+      "name": "VARO SOUND",
       "description": <?= json_encode($defaultDescription, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>,
       "url": <?= json_encode($baseUrl, JSON_UNESCAPED_SLASHES) ?>,
       "applicationCategory": "MultimediaApplication",
@@ -100,13 +138,16 @@ function assetUrl(string $path): string
     <link rel="stylesheet" href="<?= e(assetUrl('assets/css/style.css')) ?>">
     <link rel="stylesheet" href="<?= e(assetUrl('assets/css/auth-modal.css')) ?>">
     <link rel="stylesheet" href="<?= e(assetUrl('assets/css/settings.css')) ?>">
+    <link rel="stylesheet" href="<?= e(assetUrl('assets/css/guest.css')) ?>">
 </head>
-<body<?= $user === null ? ' class="auth-blocked"' : '' ?>>
+<body<?= $isGuest ? ' class="guest-mode"' : '' ?>>
+
+<?php require dirname(__DIR__) . '/app/Views/guest_landing.php'; ?>
 
 <div class="app-layout" id="appLayout">
     <!-- ЛЕВАЯ КОЛОНКА: МЕНЮ -->
     <aside class="sidebar">
-        <header class="logo">Медиатека</header>
+        <header class="logo">VARO SOUND</header>
 
         <nav class="nav-menu">
             <button class="nav-item active" id="navSearchBtn" data-view="search" data-i18n="nav.search">
@@ -157,6 +198,9 @@ function assetUrl(string $path): string
                     <button class="popover-item" data-action="settings">
                         <span>⚙️</span><span data-i18n="profile.settings">Настройки</span>
                     </button>
+                    <button class="popover-item" id="feedbackOpenProfile" type="button">
+                        <span>✉️</span><span>Обратная связь</span>
+                    </button>
                     <a class="popover-item hidden" id="popoverStudio" data-requires="editor"
                        href="admin/index.php">
                         <span>🎛️</span><span>Студия контента</span>
@@ -181,7 +225,7 @@ function assetUrl(string $path): string
 
     <!-- ПРАВАЯ ЧАСТЬ -->
     <main class="main-content">
-        <h1 class="sr-only">Медиатека — музыка и подкасты</h1>
+        <h1 class="sr-only">VARO SOUND — музыка и подкасты</h1>
 
         <!-- ВКЛАДКА: ПОИСК -->
         <div id="view-search" class="view-container">
@@ -433,14 +477,8 @@ function assetUrl(string $path): string
             <div class="bp-title" id="bpTitle">Трек</div>
             <div class="bp-artist" id="bpArtist">Исполнитель</div>
         </div>
-        <button class="bp-expand" id="bpExpand" type="button"
-                aria-label="Развернуть плеер" title="Развернуть плеер">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
-                 stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                 stroke-linejoin="round" aria-hidden="true">
-                <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"></path>
-            </svg>
-        </button>
+        <button class="bp-btn bp-small-btn" id="bpFav" type="button"
+                title="В коллекцию" data-i18n-title="player.favorite">♥</button>
         <button class="bp-btn bp-small-btn" id="bpAddBtn" type="button"
                 title="В плейлист" data-i18n-title="player.add">＋</button>
     </div>
@@ -492,8 +530,29 @@ function assetUrl(string $path): string
     </div>
 
     <div class="bp-right">
-        <button class="bp-btn bp-small-btn" id="bpFav" type="button"
-                title="В коллекцию" data-i18n-title="player.favorite">♥</button>
+        <button class="bp-btn bp-small-btn" id="bpQueue" type="button"
+                aria-label="Очередь воспроизведения" title="Очередь">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M4 6h11M4 12h11M4 18h7"></path>
+                <path d="M19 7v9a2 2 0 1 1-2-2"></path>
+            </svg>
+        </button>
+        <button class="bp-btn bp-small-btn" id="bpVisual" type="button"
+                aria-label="Визуальный режим" title="Визуальный режим">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M3 12h3l2-6 4 12 3-8 2 2h4"></path>
+            </svg>
+        </button>
+        <button class="bp-expand" id="bpExpand" type="button"
+                aria-label="Развернуть плеер" title="Развернуть плеер">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                 stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"></path>
+            </svg>
+        </button>
         <div class="bp-volume">
             <span class="vol-icon" id="bpVolIcon">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
@@ -505,6 +564,16 @@ function assetUrl(string $path): string
             <input type="range" id="bpVolume" min="0" max="100" value="100">
         </div>
     </div>
+</div>
+
+<!-- Очередь воспроизведения -->
+<div class="queue-popover hidden" id="queuePopover" role="dialog"
+     aria-label="Очередь воспроизведения">
+    <div class="queue-popover-head">
+        <h3>Очередь</h3>
+        <button type="button" id="queueClose" aria-label="Закрыть">×</button>
+    </div>
+    <ol class="queue-list" id="queueList"></ol>
 </div>
 
 <audio id="audioPlayer" preload="auto" crossorigin="anonymous"></audio>
@@ -530,7 +599,10 @@ function assetUrl(string $path): string
     <div class="auth-modal">
         <button class="auth-close" id="authCloseBtn">&times;</button>
 
-        <h2 class="auth-title">Медиатека</h2>
+        <h2 class="auth-title">VARO SOUND</h2>
+        <p class="auth-subtitle" id="authSubtitle">
+            Войдите, чтобы слушать музыку и создавать плейлисты
+        </p>
 
         <div class="auth-tabs">
             <button class="auth-tab active" data-tab="register">Регистрация</button>
@@ -657,6 +729,78 @@ function assetUrl(string $path): string
                 Ко входу
             </button>
         </div>
+    </div>
+</div>
+
+<!-- ==================== ОБРАТНАЯ СВЯЗЬ ==================== -->
+<div class="feedback-overlay hidden" id="feedbackModal">
+    <div class="feedback-card" role="dialog" aria-modal="true"
+         aria-labelledby="feedbackTitle">
+        <button class="feedback-close" id="feedbackClose" type="button" aria-label="Закрыть">×</button>
+        <span class="feedback-kicker">Поддержка VARO SOUND</span>
+        <h2 id="feedbackTitle">Обратная связь</h2>
+        <p class="feedback-lead">
+            Расскажите, что понравилось или что стоит улучшить. Обычно отвечаем в течение рабочего дня.
+        </p>
+
+        <form id="feedbackForm" novalidate>
+            <div class="feedback-grid">
+                <label class="feedback-field">
+                    <span>Имя</span>
+                    <input type="text" id="feedbackName" name="name" maxlength="100"
+                           autocomplete="name" required placeholder="Как к вам обращаться">
+                </label>
+                <label class="feedback-field">
+                    <span>Email</span>
+                    <input type="email" id="feedbackEmail" name="email" maxlength="254"
+                           autocomplete="email" required placeholder="you@example.com">
+                </label>
+            </div>
+
+            <label class="feedback-field">
+                <span>Тема</span>
+                <input type="text" id="feedbackSubject" name="subject" maxlength="200"
+                       placeholder="Коротко о чём обращение">
+            </label>
+
+            <label class="feedback-field">
+                <span>Сообщение</span>
+                <textarea id="feedbackMessage" name="message" rows="5"
+                          maxlength="5000" required
+                          placeholder="Опишите вопрос или предложение…"></textarea>
+            </label>
+
+            <!-- Honeypot: люди этого поля не видят и не заполняют. -->
+            <label class="feedback-honeypot" aria-hidden="true">
+                <span>Website</span>
+                <input type="text" id="feedbackWebsite" name="website"
+                       tabindex="-1" autocomplete="off">
+            </label>
+
+            <div class="feedback-captcha">
+                <div>
+                    <span class="feedback-label">Проверка, что вы не робот</span>
+                    <strong id="feedbackCaptchaQuestion">Загрузка…</strong>
+                </div>
+                <button type="button" class="feedback-refresh" id="feedbackCaptchaRefresh">
+                    Другой пример
+                </button>
+                <label class="feedback-captcha-input">
+                    <span class="sr-only">Ответ на пример</span>
+                    <input type="number" id="feedbackCaptcha" name="captcha"
+                           inputmode="numeric" required placeholder="Ответ">
+                </label>
+            </div>
+
+            <div class="feedback-error" id="feedbackError" role="alert"></div>
+            <div class="feedback-success hidden" id="feedbackSuccess" role="status">
+                Спасибо! Обращение отправлено.
+            </div>
+
+            <button type="submit" class="feedback-submit" id="feedbackSubmit">
+                Отправить обращение
+            </button>
+        </form>
     </div>
 </div>
 
@@ -892,5 +1036,7 @@ function assetUrl(string $path): string
 <script src="<?= e(assetUrl('assets/js/player.js')) ?>"></script>
 <script src="<?= e(assetUrl('assets/js/auth.js')) ?>"></script>
 <script src="<?= e(assetUrl('assets/js/settings.js')) ?>"></script>
+<script src="<?= e(assetUrl('assets/js/guest.js')) ?>"></script>
+<script src="<?= e(assetUrl('assets/js/feedback.js')) ?>"></script>
 </body>
 </html>

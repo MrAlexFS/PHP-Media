@@ -22,22 +22,24 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $action = (string) ($_POST['action'] ?? '');
     $targetId = intParam($_POST, 'user_id', 1);
 
-    if ($targetId === null) {
-        adminRedirect('users.php', 'Некорректный пользователь.', 'error');
-    }
+    if ($action !== 'create') {
+        if ($targetId === null) {
+            adminRedirect('users.php', 'Некорректный пользователь.', 'error');
+        }
 
-    if ($targetId === (int) $user['id'] && $action !== 'role') {
-        adminRedirect(
-            'users.php',
-            'Нельзя заблокировать собственную учётную запись.',
-            'error'
-        );
-    }
+        if ($targetId === (int) $user['id'] && $action !== 'role') {
+            adminRedirect(
+                'users.php',
+                'Нельзя заблокировать собственную учётную запись.',
+                'error'
+            );
+        }
 
-    $target = findUser($pdo, $targetId);
+        $target = findUser($pdo, $targetId);
 
-    if ($target === null) {
-        adminRedirect('users.php', 'Пользователь не найден.', 'error');
+        if ($target === null) {
+            adminRedirect('users.php', 'Пользователь не найден.', 'error');
+        }
     }
 
     if ($action === 'role') {
@@ -84,6 +86,94 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 ? 'Аккаунт разблокирован: ' . $target['username']
                 : 'Аккаунт заблокирован: ' . $target['username']
         );
+    }
+
+    if ($action === 'create') {
+        $username = trim((string) ($_POST['username'] ?? ''));
+        $email = trim((string) ($_POST['email'] ?? ''));
+        $phone = trim((string) ($_POST['phone'] ?? ''));
+        $role = (string) ($_POST['role'] ?? 'listener');
+        $password = (string) ($_POST['password'] ?? '');
+
+        if (mb_strlen($username, 'UTF-8') < 2 || mb_strlen($username, 'UTF-8') > 50) {
+            adminRedirect('users.php', 'Никнейм: от 2 до 50 символов.', 'error');
+        }
+
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            adminRedirect('users.php', 'Некорректный email.', 'error');
+        }
+
+        if (strlen(preg_replace('/\D+/', '', $phone) ?? '') < 10) {
+            adminRedirect('users.php', 'Некорректный телефон.', 'error');
+        }
+
+        if (!in_array($role, $allowedRoles, true)) {
+            adminRedirect('users.php', 'Недопустимая роль.', 'error');
+        }
+
+        if (strlen($password) < 8) {
+            adminRedirect('users.php', 'Пароль должен быть не короче 8 символов.', 'error');
+        }
+
+        try {
+            $stmt = $pdo->prepare(
+                'INSERT INTO users
+                    (username, email, phone, password_hash, display_name, role, is_verified, is_active)
+                 VALUES
+                    (:username, :email, :phone, :hash, :display_name, :role, 1, 1)'
+            );
+
+            $stmt->execute([
+                'username' => $username,
+                'email' => $email,
+                'phone' => $phone,
+                'hash' => password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]),
+                'display_name' => $username,
+                'role' => $role,
+            ]);
+        } catch (PDOException $error) {
+            adminRedirect('users.php', 'Ник, email или телефон уже заняты.', 'error');
+        }
+
+        adminRedirect('users.php', 'Пользователь создан.');
+    }
+
+    if ($action === 'delete') {
+        if ($targetId === (int) $user['id']) {
+            adminRedirect('users.php', 'Нельзя удалить собственную учётную запись.', 'error');
+        }
+
+        if ($target['role'] === 'admin') {
+            $admins = (int) $pdo->query(
+                "SELECT COUNT(*) FROM users WHERE role = 'admin' AND is_active = 1"
+            )->fetchColumn();
+
+            if ($admins <= 1) {
+                adminRedirect('users.php', 'Нельзя удалить единственного администратора.', 'error');
+            }
+        }
+
+        $pdo->beginTransaction();
+
+        try {
+            $pdo->prepare('DELETE FROM download_logs WHERE user_id = :id')
+                ->execute(['id' => $targetId]);
+            $pdo->prepare('DELETE FROM users WHERE id = :id')
+                ->execute(['id' => $targetId]);
+            $pdo->commit();
+        } catch (PDOException $error) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            adminRedirect('users.php', 'Не удалось удалить пользователя.', 'error');
+        }
+
+        $avatar = (string) ($target['avatar_path'] ?? '');
+
+        if ($avatar !== '') {
+            $avatarFile = AVATAR_STORAGE_DIR . DIRECTORY_SEPARATOR . basename($avatar);
+            if (is_file($avatarFile)) @unlink($avatarFile);
+        }
+
+        adminRedirect('users.php', 'Пользователь удалён.');
     }
 
     adminRedirect('users.php', 'Неизвестное действие.', 'error');
@@ -151,6 +241,24 @@ $roleLabels = [
 
 renderAdminHeader('Пользователи', $user, 'users');
 ?>
+
+<section class="panel">
+    <div class="panel-head"><h2>Создать пользователя</h2></div>
+    <form method="post" action="users.php" class="filter-bar">
+        <?= csrfField() ?>
+        <input type="hidden" name="action" value="create">
+        <input type="text" name="username" placeholder="Никнейм" maxlength="50" required>
+        <input type="email" name="email" placeholder="Email" maxlength="254" required>
+        <input type="tel" name="phone" placeholder="+7 900 000-00-00" maxlength="20" required>
+        <input type="password" name="password" placeholder="Пароль" minlength="8" required>
+        <select name="role">
+            <?php foreach ($allowedRoles as $role): ?>
+                <option value="<?= e($role) ?>"><?= e($roleLabels[$role]) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <button class="btn" type="submit">Создать</button>
+    </form>
+</section>
 
 <form class="filter-bar" method="get" action="users.php">
     <input type="search" name="q" value="<?= e($q) ?>"
@@ -233,6 +341,13 @@ renderAdminHeader('Пользователи', $user, 'users');
                             <button class="btn btn-small btn-secondary" type="submit">
                                 <?= (int) $row['is_active'] === 1 ? 'Заблокировать' : 'Разблокировать' ?>
                             </button>
+                        </form>
+                        <form method="post" action="users.php" class="inline-form"
+                              onsubmit="return confirm('Удалить пользователя и связанные данные?');">
+                            <?= csrfField() ?>
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="user_id" value="<?= e($row['id']) ?>">
+                            <button class="btn btn-small btn-danger" type="submit">Удалить</button>
                         </form>
                     <?php endif; ?>
                 </td>

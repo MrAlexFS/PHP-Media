@@ -13,6 +13,8 @@ function adminNavItems(array $user): array
         ['href' => 'upload-form.php', 'label' => 'Загрузить аудио', 'icon' => '⬆️', 'key' => 'upload'],
         ['href' => 'podcasts.php', 'label' => 'Подкасты', 'icon' => '🎙️', 'key' => 'podcasts'],
         ['href' => 'tracks.php', 'label' => 'Материалы', 'icon' => '🎚️', 'key' => 'tracks'],
+        ['href' => 'tags.php', 'label' => 'Теги', 'icon' => '🏷️', 'key' => 'tags'],
+        ['href' => 'feedback.php', 'label' => 'Обратная связь', 'icon' => '✉️', 'key' => 'feedback'],
     ];
 
     if ($user['role'] === 'admin') {
@@ -47,16 +49,17 @@ function renderAdminHeader(string $title, array $user, string $active = ''): voi
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="<?= e(csrfToken()) ?>">
-    <title><?= e($title) ?> — Медиатека</title>
+    <title><?= e($title) ?> — VARO SOUND</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap&subset=cyrillic" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/style.css">
     <link rel="stylesheet" href="../assets/css/admin.css">
 </head>
 <body class="studio-body">
 <div class="app-layout studio-layout">
     <aside class="sidebar studio-sidebar">
-        <div class="logo">
-            <span class="logo-icon">⚡</span> Медиатека
-        </div>
+        <div class="logo">VARO SOUND</div>
         <div class="studio-subtitle">Студия контента</div>
 
         <nav class="nav-menu">

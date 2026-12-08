@@ -142,7 +142,9 @@
         currentUser = user;
         window.APP_USER = user;
         overlay.classList.add('auth-logged-in');
-        document.body.classList.remove('auth-blocked');
+        overlay.classList.remove('active');
+        document.body.classList.remove('auth-blocked', 'guest-mode');
+        closeBtn.style.display = 'none';
 
         var avatar = userProfileBtn.querySelector('.avatar');
         var span = userProfileBtn.querySelector('.user-name');
@@ -185,11 +187,35 @@
     function onNotLoggedIn() {
         currentUser = null;
         window.APP_USER = null;
-        overlay.classList.remove('auth-logged-in');
-        document.body.classList.add('auth-blocked');
+        overlay.classList.remove('auth-logged-in', 'active');
+        document.body.classList.remove('auth-blocked');
+        document.body.classList.add('guest-mode');
         closeBtn.style.display = 'none';
-        showPanel('register');
     }
+
+    function openAuth(tab) {
+        if (currentUser) return;
+
+        overlay.classList.remove('auth-logged-in');
+        overlay.classList.add('active');
+        closeBtn.style.display = 'flex';
+
+        if (tab === 'login' || tab === 'register') {
+            tabs.forEach(function (item) {
+                item.classList.toggle('active', item.dataset.tab === tab);
+            });
+            showPanel(tab);
+        }
+    }
+
+    function closeAuth() {
+        if (currentUser) return;
+        overlay.classList.remove('active');
+        closeBtn.style.display = 'none';
+    }
+
+    window.openAuth = openAuth;
+    window.closeAuth = closeAuth;
 
     function onLoggedOut() {
         currentUser = null;
@@ -411,7 +437,7 @@
                 var phoneWait = (phoneCells.length * 100) + 450 + 750;
                 setTimeout(function () {
                     onLoggedIn(data.user || data);
-                    showPush('✅ Добро пожаловать!', 'Аккаунт создан успешно');
+                    showPush('✅ Добро пожаловать в VARO SOUND!', 'Аккаунт создан успешно');
                 }, phoneWait);
             }
         } catch (err) {
@@ -711,12 +737,14 @@
     closeBtn.addEventListener('click', function () {
         if (currentUser) {
             overlay.classList.add('auth-logged-in');
+        } else {
+            closeAuth();
         }
     });
 
     overlay.addEventListener('click', function (e) {
         if (e.target === overlay && !currentUser) {
-            // Нельзя закрыть кликанием мимо — модалка фиксирована
+            closeAuth();
         }
     });
 
@@ -741,6 +769,12 @@
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape' && popoverVisible) {
             closePopover();
+        }
+
+        if (event.key === 'Escape'
+            && overlay.classList.contains('active')
+            && !currentUser) {
+            closeAuth();
         }
     });
 

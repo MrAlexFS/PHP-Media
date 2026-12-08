@@ -16,7 +16,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/app/bootstrap.php';
 require_once dirname(__DIR__) . '/app/cover_service.php';
 
-$user = requireAuth($pdo);
+$user = currentUser($pdo);
 
 $kind = 'track';
 $id = intParam($_GET, 'id', 1);
@@ -44,7 +44,7 @@ if ($kind === 'track') {
 
     $isAllowed = $row !== false && (
         $row['status'] === 'published'
-        || canManageTrack($user, $row)
+        || ($user !== null && canManageTrack($user, $row))
     );
 
     $title = $row === false ? '' : (string) $row['title'];
@@ -60,9 +60,10 @@ if ($kind === 'track') {
 
     $isAllowed = $row !== false && (
         $row['status'] === 'published'
-        || $user['role'] === 'admin'
+        || ($user !== null && $user['role'] === 'admin')
         || (
-            $row['created_by'] !== null
+            $user !== null
+            && $row['created_by'] !== null
             && (int) $row['created_by'] === (int) $user['id']
         )
     );

@@ -14,14 +14,15 @@
     justify-content: center;
     opacity: 0;
     visibility: hidden;
+    pointer-events: none;
     transition: opacity 0.3s ease, visibility 0.3s ease;
 }
 
-/* По умолчанию overlay виден (принудительная блокировка) */
-.auth-overlay,
+/* Модалка открывается только явно — витрина остаётся доступной. */
 .auth-overlay.active {
     opacity: 1;
     visibility: visible;
+    pointer-events: auto;
 }
 
 /* Класс .auth-logged-in убирает overlay (пользователь авторизован) */
@@ -32,7 +33,7 @@
 }
 
 .auth-modal {
-    background: #0d0d14;
+    background: #121218;
     border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 16px;
     width: 420px;
@@ -71,7 +72,8 @@
     color: #fff;
 }
 
-/* Показываем кнопку закрытия только если пользователь уже авторизован */
+/* Кнопка закрытия доступна в открытой модалке и у авторизованного пользователя */
+.auth-overlay.active .auth-close,
 .auth-overlay.auth-logged-in .auth-close {
     display: flex;
 }
@@ -691,4 +693,13 @@ body.auth-blocked {
     height: 1px;
     background: rgba(255, 255, 255, 0.12);
     margin: 4px 0;
+}
+
+.auth-subtitle {
+    margin: 0 auto 20px;
+    max-width: 340px;
+    text-align: center;
+    color: #9c9caa;
+    font-size: 12.5px;
+    line-height: 1.5;
 }

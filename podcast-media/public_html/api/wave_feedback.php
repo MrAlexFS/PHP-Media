@@ -89,7 +89,7 @@ if ($value === 1) {
         'user_id' => $userId,
         'track_id' => $favoriteKey,
         'title' => clip((string) $track['title'], 200),
-        'artist' => 'Медиатека',
+        'artist' => 'VARO SOUND',
         'audio' => 'stream.php?id=' . $trackId,
         'cover' => 'cover.php?id=' . $trackId,
     ]);

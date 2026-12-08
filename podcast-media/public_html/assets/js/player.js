@@ -318,6 +318,51 @@
         playTrack(state.queue[0], { autoplay: true, resetPosition: true });
     }
 
+    function renderQueuePopover() {
+        const popover = document.getElementById('queuePopover');
+        const list = document.getElementById('queueList');
+
+        if (!popover || !list) return;
+
+        list.textContent = '';
+
+        if (state.queue.length === 0) {
+            const empty = document.createElement('li');
+            empty.textContent = 'Очередь пока пуста';
+            list.appendChild(empty);
+            return;
+        }
+
+        state.queue.forEach(function (track, index) {
+            const item = document.createElement('li');
+            item.classList.toggle('is-current', index === state.index);
+
+            const number = document.createElement('span');
+            number.textContent = String(index + 1).padStart(2, '0');
+            number.style.flex = '0 0 24px';
+            number.style.color = '#7e7e8c';
+
+            const title = document.createElement('span');
+            title.textContent = (track.title || 'Трек')
+                + ' — '
+                + (track.author || track.artist || 'VARO SOUND');
+
+            item.appendChild(number);
+            item.appendChild(title);
+            list.appendChild(item);
+        });
+    }
+
+    function toggleQueuePopover() {
+        const popover = document.getElementById('queuePopover');
+        if (!popover) return;
+
+        const willOpen = popover.classList.contains('hidden');
+
+        if (willOpen) renderQueuePopover();
+        popover.classList.toggle('hidden', !willOpen);
+    }
+
     async function api(url, options) {
         const opts = Object.assign({}, options || {});
         opts.headers = Object.assign(
@@ -363,9 +408,9 @@
      */
     function updateSeo(options) {
         const opts = options || {};
-        const title = opts.title || 'Медиатека — музыка и подкасты';
+        const title = opts.title || 'VARO SOUND — музыка и подкасты';
         const description = opts.description
-            || 'Медиатека — музыка и подкасты: поиск, «Моя волна», коллекция, плейлисты и подкасты.';
+            || 'VARO SOUND — музыка и подкасты: поиск, «Моя волна», коллекция, плейлисты и подкасты.';
         const type = opts.type || 'website';
         const url = window.location.origin + window.location.pathname;
         let image = opts.image || '';
@@ -413,7 +458,7 @@
         script.textContent = JSON.stringify(opts.jsonLd || {
             '@context': 'https://schema.org',
             '@type': 'WebApplication',
-            name: 'Медиатека',
+            name: 'VARO SOUND',
             description: description,
             url: url,
             applicationCategory: 'MultimediaApplication',
@@ -423,11 +468,11 @@
 
     function updateSeoForView(name) {
         const pages = {
-            search: ['Поиск — Медиатека', 'Поиск треков, подкастов, альбомов и исполнителей.'],
-            podcasts: ['Подкасты — Медиатека', 'Популярные подкасты и выпуски в Медиатеке.'],
-            wave: ['Моя волна — Медиатека', 'Персональный поток музыки в Медиатеке.'],
-            favorites: ['Коллекция — Медиатека', 'Избранные треки и выпуски в Медиатеке.'],
-            playlists: ['Плейлисты — Медиатека', 'Личные плейлисты и сохранённая музыка.']
+            search: ['Поиск — VARO SOUND', 'Поиск треков, подкастов, альбомов и исполнителей.'],
+            podcasts: ['Подкасты — VARO SOUND', 'Популярные подкасты и выпуски в Медиатеке.'],
+            wave: ['Моя волна — VARO SOUND', 'Персональный поток музыки в Медиатеке.'],
+            favorites: ['Коллекция — VARO SOUND', 'Избранные треки и выпуски в Медиатеке.'],
+            playlists: ['Плейлисты — VARO SOUND', 'Личные плейлисты и сохранённая музыка.']
         };
         const page = pages[name] || pages.search;
 
@@ -674,7 +719,7 @@
 
             if (fileName === '') {
                 fileName = safeFileName(
-                    (track.author || 'Медиатека') + ' - ' + (track.title || 'трек')
+                    (track.author || 'VARO SOUND') + ' - ' + (track.title || 'трек')
                 ) + '.' + extension;
             }
 
@@ -804,7 +849,7 @@
         const info = el('div', 'track-row-info');
         info.appendChild(el('div', 'track-row-title', track.title || 'Без названия'));
 
-        const artistName = track.author || track.artist || 'Медиатека';
+        const artistName = track.author || track.artist || 'VARO SOUND';
         const artistLine = el('div', 'track-row-artist', artistName);
         info.appendChild(artistLine);
 
@@ -1028,7 +1073,7 @@
 
         if (data.text) {
             updateSeo({
-                title: 'Поиск: ' + data.text + ' — Медиатека',
+                title: 'Поиск: ' + data.text + ' — VARO SOUND',
                 description: 'Результаты поиска «' + data.text
                     + '»: треки, альбомы, исполнители и подкасты.',
                 type: 'website'
@@ -1189,7 +1234,7 @@
                 || label;
 
             updateSeo({
-                title: collectionTitle + ' — ' + label + ' — Медиатека',
+                title: collectionTitle + ' — ' + label + ' — VARO SOUND',
                 description: (album.description
                     || (label + ' «' + collectionTitle + '» в Медиатеке'))
                     .slice(0, 300),
@@ -1670,7 +1715,7 @@
         const isPodcast = isPodcastTrack(track);
 
         updateSeo({
-            title: (track.title || 'Трек') + ' — ' + artist + ' — Медиатека',
+            title: (track.title || 'Трек') + ' — ' + artist + ' — VARO SOUND',
             description: (isPodcast ? 'Выпуск подкаста' : 'Трек')
                 + ' «' + (track.title || '') + '» — ' + artist + '.',
             type: isPodcast ? 'website' : 'music.song',
@@ -2323,7 +2368,7 @@
             const podcastTitle = album.title || title.textContent || 'Подкаст';
 
             updateSeo({
-                title: podcastTitle + ' — подкаст — Медиатека',
+                title: podcastTitle + ' — подкаст — VARO SOUND',
                 description: (album.description || ('Подкаст «' + podcastTitle + '»'))
                     .slice(0, 300),
                 type: 'website',
@@ -3112,6 +3157,25 @@
             if (!button) return;
             button.addEventListener('click', cycleRepeatMode);
         });
+
+        const queueButton = document.getElementById('bpQueue');
+        if (queueButton) queueButton.addEventListener('click', toggleQueuePopover);
+
+        const queueClose = document.getElementById('queueClose');
+        if (queueClose) {
+            queueClose.addEventListener('click', function () {
+                const popover = document.getElementById('queuePopover');
+                if (popover) popover.classList.add('hidden');
+            });
+        }
+
+        const visualButton = document.getElementById('bpVisual');
+        if (visualButton) {
+            visualButton.addEventListener('click', function () {
+                const waveNav = document.getElementById('navWaveBtn');
+                if (waveNav) waveNav.click();
+            });
+        }
 
         document.getElementById('bpPlay').addEventListener('click', togglePlay);
         document.getElementById('wavePlay').addEventListener('click', togglePlay);

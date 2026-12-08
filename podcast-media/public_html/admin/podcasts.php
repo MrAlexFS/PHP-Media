@@ -56,6 +56,40 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         );
     }
 
+    // Удаление подкаста. Связанные выпуски сохраняются,
+    // у них только обнуляется podcast_id (ON DELETE SET NULL).
+    if ($action === 'delete') {
+        $podcastId = intParam($_POST, 'podcast_id', 1);
+
+        if ($podcastId === null) {
+            adminRedirect('podcasts.php', 'Некорректный подкаст.', 'error');
+        }
+
+        $check = $pdo->prepare(
+            'SELECT id, title, created_by FROM podcasts WHERE id = :id LIMIT 1'
+        );
+        $check->execute(['id' => $podcastId]);
+        $podcastRow = $check->fetch();
+
+        if (
+            $podcastRow === false
+            || (
+                !$isAdmin
+                && (int) $podcastRow['created_by'] !== (int) $user['id']
+            )
+        ) {
+            adminRedirect('podcasts.php', 'Нет доступа к подкасту.', 'error');
+        }
+
+        $delete = $pdo->prepare('DELETE FROM podcasts WHERE id = :id');
+        $delete->execute(['id' => $podcastId]);
+
+        adminRedirect(
+            'podcasts.php',
+            'Подкаст «' . $podcastRow['title'] . '» удалён. Выпуски сохранены в материалах.'
+        );
+    }
+
     $title = clip((string) ($_POST['title'] ?? ''), 200);
     $description = clip((string) ($_POST['description'] ?? ''), 5000);
     $status = (string) ($_POST['status'] ?? 'draft');
@@ -301,6 +335,16 @@ renderAdminHeader('Подкасты', $user, 'podcasts');
                             <button class="btn btn-small btn-secondary" type="submit"
                                     title="Подтянуть обложку из Яндекс.Музыки">
                                 Обложка ↻
+                            </button>
+                        </form>
+                        <form method="post" action="podcasts.php" class="inline-form"
+                              onsubmit="return confirm('Удалить подкаст? Выпуски останутся в материалах.');">
+                            <?= csrfField() ?>
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="podcast_id"
+                                   value="<?= e($podcast['id']) ?>">
+                            <button class="btn btn-small btn-danger" type="submit">
+                                Удалить
                             </button>
                         </form>
                     </td>

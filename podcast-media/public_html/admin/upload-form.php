@@ -6,10 +6,12 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
+require_once dirname(__DIR__, 2) . '/app/tags_service.php';
 require_once dirname(__DIR__, 2) . '/app/Views/layout.php';
 
 $user = requireAuthenticatedUser($pdo);
 requireEditorOrAdmin($user);
+$tagSuggestions = allTagNames($pdo);
 
 $categories = $pdo->query(
     'SELECT id, name FROM categories ORDER BY name ASC'
@@ -113,7 +115,13 @@ renderAdminHeader('Загрузка аудио', $user, 'upload');
         <div class="form-row">
             <label for="tags">Теги</label>
             <input id="tags" name="tags" type="text" maxlength="500"
-                   placeholder="подкаст, интервью, музыка">
+                   placeholder="подкаст, интервью, музыка"
+                   list="tagSuggestions" autocomplete="off">
+            <datalist id="tagSuggestions">
+                <?php foreach ($tagSuggestions as $tagSuggestion): ?>
+                    <option value="<?= e($tagSuggestion) ?>"></option>
+                <?php endforeach; ?>
+            </datalist>
             <small class="hint">Через запятую. Используются для поиска и фильтров.</small>
         </div>
 
