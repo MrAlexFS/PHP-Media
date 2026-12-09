@@ -820,8 +820,8 @@
             }
         },
 
-        start: function () {
-            state.canvas = document.getElementById('myWaveVisualizer');
+        start: function (canvasId) {
+            state.canvas = document.getElementById(canvasId || 'myWaveVisualizer');
 
             if (!state.canvas || !state.audio) return;
 
@@ -853,6 +853,18 @@
 
         getMode: function () {
             return state.mode;
+        },
+
+        setMode: function (mode) {
+            if (MODES.indexOf(mode) === -1) return;
+
+            state.mode = mode;
+            saveMode(mode);
+            updateButtons();
+
+            if (state.ctx) {
+                state.ctx.clearRect(0, 0, state.width, state.height);
+            }
         }
     };
 

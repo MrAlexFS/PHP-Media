@@ -7,11 +7,13 @@ $user = currentUser($pdo);
 
 $userName = '';
 $userInitial = '';
+$userAvatar = '';
 $isEditor = false;
 $isAdmin = false;
 
 if ($user !== null) {
     $userName = trim((string) ($user['display_name'] ?? ''));
+    $userAvatar = avatarUrl($user);
 
     if ($userName === '') {
         $userName = (string) $user['username'];
@@ -27,38 +29,48 @@ $guestTracks = [];
 $guestPodcasts = [];
 $guestArtists = [];
 
-// Публичная витрина собирается только из опубликованных материалов.
-$guestTracks = $pdo->query(
-    "SELECT t.id, t.title, t.uploaded_at,
-            COALESCE(NULLIF(TRIM(u.display_name), ''), u.username) AS author_name
-     FROM tracks t
-     LEFT JOIN users u ON u.id = t.uploader_id
-     WHERE t.status = 'published'
-     ORDER BY t.uploaded_at DESC, t.id DESC
-     LIMIT 10"
-)->fetchAll();
+// Публичная витрина нужна только гостю: не тратим запросы для авторизованного пользователя.
+if ($isGuest) {
+    $guestTracks = $pdo->query(
+        "SELECT t.id, t.title, t.uploaded_at,
+                COALESCE(NULLIF(TRIM(u.display_name), ''), u.username) AS author_name
+         FROM tracks t
+         LEFT JOIN users u ON u.id = t.uploader_id
+         WHERE t.status = 'published'
+         ORDER BY t.uploaded_at DESC, t.id DESC
+         LIMIT 10"
+    )->fetchAll();
 
-$guestPodcasts = $pdo->query(
-    "SELECT p.id, p.title, COUNT(t.id) AS episode_count
-     FROM podcasts p
-     LEFT JOIN tracks t ON t.podcast_id = p.id AND t.status = 'published'
-     WHERE p.status = 'published'
-     GROUP BY p.id, p.title
-     ORDER BY p.created_at DESC, p.id DESC
-     LIMIT 8"
-)->fetchAll();
+    $guestPodcasts = $pdo->query(
+        "SELECT p.id, p.title, COUNT(t.id) AS episode_count
+         FROM podcasts p
+         LEFT JOIN tracks t ON t.podcast_id = p.id AND t.status = 'published'
+         WHERE p.status = 'published'
+         GROUP BY p.id, p.title
+         ORDER BY p.created_at DESC, p.id DESC
+         LIMIT 8"
+    )->fetchAll();
 
-$guestArtists = $pdo->query(
-    "SELECT COALESCE(NULLIF(TRIM(u.display_name), ''), u.username) AS artist_name,
-            COUNT(t.id) AS track_count,
-            MAX(t.id) AS cover_track_id
-     FROM users u
-     JOIN tracks t ON t.uploader_id = u.id AND t.status = 'published'
-     WHERE u.is_active = 1
-     GROUP BY u.id, u.display_name, u.username
-     ORDER BY track_count DESC, artist_name ASC
-     LIMIT 8"
-)->fetchAll();
+    $guestArtists = $pdo->query(
+        "SELECT COALESCE(NULLIF(TRIM(u.display_name), ''), u.username) AS artist_name,
+                COUNT(t.id) AS track_count,
+                MAX(t.id) AS cover_track_id
+         FROM users u
+         JOIN tracks t ON t.uploader_id = u.id AND t.status = 'published'
+         WHERE u.is_active = 1
+         GROUP BY u.id, u.display_name, u.username
+         ORDER BY track_count DESC, artist_name ASC
+         LIMIT 8"
+    )->fetchAll();
+}
+
+$favoriteCount = 0;
+
+if ($user !== null) {
+    $favoriteStmt = $pdo->prepare('SELECT COUNT(*) FROM favorites WHERE user_id = :user_id');
+    $favoriteStmt->execute(['user_id' => (int) $user['id']]);
+    $favoriteCount = (int) $favoriteStmt->fetchColumn();
+}
 
 $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
     ? 'https'
@@ -67,10 +79,46 @@ $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
 $host = preg_replace('/[^A-Za-z0-9.\-:\[\]]/', '', $host) ?: 'localhost';
 $scriptDir = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/'))), '/');
 $baseUrl = $scheme . '://' . $host . ($scriptDir === '' ? '' : $scriptDir) . '/';
-$defaultDescription = 'VARO SOUND — музыка и подкасты: поиск, «Моя волна», '
-    . 'коллекция, плейлисты и выпуски подкастов.';
+$defaultDescription = 'VARO SOUND — музыка и подкасты: поиск треков, коллекция, '
+    . 'плейлисты, исполнители и выпуски подкастов.';
 $defaultTitle = 'VARO SOUND — музыка и подкасты';
-$ogImage = $baseUrl . 'assets/img/cover-default.svg';
+$ogImage = $baseUrl . 'assets/img/og-image.png';
+
+$requestPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
+$requestPath = '/' . ltrim($requestPath, '/');
+$canonicalUrl = rtrim($baseUrl, '/') . ($requestPath === '/' ? '/' : $requestPath);
+$pageTitle = $defaultTitle;
+$pageDescription = $defaultDescription;
+$pageRobots = 'index,follow';
+
+if (strpos($requestPath, '/artist/') === 0) {
+    $pageTitle = 'Исполнитель — VARO SOUND';
+    $pageDescription = 'Слушай исполнителя, популярные треки, альбомы и похожих артистов на VARO SOUND.';
+} elseif (strpos($requestPath, '/album/') === 0) {
+    $pageTitle = 'Альбом — VARO SOUND';
+    $pageDescription = 'Альбом, треки и исполнители на VARO SOUND.';
+} elseif (strpos($requestPath, '/playlist/') === 0 || $requestPath === '/playlists') {
+    $pageTitle = 'Плейлист — VARO SOUND';
+    $pageDescription = 'Плейлисты и любимые треки в VARO SOUND.';
+} elseif ($requestPath === '/collection/tracks') {
+    $pageTitle = 'Любимые треки — VARO SOUND';
+    $pageDescription = 'Твоя коллекция любимых треков в VARO SOUND.';
+} elseif (strpos($requestPath, '/search') === 0) {
+    $pageTitle = 'Поиск музыки — VARO SOUND';
+    $pageDescription = 'Ищи треки, альбомы и исполнителей в Spotify, Яндекс Музыке и VK.';
+    $pageRobots = 'noindex,follow';
+} elseif (strpos($requestPath, '/user/') === 0) {
+    $pageTitle = 'Профиль — VARO SOUND';
+    $pageDescription = 'Профиль слушателя VARO SOUND.';
+    $pageRobots = 'noindex,follow';
+} elseif ($requestPath === '/queue') {
+    $pageTitle = 'Очередь — VARO SOUND';
+    $pageRobots = 'noindex,nofollow';
+} elseif ($requestPath === '/podcasts') {
+    $pageTitle = 'Подкасты — VARO SOUND';
+    $pageDescription = 'Слушай подкасты и выпуски на VARO SOUND.';
+}
+
 
 /**
  * URL статики с версией по времени изменения файла.
@@ -87,36 +135,66 @@ function assetUrl(string $path): string
 <html lang="ru">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <meta name="color-scheme" content="dark light">
+    <base href="<?= e($baseUrl) ?>">
     <meta name="csrf-token" content="<?= e(csrfToken()) ?>">
-    <title><?= e($defaultTitle) ?></title>
-    <meta name="description" content="<?= e($defaultDescription) ?>">
-    <meta name="robots" content="index,follow">
-    <link rel="canonical" href="<?= e($baseUrl) ?>">
-    <meta property="og:site_name" content="VARO SOUND">
-    <meta property="og:title" content="<?= e($defaultTitle) ?>">
-    <meta property="og:description" content="<?= e($defaultDescription) ?>">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="<?= e($baseUrl) ?>">
-    <meta property="og:image" content="<?= e($ogImage) ?>">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="<?= e($defaultTitle) ?>">
-    <meta name="twitter:description" content="<?= e($defaultDescription) ?>">
-    <meta name="twitter:image" content="<?= e($ogImage) ?>">
+    <title><?= e($pageTitle) ?></title>
+    <meta name="description" content="<?= e($pageDescription) ?>">
+    <meta name="robots" content="<?= e($pageRobots) ?>">
+    <meta name="author" content="VARO SOUND">
+    <meta name="application-name" content="VARO SOUND">
+    <meta name="apple-mobile-web-app-title" content="VARO SOUND">
+    <meta name="format-detection" content="telephone=no">
+    <link rel="canonical" href="<?= e($canonicalUrl) ?>">
+    <link rel="icon" href="/assets/images/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="<?= e($baseUrl) ?>assets/img/apple-touch-icon.png">
+    <link rel="manifest" href="<?= e($baseUrl) ?>manifest.webmanifest">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://unpkg.com" crossorigin>
+    <meta property="og:site_name" content="VARO SOUND">
+    <meta property="og:locale" content="ru_RU">
+    <meta property="og:title" content="<?= e($pageTitle) ?>">
+    <meta property="og:description" content="<?= e($pageDescription) ?>">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="<?= e($canonicalUrl) ?>">
+    <meta property="og:image" content="<?= e($ogImage) ?>">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="VARO SOUND — музыка и подкасты">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<?= e($pageTitle) ?>">
+    <meta name="twitter:description" content="<?= e($pageDescription) ?>">
+    <meta name="twitter:image" content="<?= e($ogImage) ?>">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap&subset=cyrillic"
           rel="stylesheet">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "WebApplication",
-      "name": "VARO SOUND",
-      "description": <?= json_encode($defaultDescription, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>,
-      "url": <?= json_encode($baseUrl, JSON_UNESCAPED_SLASHES) ?>,
-      "applicationCategory": "MultimediaApplication",
-      "operatingSystem": "Any",
-      "inLanguage": "ru"
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "name": "VARO SOUND",
+          "url": <?= json_encode($baseUrl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>,
+          "inLanguage": "ru",
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": <?= json_encode(rtrim($baseUrl, '/') . '/search/{search_term_string}', JSON_UNESCAPED_SLASHES) ?>,
+            "query-input": "required name=search_term_string"
+          }
+        },
+        {
+          "@type": "WebApplication",
+          "name": "VARO SOUND",
+          "description": <?= json_encode($defaultDescription, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>,
+          "url": <?= json_encode($baseUrl, JSON_UNESCAPED_SLASHES) ?>,
+          "applicationCategory": "MultimediaApplication",
+          "operatingSystem": "Any",
+          "inLanguage": "ru"
+        }
+      ]
     }
     </script>
     <script>
@@ -130,6 +208,8 @@ function assetUrl(string $path): string
                     ? (dark ? 'dark' : 'light')
                     : (saved === 'light' ? 'light' : 'dark');
                 document.documentElement.dataset.theme = theme;
+                var themeMeta = document.querySelector('meta[name="theme-color"]');
+                if (themeMeta) themeMeta.setAttribute('content', theme === 'light' ? '#f5f5f7' : '#000000');
             } catch (error) {
                 document.documentElement.dataset.theme = 'dark';
             }
@@ -139,120 +219,271 @@ function assetUrl(string $path): string
     <link rel="stylesheet" href="<?= e(assetUrl('assets/css/auth-modal.css')) ?>">
     <link rel="stylesheet" href="<?= e(assetUrl('assets/css/settings.css')) ?>">
     <link rel="stylesheet" href="<?= e(assetUrl('assets/css/guest.css')) ?>">
+    <link rel="stylesheet" href="<?= e(assetUrl('assets/css/shell.css')) ?>">
+    <link rel="stylesheet" href="<?= e(assetUrl('assets/css/light.css')) ?>">
 </head>
 <body<?= $isGuest ? ' class="guest-mode"' : '' ?>>
+
+<div class="app-loader" id="appLoader" role="status" aria-live="polite" aria-label="Загрузка VARO SOUND">
+    <div class="app-loader-inner">
+        <div class="app-loader-logo">VARO <span>SOUND</span></div>
+        <div class="app-loader-eq" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <p>Загружаем музыку…</p>
+    </div>
+</div>
+<noscript><style>.app-loader{display:none!important}</style></noscript>
+
+<?php require dirname(__DIR__) . '/app/Views/topbar.php'; ?>
 
 <?php require dirname(__DIR__) . '/app/Views/guest_landing.php'; ?>
 
 <div class="app-layout" id="appLayout">
-    <!-- ЛЕВАЯ КОЛОНКА: МЕНЮ -->
-    <aside class="sidebar">
-        <header class="logo">VARO SOUND</header>
-
-        <nav class="nav-menu">
-            <button class="nav-item active" id="navSearchBtn" data-view="search" data-i18n="nav.search">
-                Поиск
-            </button>
-            <button class="nav-item" id="navPodcastsBtn" data-view="podcasts" data-i18n="nav.podcasts">
-                Подкасты
-            </button>
-            <button class="nav-item" id="navWaveBtn" data-view="wave" data-i18n="nav.wave">
-                Моя волна
-            </button>
-            <button class="nav-item" id="navFavsBtn" data-view="favorites" data-i18n="nav.favorites">
-                Коллекция
-            </button>
-            <button class="nav-item" id="navPlaylistsBtn" data-view="playlists" data-i18n="nav.playlists">
-                Плейлисты
-            </button>
-            <a class="nav-item hidden" id="navStudioBtn" data-requires="editor"
-               href="admin/index.php" data-i18n="nav.studio">
-                Студия
-            </a>
-        </nav>
-
-        <div class="sidebar-bottom">
-            <div class="profile-anchor">
-                <div class="user-profile" id="userProfileBtn">
-                    <div class="avatar" id="sidebarAvatar">
-                        <img id="sidebarAvatarImage" class="avatar-img" alt="Аватар пользователя"
-                             loading="lazy" decoding="async" hidden>
-                        <span id="sidebarAvatarInitial"><?= e($user === null ? '' : $userInitial) ?></span>
-                    </div>
-                    <div class="user-meta">
-                        <span class="user-name" id="sidebarUserName"><?= e($user === null ? 'Мой профиль' : $userName) ?></span>
-                        <span class="role-badge role-<?= e($user['role'] ?? 'listener') ?>"
-                              id="roleBadge"><?= e($user === null ? '' : [
-                                  'listener' => 'Слушатель',
-                                  'editor' => 'Редактор',
-                                  'admin' => 'Администратор',
-                              ][$user['role']] ?? '') ?></span>
-                    </div>
-                </div>
-
-                <!-- Popover-меню профиля: раскрывается ВВЕРХ над кнопкой -->
-                <div class="profile-popover" id="profilePopover">
-                    <button class="popover-item" data-action="download">
-                        <span>⬇️</span><span data-i18n="profile.download">Скачать приложение</span>
-                    </button>
-                    <button class="popover-item" data-action="settings">
-                        <span>⚙️</span><span data-i18n="profile.settings">Настройки</span>
-                    </button>
-                    <button class="popover-item" id="feedbackOpenProfile" type="button">
-                        <span>✉️</span><span>Обратная связь</span>
-                    </button>
-                    <a class="popover-item hidden" id="popoverStudio" data-requires="editor"
-                       href="admin/index.php">
-                        <span>🎛️</span><span>Студия контента</span>
-                    </a>
-                    <a class="popover-item hidden" data-requires="admin" href="admin/reports.php">
-                        <span>📊</span><span>Отчёты</span>
-                    </a>
-                    <a class="popover-item hidden" data-requires="admin" href="admin/users.php">
-                        <span>👥</span><span>Пользователи</span>
-                    </a>
-                    <a class="popover-item hidden" data-requires="admin" href="admin/yandex.php">
-                        <span>🎵</span><span>Яндекс.Музыка</span>
-                    </a>
-                    <div class="popover-divider"></div>
-                    <button class="popover-item popover-logout" data-action="logout">
-                        <span>🚪</span><span data-i18n="profile.logout">Выйти</span>
-                    </button>
-                </div>
+    <!-- ЛЕВАЯ КОЛОНКА: МОЯ МЕДИАТЕКА -->
+    <aside class="sidebar" id="appSidebar">
+        <header class="library-head">
+            <span class="library-head-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
+                     stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                    <rect x="3" y="4" width="7" height="16" rx="1"></rect>
+                    <rect x="14" y="4" width="7" height="16" rx="1"></rect>
+                </svg>
+            </span>
+            <h2>Моя медиатека</h2>
+            <div class="library-head-actions">
+                <button class="library-create" type="button" id="libraryCreateBtn"
+                        title="Создать плейлист" aria-label="Создать плейлист">＋</button>
+                <button class="library-toggle" type="button" id="libraryToggleBtn"
+                        aria-label="Свернуть медиатеку" aria-expanded="true">↗</button>
             </div>
+        </header>
+
+        <div class="library-filter-row">
+            <button class="library-filter active" type="button" id="libraryFilterBtn">Плейлисты</button>
         </div>
+
+        <div class="library-toolbar">
+            <span class="library-search-icon" aria-hidden="true">⌕</span>
+            <input type="search" id="librarySearch" placeholder="Поиск в медиатеке" autocomplete="off">
+            <span class="library-sort">Недавно</span>
+            <button class="library-sort-icon" type="button" aria-label="Сортировка">☷</button>
+        </div>
+
+        <button class="library-favorite" type="button" data-view="favorites" id="libraryFavoriteBtn">
+            <span class="library-favorite-icon">♥</span>
+            <span class="library-favorite-copy">
+                <strong>Любимые треки</strong>
+                <small><span class="library-pin">⌖</span> Плейлист • <?= (int) ($favoriteCount ?? 0) ?> <?= ((int) ($favoriteCount ?? 0) === 1 ? 'трек' : ((int) ($favoriteCount ?? 0) >= 2 && (int) ($favoriteCount ?? 0) <= 4 ? 'трека' : 'треков')) ?></small>
+            </span>
+        </button>
+
+        <div class="library-list" id="sidebarPlaylists" aria-live="polite"></div>
+
+        <button class="library-folder" type="button" id="libraryFolderBtn">
+            <span class="library-folder-cover">▱</span>
+            <span class="library-folder-copy">
+                <strong>Новая папка</strong>
+                <small>Плейлисты и папки</small>
+            </span>
+            <span class="library-folder-arrow">▾</span>
+        </button>
     </aside>
+
+    <button class="sr-only" id="feedbackOpenProfile" type="button">Обратная связь</button>
+    <button class="hidden" id="profileSettingsTrigger" data-action="settings" type="button">Настройки</button>
 
     <!-- ПРАВАЯ ЧАСТЬ -->
     <main class="main-content">
         <h1 class="sr-only">VARO SOUND — музыка и подкасты</h1>
 
-        <!-- ВКЛАДКА: ПОИСК -->
-        <div id="view-search" class="view-container">
-            <div class="search-header">
-                <div class="search-input-wrapper">
-                    <span class="search-icon">🔍</span>
-                    <form id="searchForm">
-                        <input id="q" type="search"
-                               placeholder="Трек, подкаст, исполнитель или альбом..."
-                               data-i18n-placeholder="search.placeholder"
-                               autocomplete="off">
-                    </form>
-                    <button class="search-clear hidden" id="searchClear"
-                            type="button" title="Очистить">×</button>
+        <!-- ГЛАВНАЯ: ВИТРИНА -->
+        <div id="view-home" class="view-container home-view">
+            <div class="home-chips" role="tablist" aria-label="Фильтр главной">
+                <button class="home-chip active" type="button" data-home-filter="all">Все</button>
+                <button class="home-chip" type="button" data-home-filter="music">Музыка</button>
+                <button class="home-chip" type="button" data-home-filter="podcasts">Подкасты</button>
+            </div>
+
+            <div class="home-quick-row" id="homeQuickTiles"></div>
+
+            <section class="home-editorial">
+                <div class="home-editorial-column">
+                    <div class="home-section-head">
+                        <h2>С чего начать</h2>
+                    </div>
+                    <div class="home-start-card">
+                        <div class="home-start-copy">
+                            <h3>1. Начни слушать</h3>
+                            <p>Включай любимых исполнителей и открывай для себя новый контент.</p>
+                            <button type="button" class="home-primary" data-view="search">Поиск</button>
+                        </div>
+                        <div class="home-start-art" id="homeStartArt"></div>
+                    </div>
                 </div>
+                <div class="home-editorial-column">
+                    <div class="home-section-head">
+                        <h2>Начни с этой музыки</h2>
+                        <button class="home-show-all" type="button" data-view="search">Показать всё</button>
+                    </div>
+                    <div class="home-mix-pair" id="homeMixPair"></div>
+                </div>
+            </section>
+
+            <section class="home-section home-section--music" data-home-section="music">
+                <div class="home-section-head">
+                    <h2>Твои лучшие миксы</h2>
+                    <button class="home-show-all" type="button" data-view="search">Показать всё</button>
+                </div>
+                <div class="home-carousel" data-carousel>
+                    <button class="home-carousel-arrow home-carousel-arrow--prev" type="button"
+                            data-carousel-prev aria-label="Назад">‹</button>
+                    <div class="home-carousel-track" id="homeMixesTrack">
+                        <p class="home-empty">Загружаем миксы…</p>
+                    </div>
+                    <button class="home-carousel-arrow home-carousel-arrow--next" type="button"
+                            data-carousel-next aria-label="Вперёд">›</button>
+                </div>
+            </section>
+
+            <section class="home-section home-section--music" data-home-section="music">
+                <div class="home-section-head">
+                    <h2>Недавние</h2>
+                    <span>История прослушивания</span>
+                </div>
+                <div class="home-recent-grid" id="homeRecentGrid">
+                    <p class="home-empty">Загружаем недавние треки…</p>
+                </div>
+            </section>
+
+            <section class="home-section home-section--music" data-home-section="music">
+                <div class="home-section-head">
+                    <h2>Рекомендованные исполнители</h2>
+                    <button class="home-show-all" type="button" data-view="search">Показать всё</button>
+                </div>
+                <div class="home-carousel" data-carousel>
+                    <button class="home-carousel-arrow home-carousel-arrow--prev" type="button"
+                            data-carousel-prev aria-label="Назад">‹</button>
+                    <div class="home-carousel-track" id="homeRecommendedTrack">
+                        <p class="home-empty">Собираем рекомендации…</p>
+                    </div>
+                    <button class="home-carousel-arrow home-carousel-arrow--next" type="button"
+                            data-carousel-next aria-label="Вперёд">›</button>
+                </div>
+            </section>
+
+            <section class="home-section home-section--music" data-home-section="music">
+                <div class="home-section-head">
+                    <h2>Что-то новенькое</h2>
+                    <button class="home-show-all" type="button" data-view="search">Показать всё</button>
+                </div>
+                <div class="home-carousel" data-carousel>
+                    <button class="home-carousel-arrow home-carousel-arrow--prev" type="button"
+                            data-carousel-prev aria-label="Назад">‹</button>
+                    <div class="home-carousel-track" id="homeNewTrack">
+                        <p class="home-empty">Загружаем новинки…</p>
+                    </div>
+                    <button class="home-carousel-arrow home-carousel-arrow--next" type="button"
+                            data-carousel-next aria-label="Вперёд">›</button>
+                </div>
+            </section>
+
+            <section class="home-section home-section--music" data-home-section="music">
+                <div class="home-section-head">
+                    <h2>Популярные исполнители</h2>
+                    <button class="home-show-all" type="button" data-view="search">Показать всё</button>
+                </div>
+                <div class="home-carousel" data-carousel>
+                    <button class="home-carousel-arrow home-carousel-arrow--prev" type="button"
+                            data-carousel-prev aria-label="Назад">‹</button>
+                    <div class="home-carousel-track" id="homeArtistsTrack">
+                        <p class="home-empty">Загружаем исполнителей…</p>
+                    </div>
+                    <button class="home-carousel-arrow home-carousel-arrow--next" type="button"
+                            data-carousel-next aria-label="Вперёд">›</button>
+                </div>
+            </section>
+
+            <section class="home-section home-section--music" data-home-section="music">
+                <div class="home-section-head">
+                    <h2>Популярные треки</h2>
+                    <button class="home-show-all" type="button" data-view="search">Показать всё</button>
+                </div>
+                <div class="home-carousel" data-carousel>
+                    <button class="home-carousel-arrow home-carousel-arrow--prev" type="button"
+                            data-carousel-prev aria-label="Назад">‹</button>
+                    <div class="home-carousel-track" id="homeTracksTrack">
+                        <p class="home-empty">Загружаем треки…</p>
+                    </div>
+                    <button class="home-carousel-arrow home-carousel-arrow--next" type="button"
+                            data-carousel-next aria-label="Вперёд">›</button>
+                </div>
+            </section>
+
+            <section class="home-section home-section--music" data-home-section="music">
+                <div class="home-section-head">
+                    <h2>Популярные альбомы и синглы</h2>
+                    <span>Релизы и сборники</span>
+                </div>
+                <div class="home-carousel" data-carousel>
+                    <button class="home-carousel-arrow home-carousel-arrow--prev" type="button"
+                            data-carousel-prev aria-label="Назад">‹</button>
+                    <div class="home-carousel-track" id="homeAlbumsTrack">
+                        <p class="home-empty">Загружаем альбомы…</p>
+                    </div>
+                    <button class="home-carousel-arrow home-carousel-arrow--next" type="button"
+                            data-carousel-next aria-label="Вперёд">›</button>
+                </div>
+            </section>
+
+            <section class="home-section home-section--radio" data-home-section="music">
+                <div class="home-section-head">
+                    <h2>Популярное радио и чарты</h2>
+                    <span>Радио по артисту</span>
+                </div>
+                <div class="home-carousel" data-carousel>
+                    <button class="home-carousel-arrow home-carousel-arrow--prev" type="button"
+                            data-carousel-prev aria-label="Назад">‹</button>
+                    <div class="home-carousel-track home-carousel-track--radio" id="homeRadioTrack">
+                        <p class="home-empty">Собираем радиостанции…</p>
+                    </div>
+                    <button class="home-carousel-arrow home-carousel-arrow--next" type="button"
+                            data-carousel-next aria-label="Вперёд">›</button>
+                </div>
+            </section>
+        </div>
+
+        <!-- ВКЛАДКА: ПОИСК -->
+        <div id="view-search" class="view-container hidden">
+            <div class="search-source-inline" id="searchSourceInline" role="tablist"
+                 aria-label="Площадка поиска" hidden>
+                <span>Площадка</span>
+                <button type="button" class="search-source active" data-search-source="all">Все</button>
+                <button type="button" class="search-source" data-search-source="spotify">Spotify</button>
+                <button type="button" class="search-source" data-search-source="yandex">Яндекс</button>
+                <button type="button" class="search-source" data-search-source="vk">VK</button>
+            </div>
+
+            <div class="search-type-filters" id="searchTypeFilters" role="tablist" aria-label="Тип результата">
+                <button class="search-type-chip active" type="button" data-search-type="all">Все</button>
+                <button class="search-type-chip" type="button" data-search-type="tracks">Треки</button>
+                <button class="search-type-chip" type="button" data-search-type="artists">Исполнители</button>
+                <button class="search-type-chip" type="button" data-search-type="albums">Альбомы</button>
+                <button class="search-type-chip" type="button" data-search-type="playlists">Плейлисты</button>
             </div>
 
             <div id="yandexSearchPane">
                 <div id="yandexSearchHint" class="empty-state">
-                    Начните вводить название — поиск идёт по трекам, подкастам,
-                    выпускам, альбомам и исполнителям Яндекс.Музыки.
+                    Начните вводить название — ищем в Spotify, Яндекс Музыке и VK.
                 </div>
                 <div id="yandexSearchResults"></div>
                 <div id="yandexDetail" class="hidden"></div>
                 <div id="yandexSearchError" class="form-error"></div>
             </div>
         </div>
+
+        <!-- ДИНАМИЧЕСКАЯ СТРАНИЦА: АРТИСТ / АЛЬБОМ / ПРОФИЛЬ -->
+        <div id="view-detail" class="view-container hidden"></div>
 
         <!-- ВКЛАДКА: МОЯ ВОЛНА -->
         <div id="view-wave" class="view-container hidden">
@@ -416,8 +647,14 @@ function assetUrl(string $path): string
 
         <!-- ВКЛАДКА: КОЛЛЕКЦИЯ -->
         <div id="view-favorites" class="view-container hidden">
-            <h2 class="page-title">Коллекция</h2>
-            <p class="page-subtitle">Ваши сохранённые аудиоматериалы</p>
+            <div class="detail-hero collection-hero">
+                <div class="collection-cover">♥</div>
+                <div class="detail-meta">
+                    <span class="detail-kicker">Плейлист</span>
+                    <h1 class="detail-title">Любимые треки</h1>
+                    <span class="detail-subtitle">Сохранённые треки и выпуски · VARO SOUND</span>
+                </div>
+            </div>
             <div id="favoritesList" class="track-list-view"></div>
             <div id="favoritesEmpty" class="empty-state hidden">
                 Пока пусто. Нажмите ♥ на треке, чтобы добавить его в коллекцию.
@@ -466,6 +703,25 @@ function assetUrl(string $path): string
         </div>
 
     </main>
+
+    <aside class="now-playing-panel" id="nowPlayingPanel" aria-label="Сейчас играет">
+        <div class="now-playing-head">
+            <strong>Сейчас играет</strong>
+            <button type="button" class="now-playing-expand" id="nowPanelExpand" aria-label="Полноэкранный режим">⤢</button>
+        </div>
+        <div class="now-playing-context" id="nowPanelContext">VARO SOUND</div>
+        <img class="now-playing-cover" id="nowPanelCover" src="assets/img/cover-default.svg"
+             alt="Обложка текущего трека" loading="lazy" decoding="async">
+        <div class="now-playing-info">
+            <h2 id="nowPanelTitle">Ничего не играет</h2>
+            <p id="nowPanelArtist">Выберите трек</p>
+            <button type="button" class="now-playing-add" id="nowPanelAdd" aria-label="Добавить в плейлист">＋</button>
+        </div>
+        <div class="now-playing-about">
+            <h3>Об исполнителе</h3>
+            <p id="nowPanelAbout">Информация появится при воспроизведении.</p>
+        </div>
+    </aside>
 </div>
 
 <!-- НИЖНИЙ ПЛЕЕР -->
@@ -1031,12 +1287,56 @@ function assetUrl(string $path): string
     </div>
 </div>
 
-<script src="https://unpkg.com/wavesurfer.js@7"></script>
-<script src="<?= e(assetUrl('assets/js/wave-visualizer.js')) ?>"></script>
-<script src="<?= e(assetUrl('assets/js/player.js')) ?>"></script>
-<script src="<?= e(assetUrl('assets/js/auth.js')) ?>"></script>
-<script src="<?= e(assetUrl('assets/js/settings.js')) ?>"></script>
-<script src="<?= e(assetUrl('assets/js/guest.js')) ?>"></script>
-<script src="<?= e(assetUrl('assets/js/feedback.js')) ?>"></script>
+<!-- ПОЛНОЭКРАННЫЙ ВИЗУАЛЬНЫЙ ПЛЕЕР -->
+<div class="fs-player hidden" id="fsPlayer" aria-hidden="true">
+    <canvas id="fullscreenVisualizer" class="fs-canvas" aria-hidden="true"></canvas>
+    <img class="fs-backdrop" id="fsBackdrop" src="" alt="" aria-hidden="true">
+    <header class="fs-topbar">
+        <div class="fs-top-left">
+            <strong>VARO SOUND</strong>
+            <span id="fsContext">СЕЙЧАС ИГРАЕТ · ВОЛНА</span>
+        </div>
+        <div class="fs-vis-controls" id="fsVisControls">
+            <button class="vis-btn active" data-vis="pulse" type="button">Pulse</button>
+            <button class="vis-btn" data-vis="spectrum" type="button">Spectrum</button>
+            <button class="vis-btn" data-vis="ghost" type="button">Ghost</button>
+            <button class="vis-btn" data-vis="grid" type="button">Grid</button>
+            <button class="vis-btn" data-vis="chaos" type="button">Chaos</button>
+        </div>
+        <button class="fs-close" id="fsClose" type="button" aria-label="Свернуть плеер">⌄</button>
+    </header>
+    <div class="fs-center">
+        <img class="fs-cover" id="fsCover" src="" alt="Обложка текущего трека">
+        <div class="fs-track-info">
+            <h1 id="fsTitle">Трек</h1>
+            <p id="fsArtist">Исполнитель</p>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/wavesurfer.js@7" defer></script>
+<script src="<?= e(assetUrl('assets/js/wave-visualizer.js')) ?>" defer></script>
+<script src="<?= e(assetUrl('assets/js/player.js')) ?>" defer></script>
+<script src="<?= e(assetUrl('assets/js/auth.js')) ?>" defer></script>
+<script src="<?= e(assetUrl('assets/js/settings.js')) ?>" defer></script>
+<script src="<?= e(assetUrl('assets/js/guest.js')) ?>" defer></script>
+<script src="<?= e(assetUrl('assets/js/feedback.js')) ?>" defer></script>
+<script>
+    (function () {
+        var loader = document.getElementById('appLoader');
+        if (!loader) return;
+        var started = Date.now();
+        var hide = function () {
+            var wait = Math.max(0, 520 - (Date.now() - started));
+            window.setTimeout(function () {
+                loader.classList.add('is-hidden');
+                loader.setAttribute('aria-hidden', 'true');
+            }, wait);
+        };
+        if (document.readyState === 'complete') hide();
+        else window.addEventListener('load', hide, { once: true });
+        window.setTimeout(hide, 1600);
+    })();
+</script>
 </body>
 </html>

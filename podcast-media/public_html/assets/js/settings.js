@@ -216,6 +216,9 @@
 
         document.documentElement.dataset.theme = effective;
 
+        const themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) themeMeta.setAttribute('content', effective === 'light' ? '#f5f5f7' : '#000000');
+
         document.querySelectorAll('.theme-card[data-theme-choice]').forEach(function (card) {
             card.classList.toggle(
                 'active',
@@ -294,6 +297,7 @@
 
         [
             ['#sidebarAvatarImage', '#sidebarAvatarInitial'],
+            ['#topbarAvatarImage', '#topbarAvatarInitial'],
             ['#settingsAvatarImage', '#settingsAvatarInitial']
         ].forEach(function (pair) {
             const image = $(pair[0]);

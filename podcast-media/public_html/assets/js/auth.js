@@ -146,30 +146,46 @@
         document.body.classList.remove('auth-blocked', 'guest-mode');
         closeBtn.style.display = 'none';
 
-        var avatar = userProfileBtn.querySelector('.avatar');
-        var span = userProfileBtn.querySelector('.user-name');
-        var displayName = user.display_name || user.username || '';
-        if (avatar) {
-            var avatarImg = avatar.querySelector('.avatar-img');
-            var avatarInitial = avatar.querySelector('#sidebarAvatarInitial')
-                || avatar.querySelector('span');
+        if (userProfileBtn) {
+            var avatar = userProfileBtn.querySelector('.avatar');
+            var span = userProfileBtn.querySelector('.user-name');
+            var displayName = user.display_name || user.username || '';
+            if (avatar) {
+                var avatarImg = avatar.querySelector('.avatar-img');
+                var avatarInitial = avatar.querySelector('#sidebarAvatarInitial')
+                    || avatar.querySelector('span');
 
-            if (avatarImg) {
-                if (user.avatar_url) {
-                    avatarImg.src = user.avatar_url;
-                    avatarImg.hidden = false;
-                } else {
-                    avatarImg.hidden = true;
-                    avatarImg.removeAttribute('src');
+                if (avatarImg) {
+                    if (user.avatar_url) {
+                        avatarImg.src = user.avatar_url;
+                        avatarImg.hidden = false;
+                    } else {
+                        avatarImg.hidden = true;
+                        avatarImg.removeAttribute('src');
+                    }
+                }
+
+                if (avatarInitial) {
+                    avatarInitial.textContent = displayName.charAt(0).toUpperCase();
+                    avatarInitial.hidden = Boolean(user.avatar_url);
                 }
             }
-
-            if (avatarInitial) {
-                avatarInitial.textContent = displayName.charAt(0).toUpperCase();
-                avatarInitial.hidden = Boolean(user.avatar_url);
-            }
+            if (span) span.textContent = displayName;
         }
-        if (span) span.textContent = displayName;
+
+        var topbarAvatar = document.getElementById('topbarAvatarImage');
+        var topbarInitial = document.getElementById('topbarAvatarInitial');
+
+        if (topbarAvatar && user.avatar_url) {
+            topbarAvatar.src = user.avatar_url;
+            topbarAvatar.hidden = false;
+            if (topbarInitial) topbarInitial.hidden = true;
+        } else if (topbarInitial) {
+            topbarInitial.textContent = (user.display_name || user.username || 'V').charAt(0).toUpperCase();
+            topbarInitial.hidden = false;
+            if (topbarAvatar) topbarAvatar.hidden = true;
+        }
+
         closeBtn.style.display = 'flex';
 
         applyRoleUi(user);
@@ -221,24 +237,26 @@
         currentUser = null;
         window.APP_USER = null;
         window.APP_CSRF = '';
-        var avatar = userProfileBtn.querySelector('.avatar');
-        var span = userProfileBtn.querySelector('.user-name');
-        if (avatar) {
-            var avatarImg = avatar.querySelector('.avatar-img');
-            var avatarInitial = avatar.querySelector('#sidebarAvatarInitial')
-                || avatar.querySelector('span');
+        if (userProfileBtn) {
+            var avatar = userProfileBtn.querySelector('.avatar');
+            var span = userProfileBtn.querySelector('.user-name');
+            if (avatar) {
+                var avatarImg = avatar.querySelector('.avatar-img');
+                var avatarInitial = avatar.querySelector('#sidebarAvatarInitial')
+                    || avatar.querySelector('span');
 
-            if (avatarImg) {
-                avatarImg.hidden = true;
-                avatarImg.removeAttribute('src');
-            }
+                if (avatarImg) {
+                    avatarImg.hidden = true;
+                    avatarImg.removeAttribute('src');
+                }
 
-            if (avatarInitial) {
-                avatarInitial.textContent = '';
-                avatarInitial.hidden = false;
+                if (avatarInitial) {
+                    avatarInitial.textContent = '';
+                    avatarInitial.hidden = false;
+                }
             }
+            if (span) span.textContent = 'Мой профиль';
         }
-        if (span) span.textContent = 'Мой профиль';
         var badge = document.getElementById('roleBadge');
         if (badge) badge.textContent = '';
         closeBtn.style.display = 'none';

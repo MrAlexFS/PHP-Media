@@ -11,6 +11,19 @@ require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 
 requireMethod('POST');
 
+// Мягкое ограничение попыток входа: защита от простого перебора пароля.
+$now = time();
+$attempts = isset($_SESSION['login_attempts']) && is_array($_SESSION['login_attempts'])
+    ? $_SESSION['login_attempts']
+    : [];
+$attempts = array_values(array_filter($attempts, static function ($timestamp) use ($now) {
+    return is_int($timestamp) && ($now - $timestamp) < 900;
+}));
+
+if (count($attempts) >= 10) {
+    jsonFail(429, 'Слишком много попыток входа. Повторите через 15 минут.');
+}
+
 $data = requestJson();
 
 $login = clip((string) ($data['login'] ?? ''), 254);
@@ -42,6 +55,9 @@ $stmt->execute(['login' => $login, 'email' => $login]);
 $user = $stmt->fetch();
 
 if ($user === false || !password_verify($password, (string) $user['password_hash'])) {
+    $attempts[] = $now;
+    $_SESSION['login_attempts'] = $attempts;
+
     jsonFail(401, 'Неверный логин или пароль.', [
         'login' => 'Неверный логин или пароль.',
         'password' => 'Неверный логин или пароль.',
@@ -69,6 +85,8 @@ if (password_needs_rehash((string) $user['password_hash'], PASSWORD_BCRYPT, ['co
 }
 
 session_regenerate_id(true);
+
+unset($_SESSION['login_attempts']);
 
 $_SESSION['user_id'] = (int) $user['id'];
 $_SESSION['session_version'] = (int) ($user['session_version'] ?? 0);

@@ -32,4 +32,14 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
         <changefreq>daily</changefreq>
         <priority>0.9</priority>
     </url>
+    <url>
+        <loc><?= htmlspecialchars($baseUrl . 'podcasts', ENT_XML1 | ENT_QUOTES, 'UTF-8') ?></loc>
+        <changefreq>weekly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc><?= htmlspecialchars($baseUrl . 'playlists', ENT_XML1 | ENT_QUOTES, 'UTF-8') ?></loc>
+        <changefreq>weekly</changefreq>
+        <priority>0.6</priority>
+    </url>
 </urlset>
