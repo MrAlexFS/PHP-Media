@@ -3235,24 +3235,38 @@ body:not(.guest-mode) .app-layout.has-bottom-player {
     margin-bottom: 5px;
 }
 
+.bp-waveform-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+}
+
+.bp-waveform-wrap .bp-waveform-container {
+    width: 100%;
+    height: 100%;
+}
+
 .bp-waveform-container {
     position: relative;
     overflow: hidden;
     background: #181818;
 }
 
-.bp-waveform-container.is-loading::after {
-    content: "";
+.waveform-skeleton {
     position: absolute;
     inset: 2px;
-    z-index: 2;
+    z-index: 3;
     border-radius: 4px;
     pointer-events: none;
     background-color: #181818;
     background-image: linear-gradient(100deg, #181818 20%, #282828 38%, #181818 56%);
     background-size: 220% 100%;
     animation: varo-shimmer 1.7s linear infinite;
-    transition: opacity 0.18s ease;
+}
+
+.waveform-skeleton[hidden] {
+    display: none !important;
 }
 
 .bp-waveform-container wave {
@@ -3649,4 +3663,88 @@ body:not(.guest-mode) .app-layout.has-bottom-player {
         width: 142px;
         min-width: 142px;
     }
+}
+/* Центрирование Play в мини-обложке строки трека. */
+.track-row-cover {
+    position: relative;
+    overflow: hidden;
+}
+
+.track-row-cover::after {
+    z-index: 1;
+}
+
+.track-row-cover-play {
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    z-index: 2;
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 6px));
+}
+
+.track-row:hover .track-row-cover-play,
+.track-row.is-playing .track-row-cover-play,
+.track-row-cover-play:focus-visible {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+}
+
+.track-row-cover-play:hover,
+.track-row-cover-play:focus-visible {
+    transform: translate(-50%, -50%) scale(1.06);
+}
+.history-cover-wrap {
+    position: relative;
+    overflow: hidden;
+}
+
+.history-cover-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.78);
+    color: #07100b;
+    font-size: 11px;
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 5px));
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    cursor: pointer;
+}
+
+.history-row:hover .history-cover-play,
+.history-cover-play:focus-visible {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+}
+
+.history-row:hover .history-cover-wrap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: rgba(0, 0, 0, 0.42);
+    pointer-events: none;
+}
+.history-row {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+}
+
+@media (max-width: 760px) {
+    .history-row {
+        grid-template-columns: 42px minmax(0, 1fr);
+    }
+}
+.track-row-cover-play {
+    background: rgba(255, 255, 255, 0.82) !important;
+    color: #07100b;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
 }

@@ -2752,9 +2752,15 @@
     function setWaveformLoading(active) {
         const waveform = document.getElementById('waveform');
         const fallback = document.getElementById('bpSeekFallback');
+        const skeleton = document.getElementById('waveformSkeleton');
 
         if (waveform) waveform.classList.toggle('is-loading', Boolean(active));
         if (fallback) fallback.classList.toggle('is-loading', Boolean(active));
+
+        if (skeleton) {
+            skeleton.classList.toggle('is-visible', Boolean(active));
+            skeleton.hidden = !active;
+        }
     }
 
     /**
@@ -4544,6 +4550,17 @@
                 cover.src = 'assets/img/cover-default.svg';
             });
             coverWrap.appendChild(cover);
+
+            const quickPlay = el('span', 'history-cover-play', '▶');
+            quickPlay.setAttribute('role', 'button');
+            quickPlay.setAttribute('tabindex', '0');
+            quickPlay.setAttribute('aria-label', 'Воспроизвести трек');
+            quickPlay.addEventListener('click', function (event) {
+                event.stopPropagation();
+                const index = queue.findIndex(function (track) { return track.uid === 'history_' + item.id; });
+                if (index >= 0) playQueue(queue, index);
+            });
+            coverWrap.appendChild(quickPlay);
             row.appendChild(coverWrap);
 
             const copy = el('div', 'history-copy');
@@ -4553,16 +4570,6 @@
 
             const when = el('span', 'history-time', historyDateLabel(item.played_at));
             row.appendChild(when);
-
-            const play = el('button', 'history-play', '▶');
-            play.type = 'button';
-            play.setAttribute('aria-label', 'Воспроизвести');
-            play.addEventListener('click', function (event) {
-                event.stopPropagation();
-                const index = queue.findIndex(function (track) { return track.uid === 'history_' + item.id; });
-                if (index >= 0) playQueue(queue, index);
-            });
-            row.appendChild(play);
 
             row.addEventListener('click', function () {
                 const index = queue.findIndex(function (track) { return track.uid === 'history_' + item.id; });
@@ -4685,7 +4692,6 @@
         audioEl.addEventListener('pause', schedulePlayerSessionSave);
         audioEl.addEventListener('canplay', function () { setWaveformLoading(false); });
         audioEl.addEventListener('playing', function () { setWaveformLoading(false); });
-        audioEl.addEventListener('loadedmetadata', function () { setWaveformLoading(false); });
 
         window.addEventListener('beforeunload', savePlayerSession);
 

@@ -26,7 +26,7 @@ if (!in_array($source, ['all', 'spotify', 'yandex', 'vk'], true)) {
 
 $query = function_exists('clip') ? clip($query, 160) : mb_substr($query, 0, 160);
 
-$cacheName = 'search-v2-' . sha1($source . '|' . mb_strtolower($query)) . '.json';
+$cacheName = 'search-v3-' . sha1($source . '|' . mb_strtolower($query)) . '.json';
 $cachedSearch = sourceCacheRead('public', $cacheName, 180);
 
 if (is_array($cachedSearch)) {
@@ -65,17 +65,25 @@ $addTracks = static function (array $items, string $label) use (&$tracks): void 
 };
 
 if ($source === 'spotify' || $source === 'all') {
-    $spotify = new SpotifyService();
-    $result = $spotify->search($query, 20);
-    $sourceStatus['spotify'] = [
-        'ok' => (bool) $result['ok'],
-        'label' => 'Spotify',
-        'error' => (string) $result['error'],
-    ];
+    try {
+        $spotify = new SpotifyService();
+        $result = $spotify->search($query, 20);
+        $sourceStatus['spotify'] = [
+            'ok' => (bool) ($result['ok'] ?? false),
+            'label' => 'Spotify',
+            'error' => (string) ($result['error'] ?? ''),
+        ];
 
-    $addTracks($result['tracks'], 'Spotify');
-    $artists = array_merge($artists, $result['artists']);
-    $albums = array_merge($albums, $result['albums']);
+        $addTracks(is_array($result['tracks'] ?? null) ? $result['tracks'] : [], 'Spotify');
+        $artists = array_merge($artists, is_array($result['artists'] ?? null) ? $result['artists'] : []);
+        $albums = array_merge($albums, is_array($result['albums'] ?? null) ? $result['albums'] : []);
+    } catch (Throwable $error) {
+        $sourceStatus['spotify'] = [
+            'ok' => false,
+            'label' => 'Spotify',
+            'error' => $error->getMessage(),
+        ];
+    }
 }
 
 if ($source === 'yandex' || $source === 'all') {
@@ -105,17 +113,25 @@ if ($source === 'yandex' || $source === 'all') {
 }
 
 if ($source === 'vk' || $source === 'all') {
-    $vk = new VkMusicService();
-    $result = $vk->search($query, 20);
-    $sourceStatus['vk'] = [
-        'ok' => (bool) $result['ok'],
-        'label' => 'VK Музыка',
-        'error' => (string) $result['error'],
-    ];
-    $addTracks($result['tracks'], 'VK Музыка');
-    $artists = array_merge($artists, $result['artists'] ?? []);
-    $albums = array_merge($albums, $result['albums'] ?? []);
-    $playlists = array_merge($playlists, $result['playlists'] ?? []);
+    try {
+        $vk = new VkMusicService();
+        $result = $vk->search($query, 20);
+        $sourceStatus['vk'] = [
+            'ok' => (bool) ($result['ok'] ?? false),
+            'label' => 'VK Музыка',
+            'error' => (string) ($result['error'] ?? ''),
+        ];
+        $addTracks(is_array($result['tracks'] ?? null) ? $result['tracks'] : [], 'VK Музыка');
+        $artists = array_merge($artists, is_array($result['artists'] ?? null) ? $result['artists'] : []);
+        $albums = array_merge($albums, is_array($result['albums'] ?? null) ? $result['albums'] : []);
+        $playlists = array_merge($playlists, is_array($result['playlists'] ?? null) ? $result['playlists'] : []);
+    } catch (Throwable $error) {
+        $sourceStatus['vk'] = [
+            'ok' => false,
+            'label' => 'VK Музыка',
+            'error' => $error->getMessage(),
+        ];
+    }
 }
 
 // Объединение без дублей: одинаковые исполнитель + название
