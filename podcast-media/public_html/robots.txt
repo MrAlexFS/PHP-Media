@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /stream.php
+Disallow: /stream_remote.php
+Disallow: /cover.php
+Disallow: /avatar.php
+Disallow: /download.php
+Disallow: /settings.php
+Disallow: /queue
+Disallow: /user/
+
+Sitemap: https://deathly-proficient-mealworm.cloudpub.ru/sitemap.php
