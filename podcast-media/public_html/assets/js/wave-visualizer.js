@@ -80,6 +80,7 @@
         gridRow: 0,
 
         controlsBound: false,
+        pauseBound: false,
         visibilityBound: false,
         resizeBound: false,
         resumeBound: false,
@@ -154,7 +155,7 @@
 
         if (width < 2 || height < 2) return;
 
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
         if (width === state.width && height === state.height && dpr === state.dpr) {
             return;
@@ -601,64 +602,48 @@
     function drawGrid(ctx, N, R) {
         clearCanvas(ctx, N, R);
 
-        const horizon = 0.33 * R;
-        const bottom = 1.08 * R;
+        // Крупная сетка (24–32 px) и батчинг одинаковых по прозрачности
+        // ячеек: не более четырёх beginPath/fill за кадр, без градиентов
+        // и свечения на каждую плитку.
+        const step = Math.max(24, Math.min(32, Math.round(Math.min(N, R) / 18)));
+        const cols = Math.max(1, Math.min(GRID_COLS, Math.floor(N / step)));
+        const rows = Math.max(1, Math.min(GRID_ROWS, Math.floor(R / step)));
+        const buckets = [[], [], [], []];
+        const light = isLightTheme();
+        const rgb = light ? '225,29,72' : ACCENT;
 
-        // Свечение горизонта, реагирующее на бас.
-        const sky = ctx.createLinearGradient(0, horizon - 22, 0, horizon + 22);
-        sky.addColorStop(0, 'rgba(' + ACCENT + ',0)');
-        sky.addColorStop(0.5, 'rgba(' + ACCENT + ',' + (0.16 + 0.4 * state.S) + ')');
-        sky.addColorStop(1, 'rgba(' + ACCENT + ',0)');
+        for (let row = 0; row < rows; row += 1) {
+            const sourceRow = ((state.gridRow + Math.floor(row * GRID_ROWS / rows)) % GRID_ROWS) * GRID_COLS;
+            const y = row * step;
 
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, horizon - 22, N, 44);
+            for (let col = 0; col < cols; col += 1) {
+                const sourceCol = Math.min(GRID_COLS - 1, Math.floor(col * GRID_COLS / cols));
+                const value = Math.max(0, Math.min(1, state.grid[sourceRow + sourceCol] || 0));
 
-        for (let e = 0; e < GRID_ROWS; e += 1) {
-            const p = e / (GRID_ROWS - 1);
-            const perspective = Math.pow(p, 1.9);
-            const y = horizon + (bottom - horizon) * perspective;
-            const row = ((state.gridRow + e) % GRID_ROWS) * GRID_COLS;
-            const points = [];
+                if (value < 0.035) continue;
 
-            for (let col = 0; col < GRID_COLS; col += 1) {
-                const value = state.grid[row + col];
-                const x = (col / (GRID_COLS - 1)) * N;
-                const wave = value * R * 0.12 * (1 - perspective * 0.45);
-
-                points.push([x, y - wave]);
+                const alpha = 0.1 + Math.min(0.78, value * 1.5);
+                const bucket = Math.min(3, Math.floor(alpha * 4));
+                const size = Math.max(2, step - 4);
+                buckets[bucket].push(col * step + 2, y + 2, size, size);
             }
+        }
 
-            if (!isLightTheme()) {
-                const fade = ctx.createLinearGradient(0, y, 0, R);
-                fade.addColorStop(0, 'rgba(6,6,10,0.05)');
-                fade.addColorStop(1, 'rgba(6,6,10,0.86)');
+        const alphas = [0.12, 0.26, 0.44, 0.68];
 
-                ctx.beginPath();
-                points.forEach(function (point, index) {
-                    if (index === 0) ctx.moveTo(point[0], point[1]);
-                    else ctx.lineTo(point[0], point[1]);
-                });
-                ctx.lineTo(N, R);
-                ctx.lineTo(0, R);
-                ctx.closePath();
-                ctx.fillStyle = fade;
-                ctx.fill();
-            }
+        for (let bucket = 0; bucket < buckets.length; bucket += 1) {
+            const rects = buckets[bucket];
 
-            const valueAvg = state.grid[row + Math.floor(GRID_COLS / 2)];
-            const hue = 348;
-            const lightness = 45 + 40 * Math.min(1, valueAvg * 4);
-            const alpha = 0.22 + 0.7 * Math.min(1, valueAvg * 5);
-            const lineWidth = 0.8 + 1.9 * Math.min(1, valueAvg * 5);
+            if (rects.length === 0) continue;
 
             ctx.beginPath();
-            points.forEach(function (point, index) {
-                if (index === 0) ctx.moveTo(point[0], point[1]);
-                else ctx.lineTo(point[0], point[1]);
-            });
-            ctx.strokeStyle = 'hsla(' + hue + ',100%,' + lightness + '%,' + alpha + ')';
-            ctx.lineWidth = lineWidth;
-            ctx.stroke();
+
+            for (let i = 0; i < rects.length; i += 4) {
+                ctx.rect(rects[i], rects[i + 1], rects[i + 2], rects[i + 3]);
+            }
+
+            ctx.fillStyle = 'rgba(' + rgb + ',' + alphas[bucket] + ')';
+            ctx.fill();
         }
     }
 
@@ -738,7 +723,7 @@
     function frame(timestamp) {
         if (!state.running) return;
 
-        if (document.hidden) {
+        if (document.hidden || (state.audio && state.audio.paused)) {
             state.raf = 0;
             return;
         }
@@ -817,6 +802,21 @@
 
                 document.addEventListener('pointerdown', resume, { passive: true });
                 state.resumeBound = true;
+            }
+
+            if (!state.pauseBound) {
+                audioElement.addEventListener('pause', function () {
+                    if (state.raf) {
+                        window.cancelAnimationFrame(state.raf);
+                        state.raf = 0;
+                    }
+                });
+
+                audioElement.addEventListener('playing', function () {
+                    if (state.running) startLoop();
+                });
+
+                state.pauseBound = true;
             }
         },
 

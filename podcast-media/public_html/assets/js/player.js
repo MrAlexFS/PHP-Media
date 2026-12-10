@@ -1473,7 +1473,29 @@
         cover.addEventListener('error', function () {
             cover.src = 'assets/img/cover-default.svg';
         });
-        row.appendChild(cover);
+        const coverWrap = el('div', 'track-row-cover');
+        coverWrap.appendChild(cover);
+        row.appendChild(coverWrap);
+
+        const quickPlay = el('span', 'track-row-cover-play', '▶');
+        quickPlay.setAttribute('role', 'button');
+        quickPlay.setAttribute('tabindex', '0');
+        quickPlay.setAttribute('aria-label', 'Воспроизвести трек');
+        quickPlay.addEventListener('click', function (event) {
+            event.stopPropagation();
+            if (state.track && trackIdentity(state.track) === trackIdentity(track)) {
+                togglePlay();
+            } else {
+                playQueue(queue, index);
+            }
+        });
+        quickPlay.addEventListener('keydown', function (event) {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            event.stopPropagation();
+            quickPlay.click();
+        });
+        coverWrap.appendChild(quickPlay);
 
         const info = el('div', 'track-row-info');
         const titleLine = el('div', 'track-row-title', track.title || 'Без названия');
@@ -1937,6 +1959,7 @@
         const tracks = Array.isArray(data.tracks) ? data.tracks : [];
         const artists = Array.isArray(data.artists) ? data.artists : [];
         const albums = Array.isArray(data.albums) ? data.albums : [];
+        const playlists = Array.isArray(data.playlists) ? data.playlists : [];
         const sources = data.sources || {};
 
         const searchBest = function (item) {
@@ -2098,7 +2121,14 @@
         const playlistsList = el('div', 'home-card-grid');
         playlistsSection.appendChild(playlistsList);
         results.appendChild(playlistsSection);
-        loadSearchPlaylists(query, playlistsList);
+
+        if (playlists.length > 0) {
+            playlists.slice(0, 12).forEach(function (item, index) {
+                playlistsList.appendChild(makeCard(item, 'album', index));
+            });
+        } else {
+            loadSearchPlaylists(query, playlistsList);
+        }
 
         if (tracks.length === 0 && artists.length === 0 && albums.length === 0) {
             results.appendChild(el('p', 'search-empty', 'Ничего не найдено.'));
@@ -2719,6 +2749,14 @@
         state.wavesurfer = null;
     }
 
+    function setWaveformLoading(active) {
+        const waveform = document.getElementById('waveform');
+        const fallback = document.getElementById('bpSeekFallback');
+
+        if (waveform) waveform.classList.toggle('is-loading', Boolean(active));
+        if (fallback) fallback.classList.toggle('is-loading', Boolean(active));
+    }
+
     /**
      * Переключает нижний плеер между волной (музыка) и лёгким
      * ползунком (подкасты).
@@ -2733,6 +2771,7 @@
 
     function playMusicWithWaveform(src, track, autoplay) {
         setPlayerProgressMode(false);
+        setWaveformLoading(true);
 
         audioEl.pause();
         destroyWaveSurfer();
@@ -2768,10 +2807,12 @@
         const peaks = deterministicPeaks(track, 170);
 
         // Волна рисуется из peaks сразу — без ожидания загрузки/декодирования.
-        instance.load(expectedSrc, peaks, trackDuration || undefined).catch(function (error) {
-            if (String(error && error.name) === 'AbortError') return;
-            console.warn('WaveSurfer load:', error && error.message);
-        });
+        instance.load(expectedSrc, peaks, trackDuration || undefined)
+            .then(function () { setWaveformLoading(false); })
+            .catch(function (error) {
+                if (String(error && error.name) === 'AbortError') return;
+                console.warn('WaveSurfer load:', error && error.message);
+            });
 
         if (autoplay) {
             audioEl.play().catch(function (error) {
@@ -2784,6 +2825,7 @@
         // Волну уничтожаем: длинные файлы не декодируем.
         destroyWaveSurfer();
         setPlayerProgressMode(true);
+        setWaveformLoading(true);
 
         state.resetPodcastPosition = Boolean(resetPosition);
         audioEl.pause();
@@ -3469,35 +3511,66 @@
     }
 
     async function loadPodcastSources() {
-        const grid = document.getElementById('yandexPodcastsGrid');
-        if (!grid) return;
+        const spotifyTrack = document.getElementById('podcastSpotifyTrack');
+        const sourcesTrack = document.getElementById('podcastSourcesTrack');
+        const newTrack = document.getElementById('podcastNewTrack');
+
+        if (!spotifyTrack || !sourcesTrack || !newTrack) return;
+
+        spotifyTrack.textContent = '';
+        sourcesTrack.textContent = '';
+        newTrack.textContent = '';
 
         try {
             const data = await api('api/podcasts.php');
-            const podcasts = (Array.isArray(data.podcasts) ? data.podcasts : [])
-                .filter(function (item) { return item.source !== 'yandex'; });
-
-            podcasts.forEach(function (item) {
-                grid.appendChild(buildPodcastCard(item, function () {
-                    if (item.audio) {
-                        playQueue([{
-                            uid: 'podcast_' + (item.id || item.trackId || item.title),
-                            id: item.id || item.trackId,
-                            source: item.source || 'spotify',
-                            title: item.title || item.name,
-                            artist: item.artist || item.author || item.sourceLabel,
-                            author: item.artist || item.author || item.sourceLabel,
-                            album: item.album || item.title,
-                            cover: item.cover,
-                            duration: item.duration || 0,
-                            audio: item.audio,
-                            isPodcast: true
-                        }], 0);
-                    }
-                }));
+            const podcasts = Array.isArray(data.podcasts) ? data.podcasts : [];
+            const spotify = podcasts.filter(function (item) { return item.source === 'spotify'; });
+            const yandexVk = podcasts.filter(function (item) {
+                return item.source === 'yandex' || item.source === 'vk';
             });
+
+            const fill = function (node, items) {
+                node.textContent = '';
+
+                if (items.length === 0) {
+                    node.appendChild(el('p', 'home-empty', 'Пока нет данных.'));
+                    return;
+                }
+
+                items.forEach(function (item) {
+                    node.appendChild(buildPodcastCard(item, function () {
+                        if (item.audio) {
+                            playQueue([{
+                                uid: 'podcast_' + (item.id || item.trackId || item.title),
+                                id: item.id || item.trackId,
+                                source: item.source || 'spotify',
+                                title: item.title || item.name,
+                                artist: item.artist || item.author || item.sourceLabel,
+                                author: item.artist || item.author || item.sourceLabel,
+                                album: item.album || item.title,
+                                cover: item.cover,
+                                duration: item.duration || 0,
+                                audio: item.audio,
+                                isPodcast: true
+                            }], 0);
+                        } else if (item.source === 'yandex') {
+                            openPodcastDetail(item.id, item);
+                        }
+                    }));
+                });
+            };
+
+            fill(spotifyTrack, spotify);
+            fill(sourcesTrack, yandexVk);
+            fill(newTrack, yandexVk.slice(0, 12));
+            initCarousels(document.getElementById('view-podcasts'));
         } catch (error) {
             // Дополнительные площадки не должны ломать основную подборку.
+            [spotifyTrack, sourcesTrack, newTrack].forEach(function (node) {
+                if (node && node.children.length === 0) {
+                    node.appendChild(el('p', 'home-empty', 'Источник временно недоступен.'));
+                }
+            });
         }
     }
 
@@ -3535,6 +3608,7 @@
             });
 
             grid.appendChild(fragment);
+            initCarousels(document.getElementById('view-podcasts'));
         } catch (error) {
             grid.textContent = '';
             errorBox.textContent = error.message || 'Не удалось загрузить подкасты.';
@@ -3565,6 +3639,27 @@
             (podcast.sourceLabel ? podcast.sourceLabel + ' · ' : '')
             + (podcast.trackCount || podcast.count || 0) + ' выпусков'
         ));
+
+        const quickPlay = el('span', 'podcast-card-play', '▶');
+        quickPlay.setAttribute('role', 'button');
+        quickPlay.setAttribute('tabindex', '0');
+        quickPlay.setAttribute('aria-label', 'Воспроизвести подкаст');
+        quickPlay.addEventListener('click', function (event) {
+            event.stopPropagation();
+
+            if (podcast.audio) {
+                playQueue([podcast], 0);
+            } else if (typeof onClick === 'function') {
+                onClick();
+            }
+        });
+        quickPlay.addEventListener('keydown', function (event) {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            event.stopPropagation();
+            quickPlay.click();
+        });
+        card.appendChild(quickPlay);
 
         card._podcastClick = onClick;
 
@@ -4588,6 +4683,9 @@
 
         audioEl.addEventListener('play', schedulePlayerSessionSave);
         audioEl.addEventListener('pause', schedulePlayerSessionSave);
+        audioEl.addEventListener('canplay', function () { setWaveformLoading(false); });
+        audioEl.addEventListener('playing', function () { setWaveformLoading(false); });
+        audioEl.addEventListener('loadedmetadata', function () { setWaveformLoading(false); });
 
         window.addEventListener('beforeunload', savePlayerSession);
 
@@ -4997,7 +5095,12 @@
                 document.querySelectorAll('[data-search-type]').forEach(function (item) {
                     item.classList.toggle('active', item === button);
                 });
-                applySearchTypeFilter();
+
+                if (state.searchSource === 'vk' && state.lastSearchQuery) {
+                    runSearch();
+                } else {
+                    applySearchTypeFilter();
+                }
             });
         });
 
@@ -5299,6 +5402,24 @@
 
         document.getElementById('homeWaveStart')?.addEventListener('click', function () {
             switchView('wave');
+        });
+
+        document.querySelectorAll('[data-podcast-filter]').forEach(function (chip) {
+            chip.addEventListener('click', function () {
+                const filter = chip.dataset.podcastFilter || 'all';
+
+                if (filter === 'music') {
+                    navigateView('home');
+                    return;
+                }
+
+                document.querySelectorAll('[data-podcast-filter]').forEach(function (item) {
+                    item.classList.toggle('active', item === chip);
+                });
+                document.querySelectorAll('#view-podcasts [data-podcast-section]').forEach(function (section) {
+                    section.classList.remove('is-hidden');
+                });
+            });
         });
 
         document.getElementById('libraryCreateBtn')?.addEventListener('click', function () {

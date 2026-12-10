@@ -629,14 +629,78 @@ function assetUrl(string $path): string
         </div>
 
         <!-- ВКЛАДКА: ПОДКАСТЫ -->
-        <div id="view-podcasts" class="view-container hidden">
-            <h2 class="page-title">Подкасты</h2>
-            <p class="page-subtitle">
-                Подборка подкастов и выпусков
-            </p>
+        <div id="view-podcasts" class="view-container home-view podcast-view hidden">
+            <div class="home-chips" role="tablist" aria-label="Фильтр подкастов">
+                <button class="home-chip active" type="button" data-podcast-filter="all">Все</button>
+                <button class="home-chip" type="button" data-podcast-filter="music">Музыка</button>
+                <button class="home-chip" type="button" data-podcast-filter="podcasts">Подкасты</button>
+            </div>
 
-            <div id="yandexPodcastsPane">
-                <div id="yandexPodcastsGrid" class="podcasts-grid"></div>
+            <div id="yandexPodcastsPane" class="podcast-home-sections">
+                <section class="home-section" data-podcast-section="popular">
+                    <div class="home-section-head">
+                        <h2>Популярные подкасты</h2>
+                        <span>Яндекс Музыка</span>
+                    </div>
+                    <div class="home-carousel" data-carousel>
+                        <button class="home-carousel-arrow home-carousel-arrow--prev" type="button"
+                                data-carousel-prev aria-label="Назад">‹</button>
+                        <div id="yandexPodcastsGrid" class="home-carousel-track podcasts-carousel-track">
+                            <p class="home-empty">Загружаем подкасты…</p>
+                        </div>
+                        <button class="home-carousel-arrow home-carousel-arrow--next" type="button"
+                                data-carousel-next aria-label="Вперёд">›</button>
+                    </div>
+                </section>
+
+                <section class="home-section" data-podcast-section="new">
+                    <div class="home-section-head">
+                        <h2>Новые выпуски</h2>
+                        <span>Свежие эпизоды</span>
+                    </div>
+                    <div class="home-carousel" data-carousel>
+                        <button class="home-carousel-arrow home-carousel-arrow--prev" type="button"
+                                data-carousel-prev aria-label="Назад">‹</button>
+                        <div id="podcastNewTrack" class="home-carousel-track podcasts-carousel-track">
+                            <p class="home-empty">Загружаем выпуски…</p>
+                        </div>
+                        <button class="home-carousel-arrow home-carousel-arrow--next" type="button"
+                                data-carousel-next aria-label="Вперёд">›</button>
+                    </div>
+                </section>
+
+                <section class="home-section" data-podcast-section="spotify">
+                    <div class="home-section-head">
+                        <h2>Подкасты Spotify</h2>
+                        <span>Spotify</span>
+                    </div>
+                    <div class="home-carousel" data-carousel>
+                        <button class="home-carousel-arrow home-carousel-arrow--prev" type="button"
+                                data-carousel-prev aria-label="Назад">‹</button>
+                        <div id="podcastSpotifyTrack" class="home-carousel-track podcasts-carousel-track">
+                            <p class="home-empty">Загружаем Spotify…</p>
+                        </div>
+                        <button class="home-carousel-arrow home-carousel-arrow--next" type="button"
+                                data-carousel-next aria-label="Вперёд">›</button>
+                    </div>
+                </section>
+
+                <section class="home-section" data-podcast-section="sources">
+                    <div class="home-section-head">
+                        <h2>Подкасты Яндекс Музыки и VK</h2>
+                        <span>Яндекс · VK</span>
+                    </div>
+                    <div class="home-carousel" data-carousel>
+                        <button class="home-carousel-arrow home-carousel-arrow--prev" type="button"
+                                data-carousel-prev aria-label="Назад">‹</button>
+                        <div id="podcastSourcesTrack" class="home-carousel-track podcasts-carousel-track">
+                            <p class="home-empty">Загружаем подкасты…</p>
+                        </div>
+                        <button class="home-carousel-arrow home-carousel-arrow--next" type="button"
+                                data-carousel-next aria-label="Вперёд">›</button>
+                    </div>
+                </section>
+
                 <div id="yandexPodcastError" class="form-error"></div>
             </div>
 

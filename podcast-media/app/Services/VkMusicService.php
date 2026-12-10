@@ -78,7 +78,7 @@ class VkMusicService
             return ['ok' => false, 'tracks' => [], 'error' => 'VK временно приостановлен после ограничения API.'];
         }
 
-        $cacheName = 'search-' . sha1(mb_strtolower($query) . '-' . $limit) . '.json';
+        $cacheName = 'search-v2-' . sha1(mb_strtolower($query) . '-' . $limit) . '.json';
         $cached = sourceCacheRead('vk', $cacheName, 1800);
 
         if (is_array($cached)) {
@@ -103,6 +103,10 @@ class VkMusicService
         }
 
         $tracks = [];
+        $artists = [];
+        $albums = [];
+        $seenArtists = [];
+        $seenAlbums = [];
 
         foreach ($items as $item) {
             if (!is_array($item)) {
@@ -111,12 +115,67 @@ class VkMusicService
 
             $track = $this->normalizeTrack($item);
 
-            if ($track !== null) {
-                $tracks[] = $track;
+            if ($track === null) {
+                continue;
+            }
+
+            $tracks[] = $track;
+            $artistName = trim((string) ($track['artist'] ?? ''));
+
+            if ($artistName !== '') {
+                $artistKey = mb_strtolower($artistName);
+
+                if (!isset($seenArtists[$artistKey])) {
+                    $seenArtists[$artistKey] = true;
+                    $artists[] = [
+                        'id' => 'vk_artist_' . sha1($artistKey),
+                        'uid' => 'vk_artist_' . sha1($artistKey),
+                        'source' => 'vk',
+                        'sourceLabel' => 'VK Музыка',
+                        'type' => 'artist',
+                        'name' => $artistName,
+                        'title' => $artistName,
+                        'cover' => (string) ($track['cover'] ?? ''),
+                    ];
+                }
+            }
+
+            $albumName = trim((string) ($track['album'] ?? ''));
+
+            if ($albumName !== '') {
+                $albumKey = mb_strtolower($artistName . '|' . $albumName);
+
+                if (!isset($seenAlbums[$albumKey])) {
+                    $seenAlbums[$albumKey] = true;
+                    $albums[] = [
+                        'id' => 'vk_album_' . sha1($albumKey),
+                        'uid' => 'vk_album_' . sha1($albumKey),
+                        'source' => 'vk',
+                        'sourceLabel' => 'VK Музыка',
+                        'type' => 'album',
+                        'title' => $albumName,
+                        'name' => $albumName,
+                        'artist' => $artistName,
+                        'cover' => (string) ($track['cover'] ?? ''),
+                        'trackCount' => 0,
+                    ];
+                }
             }
         }
 
-        $payload = ['ok' => true, 'tracks' => $tracks, 'error' => ''];
+        $payload = [
+            'ok' => true,
+            'tracks' => $tracks,
+            'artists' => $artists,
+            'albums' => $albums,
+            'playlists' => array_map(static function (array $album): array {
+                $album['id'] = str_replace('vk_album_', 'vk_playlist_', (string) $album['id']);
+                $album['uid'] = str_replace('vk_album_', 'vk_playlist_', (string) $album['uid']);
+                $album['type'] = 'playlist';
+                return $album;
+            }, $albums),
+            'error' => '',
+        ];
         sourceCacheWrite('vk', $cacheName, $payload);
 
         return $payload;

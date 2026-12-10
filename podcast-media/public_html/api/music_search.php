@@ -26,7 +26,7 @@ if (!in_array($source, ['all', 'spotify', 'yandex', 'vk'], true)) {
 
 $query = function_exists('clip') ? clip($query, 160) : mb_substr($query, 0, 160);
 
-$cacheName = 'search-' . sha1($source . '|' . mb_strtolower($query)) . '.json';
+$cacheName = 'search-v2-' . sha1($source . '|' . mb_strtolower($query)) . '.json';
 $cachedSearch = sourceCacheRead('public', $cacheName, 180);
 
 if (is_array($cachedSearch)) {
@@ -42,6 +42,7 @@ if ($query === '') {
         'tracks' => [],
         'artists' => [],
         'albums' => [],
+        'playlists' => [],
         'sources' => [],
     ]);
 }
@@ -49,6 +50,7 @@ if ($query === '') {
 $tracks = [];
 $artists = [];
 $albums = [];
+$playlists = [];
 $sourceStatus = [];
 
 $addTracks = static function (array $items, string $label) use (&$tracks): void {
@@ -111,6 +113,9 @@ if ($source === 'vk' || $source === 'all') {
         'error' => (string) $result['error'],
     ];
     $addTracks($result['tracks'], 'VK Музыка');
+    $artists = array_merge($artists, $result['artists'] ?? []);
+    $albums = array_merge($albums, $result['albums'] ?? []);
+    $playlists = array_merge($playlists, $result['playlists'] ?? []);
 }
 
 // Объединение без дублей: одинаковые исполнитель + название
@@ -141,6 +146,7 @@ $payload = [
     'tracks' => array_slice($unique, 0, 40),
     'artists' => array_slice($artists, 0, 12),
     'albums' => array_slice($albums, 0, 12),
+    'playlists' => array_slice($playlists, 0, 12),
     'sources' => $sourceStatus,
 ];
 

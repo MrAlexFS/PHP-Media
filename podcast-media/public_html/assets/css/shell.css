@@ -3237,15 +3237,34 @@ body:not(.guest-mode) .app-layout.has-bottom-player {
 
 .bp-waveform-container {
     position: relative;
+    overflow: hidden;
+    background: #181818;
+}
+
+.bp-waveform-container.is-loading::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    z-index: 2;
+    border-radius: 4px;
+    pointer-events: none;
     background-color: #181818;
     background-image: linear-gradient(100deg, #181818 20%, #282828 38%, #181818 56%);
     background-size: 220% 100%;
     animation: varo-shimmer 1.7s linear infinite;
+    transition: opacity 0.18s ease;
 }
 
 .bp-waveform-container wave {
     position: relative;
     z-index: 1;
+}
+
+.bp-seek-fallback.is-loading {
+    background-color: #181818;
+    background-image: linear-gradient(100deg, #181818 20%, #282828 38%, #181818 56%);
+    background-size: 220% 100%;
+    animation: varo-shimmer 1.7s linear infinite;
 }
 
 @media (max-width: 760px) {
@@ -3440,4 +3459,194 @@ body:not(.guest-mode) .app-layout.has-bottom-player {
     margin-top: 10px;
     border-radius: 5px;
     background: #242424;
+}
+/* ---------- Подкасты в стиле главного экрана ---------- */
+#view-podcasts {
+    min-height: 100%;
+    margin: 10px;
+    border: 1px solid var(--shell-line);
+    border-radius: 16px;
+    background:
+        radial-gradient(ellipse 70% 40% at 50% -8%, rgba(110, 231, 160, 0.13), transparent 70%),
+        var(--shell-panel);
+    padding: 20px 24px 46px;
+}
+
+#view-podcasts .home-chips {
+    margin-bottom: 18px;
+}
+
+#view-podcasts .home-section {
+    margin-top: 22px;
+}
+
+.podcasts-carousel-track {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding: 2px 2px 8px;
+    scroll-snap-type: x mandatory;
+}
+
+.podcasts-carousel-track .podcast-card {
+    flex: 0 0 168px;
+    width: 168px;
+    min-width: 168px;
+    scroll-snap-align: start;
+    padding: 8px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: #181818;
+    color: #fff;
+    position: relative;
+    transition: background 0.18s, transform 0.18s;
+}
+
+.podcasts-carousel-track .podcast-card:hover {
+    background: #282828;
+    transform: translateY(-2px);
+}
+
+.podcasts-carousel-track .podcast-card img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 8px;
+}
+
+.podcasts-carousel-track .podcast-card-title {
+    display: block;
+    overflow: hidden;
+    color: #f1f1f5;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.podcasts-carousel-track .podcast-card-meta {
+    display: block;
+    overflow: hidden;
+    margin-top: 3px;
+    color: #92929d;
+    font-size: 9.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.podcast-card-play,
+.track-row-cover-play {
+    position: absolute;
+    right: 8px;
+    bottom: 43px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(30, 215, 96, 0.88);
+    color: #04120c;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 0;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.podcast-card:hover .podcast-card-play,
+.podcast-card-play:focus-visible,
+.podcast-card-play:hover,
+.track-row:hover .track-row-cover-play,
+.track-row-cover-play:focus-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.podcast-card-play:hover,
+.track-row-cover-play:hover {
+    transform: scale(1.06);
+}
+
+/* ---------- Hover Play в строках треков ---------- */
+.track-row-cover {
+    position: relative;
+    flex: 0 0 auto;
+    width: 46px;
+    height: 46px;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.track-row-cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+}
+
+.track-row:hover .track-row-cover::after,
+.track-row.is-playing .track-row-cover::after {
+    opacity: 1;
+}
+
+.track-row-cover img {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.track-row-cover-play {
+    right: 1px;
+    bottom: 1px;
+    width: 34px;
+    height: 34px;
+    font-size: 12px;
+    background: rgba(30, 215, 96, 0.9);
+}
+
+.track-row.is-playing .track-row-cover-play {
+    font-size: 0;
+}
+
+.track-row.is-playing .track-row-cover-play::before {
+    content: "❚❚";
+    font-size: 10px;
+    letter-spacing: -1px;
+}
+
+/* ---------- Обновлённая кнопка Play на карточках ---------- */
+.home-play {
+    width: 44px;
+    height: 44px;
+    background: rgba(30, 215, 96, 0.88);
+    color: #04120c;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.home-play:hover {
+    transform: scale(1.06);
+}
+
+@media (max-width: 760px) {
+    #view-podcasts {
+        margin: 8px;
+        padding: 14px 12px 28px;
+    }
+
+    .podcasts-carousel-track .podcast-card {
+        flex-basis: 142px;
+        width: 142px;
+        min-width: 142px;
+    }
 }
