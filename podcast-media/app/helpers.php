@@ -158,6 +158,49 @@ function appBaseUrl(): string
 }
 
 /**
+ * Генерирует новый визуальный CAPTCHA-код и сохраняет его в сессии.
+ * Код живёт 5 минут и сбрасывается после первой проверки.
+ */
+function visualCaptchaGenerate(): string
+{
+    $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    $code = '';
+
+    for ($i = 0; $i < 5; $i++) {
+        $code .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+    }
+
+    $_SESSION['visual_captcha'] = [
+        'code' => strtolower($code),
+        'created_at' => time(),
+    ];
+
+    return $code;
+}
+
+/**
+ * Проверяет визуальный CAPTCHA-код. Любая попытка сбрасывает код,
+ * поэтому повторно использовать одно изображение нельзя.
+ */
+function visualCaptchaVerify(string $input): bool
+{
+    $state = $_SESSION['visual_captcha'] ?? null;
+    unset($_SESSION['visual_captcha']);
+
+    if (!is_array($state) || !isset($state['code'], $state['created_at'])) {
+        return false;
+    }
+
+    if ((time() - (int) $state['created_at']) > 300) {
+        return false;
+    }
+
+    $input = strtolower(trim($input));
+
+    return $input !== '' && hash_equals((string) $state['code'], $input);
+}
+
+/**
  * Публичный URL аватара пользователя (файл отдаёт avatar.php).
  */
 function avatarUrl(array $user): string

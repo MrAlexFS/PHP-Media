@@ -8,7 +8,7 @@
 
     var modal = document.getElementById('feedbackModal');
     var form = document.getElementById('feedbackForm');
-    var question = document.getElementById('feedbackCaptchaQuestion');
+    var captchaImage = document.getElementById('feedbackCaptchaImage');
     var captchaInput = document.getElementById('feedbackCaptcha');
     var errorBox = document.getElementById('feedbackError');
     var successBox = document.getElementById('feedbackSuccess');
@@ -26,25 +26,10 @@
     }
 
     function loadCaptcha() {
-        if (!question) return;
-
-        question.textContent = 'Загрузка…';
-
-        fetch('api/feedback_captcha.php', {
-            credentials: 'same-origin',
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        })
-            .then(function (response) { return response.json(); })
-            .then(function (data) {
-                if (data && data.question) {
-                    question.textContent = data.question + ' = ?';
-                } else {
-                    question.textContent = 'Нажмите «Другой пример»';
-                }
-            })
-            .catch(function () {
-                question.textContent = 'Нажмите «Другой пример»';
-            });
+        if (captchaInput) captchaInput.value = '';
+        if (captchaImage) {
+            captchaImage.src = 'api/captcha_image.php?t=' + Date.now();
+        }
     }
 
     function fillProfile() {
@@ -146,6 +131,7 @@
                     var message = (result.data && result.data.error)
                         || 'Не удалось отправить обращение.';
                     setError(message);
+                    loadCaptcha();
                     return;
                 }
 

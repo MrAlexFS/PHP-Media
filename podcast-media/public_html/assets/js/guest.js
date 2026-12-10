@@ -7,13 +7,14 @@
     'use strict';
 
     function openAuth(tab) {
-        if (typeof window.openAuth === 'function') {
-            window.openAuth(tab || 'login');
-            return;
+        var page = tab === 'register' ? 'register.php' : 'login.php';
+        var back = window.location.pathname + window.location.search;
+
+        if (back.indexOf('/login.php') === 0 || back.indexOf('/register.php') === 0) {
+            back = '/';
         }
 
-        var overlay = document.getElementById('authOverlay');
-        if (overlay) overlay.classList.add('active');
+        window.location.href = page + '?redirect=' + encodeURIComponent(back || '/');
     }
 
     function isGuest() {

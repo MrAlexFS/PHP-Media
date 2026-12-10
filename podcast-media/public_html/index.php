@@ -1029,17 +1029,20 @@ function assetUrl(string $path): string
             </label>
 
             <div class="feedback-captcha">
-                <div>
+                <div class="feedback-captcha-image-wrap">
                     <span class="feedback-label">Проверка, что вы не робот</span>
-                    <strong id="feedbackCaptchaQuestion">Загрузка…</strong>
+                    <img id="feedbackCaptchaImage" class="feedback-captcha-image"
+                         src="api/captcha_image.php" width="180" height="56"
+                         alt="Код проверки" loading="lazy">
+                    <button type="button" class="feedback-refresh" id="feedbackCaptchaRefresh">
+                        ↻ Обновить код
+                    </button>
                 </div>
-                <button type="button" class="feedback-refresh" id="feedbackCaptchaRefresh">
-                    Другой пример
-                </button>
                 <label class="feedback-captcha-input">
-                    <span class="sr-only">Ответ на пример</span>
-                    <input type="number" id="feedbackCaptcha" name="captcha"
-                           inputmode="numeric" required placeholder="Ответ">
+                    <span>Введите код с картинки</span>
+                    <input type="text" id="feedbackCaptcha" name="captcha"
+                           maxlength="8" autocomplete="off" spellcheck="false"
+                           required placeholder="Код">
                 </label>
             </div>
 

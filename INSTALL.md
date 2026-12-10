@@ -5,6 +5,7 @@
 ## 1. Что нужно
 
 - Windows + XAMPP с PHP 8.3+ (рекомендуется PHP 8.5), Apache и MySQL/MariaDB.
+- Включённое расширение PHP **GD** (`extension=gd`) — для визуальной CAPTCHA.
 - Composer — не обязателен: каталог `vendor/` уже есть в репозитории.
 - `yt-dlp.exe` и `ffmpeg.exe` — нужны для внешнего стриминга и конвертации.
 - Свободный локальный порт 80 или настроенный VirtualHost.
@@ -49,6 +50,14 @@ mysql -u root -p < podcast-media\database.sql
 # если пароля нет (типичный XAMPP)
 mysql -u root < podcast-media\database.sql
 ```
+
+Если база уже создавалась старой версией, примените:
+
+```powershell
+mysql -u root podcast_media < podcast-media\migration_optional_phone.sql
+```
+
+Телефон теперь необязателен: регистрация может проходить только по email.
 
 Затем при необходимости создайте пользователя БД и выдайте права — это
 делается вручную, потому что пароль не должен храниться в репозитории:

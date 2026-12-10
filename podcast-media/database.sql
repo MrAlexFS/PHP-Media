@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS users (
     username VARCHAR(50) NOT NULL,
     login VARCHAR(50) NULL,
     email VARCHAR(254) NOT NULL,
-    phone VARCHAR(20) NOT NULL,
+    phone VARCHAR(20) NULL,
     password_hash VARCHAR(255) NOT NULL,
     display_name VARCHAR(100) NULL,
     avatar_path VARCHAR(190) NULL,

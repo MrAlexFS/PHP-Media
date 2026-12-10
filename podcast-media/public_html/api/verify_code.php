@@ -136,6 +136,53 @@ if ($type === 'email_reg') {
     );
     $stmt->execute(['t' => $target, 'type' => 'email_reg']);
 
+    // Регистрация только по email: телефон не запрашивался.
+    if (($pending['phone'] ?? '') === '') {
+        try {
+            $stmt = $pdo->prepare(
+                'INSERT INTO users (username, email, phone, password_hash, role, is_verified, is_active)
+                 VALUES (:u, :e, NULL, :h, \'listener\', 1, 1)'
+            );
+            $stmt->execute([
+                'u' => $pending['username'],
+                'e' => $pending['email'],
+                'h' => $pending['password']
+            ]);
+
+            $userId = (int) $pdo->lastInsertId();
+            $username = (string) $pending['username'];
+            $email = (string) $pending['email'];
+
+            session_regenerate_id(true);
+            $_SESSION['user_id'] = $userId;
+            $_SESSION['session_version'] = 0;
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+            unset($_SESSION['pending_registration']);
+
+            echo json_encode([
+                'status' => 'registered',
+                'message' => 'Регистрация завершена!',
+                'user_id' => $userId,
+                'authenticated' => true,
+                'csrf' => $_SESSION['csrf_token'],
+                'user' => [
+                    'id' => $userId,
+                    'username' => $username,
+                    'email' => $email,
+                    'phone' => '',
+                    'avatar_url' => '',
+                    'role' => 'listener',
+                    'can_upload' => false,
+                    'is_admin' => false,
+                ]
+            ], JSON_UNESCAPED_UNICODE);
+        } catch (PDOException $e) {
+            http_response_code(500);
+            echo json_encode(['error' => 'Не удалось завершить регистрацию.'], JSON_UNESCAPED_UNICODE);
+        }
+        exit;
+    }
+
     echo json_encode([
         'status' => 'email_verified',
         'message' => 'Email подтверждён. Теперь введите код с телефона.',

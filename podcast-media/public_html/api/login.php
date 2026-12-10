@@ -43,6 +43,12 @@ if ($errors !== []) {
     jsonFail(400, 'Заполните все поля.', $errors);
 }
 
+if (!visualCaptchaVerify((string) ($data['captcha'] ?? ''))) {
+    jsonFail(422, 'Неверный код с картинки. Обновите проверку и попробуйте снова.', [
+        'captcha' => 'Неверный код. Обновите картинку.',
+    ]);
+}
+
 $stmt = $pdo->prepare(
     'SELECT id, username, display_name, email, phone, role, password_hash,
             is_verified, is_active, session_version, avatar_path

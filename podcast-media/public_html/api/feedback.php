@@ -22,17 +22,8 @@ if ($honeypot !== '') {
     jsonFail(422, 'Сообщение не отправлено.');
 }
 
-$captcha = $_SESSION['feedback_captcha'] ?? null;
-unset($_SESSION['feedback_captcha']);
-
-$captchaAnswer = (int) ($data['captcha'] ?? -1);
-$captchaValid = is_array($captcha)
-    && isset($captcha['answer'], $captcha['created_at'])
-    && (time() - (int) $captcha['created_at']) <= 600
-    && (int) $captcha['answer'] === $captchaAnswer;
-
-if (!$captchaValid) {
-    jsonFail(422, 'Неверный ответ на проверку. Обновите пример и попробуйте снова.');
+if (!visualCaptchaVerify((string) ($data['captcha'] ?? ''))) {
+    jsonFail(422, 'Неверный код с картинки. Обновите проверку и попробуйте снова.');
 }
 
 $rate = $_SESSION['feedback_rate'] ?? [];

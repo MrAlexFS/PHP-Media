@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 /**
  * API: Регистрация пользователя
- * Принимает JSON: { username, email, phone, password }
+ * Принимает JSON: { username, email, password, captcha, phone? }
  * НЕ создаёт запись в users сразу. Данные сохраняются в сессию.
- * Реальный INSERT происходит только после подтверждения обоих кодов.
+ * Реальный INSERT происходит после подтверждения кода email.
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $raw = file_get_contents('php://input');
 $data = json_decode($raw, true);
 
-if (!$data || !isset($data['username'], $data['email'], $data['phone'], $data['password'])) {
+if (!$data || !isset($data['username'], $data['email'], $data['password'])) {
     http_response_code(400);
     echo json_encode(['error' => 'Не все поля заполнены.'], JSON_UNESCAPED_UNICODE);
     exit;
@@ -31,7 +31,7 @@ if (!$data || !isset($data['username'], $data['email'], $data['phone'], $data['p
 
 $username = trim((string) $data['username']);
 $email    = trim(strtolower((string) $data['email']));
-$phone    = trim((string) $data['phone']);
+$phone    = trim((string) ($data['phone'] ?? ''));
 $password = (string) $data['password'];
 
 // ==================== ВАЛИДАЦИЯ ПО ПОЛЯМ ====================
@@ -50,8 +50,8 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     $errors['email'] = 'Введите корректный email.';
 }
 
-// --- Телефон ---
-if (mb_strlen($phone, 'UTF-8') < 6 || mb_strlen($phone, 'UTF-8') > 20) {
+// --- Телефон (необязателен для регистрации по email) ---
+if ($phone !== '' && (mb_strlen($phone, 'UTF-8') < 6 || mb_strlen($phone, 'UTF-8') > 20)) {
     $errors['phone'] = 'Телефон: от 6 до 20 символов.';
 }
 
@@ -83,6 +83,16 @@ if (!empty($errors)) {
     exit;
 }
 
+if (!visualCaptchaVerify((string) ($data['captcha'] ?? ''))) {
+    http_response_code(422);
+    echo json_encode([
+        'status' => 'error',
+        'error' => 'Неверный код с картинки. Обновите проверку и попробуйте снова.',
+        'errors' => ['captcha' => 'Неверный код. Обновите картинку.']
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 // ==================== ПРОВЕРКА УНИКАЛЬНОСТИ ПО ПОЛЯМ ====================
 
 try {
@@ -101,10 +111,12 @@ try {
     }
 
     // Телефон
-    $stmt = $pdo->prepare('SELECT id FROM users WHERE phone = :p LIMIT 1');
-    $stmt->execute(['p' => $phone]);
-    if ($stmt->fetch()) {
-        $errors['phone'] = 'Этот номер телефона уже используется.';
+    if ($phone !== '') {
+        $stmt = $pdo->prepare('SELECT id FROM users WHERE phone = :p LIMIT 1');
+        $stmt->execute(['p' => $phone]);
+        if ($stmt->fetch()) {
+            $errors['phone'] = 'Этот номер телефона уже используется.';
+        }
     }
 
     if (!empty($errors)) {
@@ -120,9 +132,11 @@ try {
 
     $hash = password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
 
-    // Генерируем коды
+    // Генерируем коды: email обязателен, телефон — только если указан.
     $emailCode = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-    $phoneCode = str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
+    $phoneCode = $phone !== ''
+        ? str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT)
+        : null;
 
     // Сохраняем все данные регистрации в сессию
     $_SESSION['pending_registration'] = [
@@ -152,17 +166,21 @@ try {
         'exp' => $emailExpires
     ]);
 
-    $stmt->execute([
-        't' => $phone,
-        'c' => $phoneCode,
-        'type' => 'phone_reg',
-        'exp' => $phoneExpires
-    ]);
+    if ($phoneCode !== null) {
+        $stmt->execute([
+            't' => $phone,
+            'c' => $phoneCode,
+            'type' => 'phone_reg',
+            'exp' => $phoneExpires
+        ]);
+    }
 
-    // Возвращаем коды для отображения в пуш-уведомлениях
+    // Возвращаем коды для отображения в тестовом режиме (письмо/SMS не подключены).
     echo json_encode([
         'status' => 'codes_sent',
-        'message' => 'Коды отправлены. Проверьте email и телефон.',
+        'message' => $phone !== ''
+            ? 'Коды отправлены. Проверьте email и телефон.'
+            : 'Код отправлен. Проверьте email.',
         'debug_codes' => [
             'email_code' => $emailCode,
             'phone_code' => $phoneCode

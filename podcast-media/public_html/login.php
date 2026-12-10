@@ -1,16 +1,34 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Устаревшая точка входа.
- * Аутентификация выполняется в модальном окне на главной странице,
- * поэтому здесь просто перенаправляем пользователя.
- */
-
 require_once dirname(__DIR__) . '/app/bootstrap.php';
 
-if (currentUser($pdo) !== null) {
-    redirect('admin/index.php');
+$redirect = (string) ($_GET['redirect'] ?? '/');
+
+if (
+    $redirect === ''
+    || $redirect[0] !== '/'
+    || str_starts_with($redirect, '//')
+    || str_contains($redirect, "\n")
+    || str_contains($redirect, "\r")
+    || str_contains($redirect, '\\')
+    || str_starts_with($redirect, '/login.php')
+    || str_starts_with($redirect, '/register.php')
+) {
+    $redirect = '/';
 }
 
-redirect('index.php');
+$user = currentUser($pdo);
+
+if ($user !== null) {
+    header('Location: ' . $redirect, true, 302);
+    exit;
+}
+
+header('X-Robots-Tag: noindex, nofollow');
+header('Cache-Control: no-store, private');
+
+$authMode = 'login';
+$authRedirect = $redirect;
+
+require dirname(__DIR__) . '/app/Views/auth_page.php';
