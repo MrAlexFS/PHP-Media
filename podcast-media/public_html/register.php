@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app/bootstrap.php';
+require_once dirname(__DIR__) . '/app/Services/RecaptchaService.php';
 
 $redirect = (string) ($_GET['redirect'] ?? '/');
 
@@ -30,5 +31,6 @@ header('Cache-Control: no-store, private');
 
 $authMode = 'register';
 $authRedirect = $redirect;
+$recaptchaConfig = (new RecaptchaService())->getPublicConfig();
 
 require dirname(__DIR__) . '/app/Views/auth_page.php';

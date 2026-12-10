@@ -464,6 +464,19 @@ input {
     background: rgba(110, 231, 160, 0.04);
 }
 
+.recaptcha-v2 {
+    display: flex;
+    justify-content: flex-start;
+    margin: 2px 0 5px;
+    min-height: 0;
+    overflow: visible;
+}
+
+.recaptcha-v2.is-visible {
+    min-height: 78px;
+    padding: 8px 0;
+}
+
 #captchaImage {
     display: block;
     width: 180px;

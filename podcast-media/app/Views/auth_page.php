@@ -22,6 +22,12 @@ $isRegister = ($authMode ?? 'login') === 'register';
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap&subset=cyrillic"
           rel="stylesheet">
     <link rel="stylesheet" href="assets/css/auth-pages.css">
+    <script>
+        window.RECAPTCHA_CONFIG = <?= json_encode(
+            $recaptchaConfig ?? ['enabled' => false, 'mode' => 'hybrid', 'v3_site_key' => '', 'v2_site_key' => ''],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+        ) ?>;
+    </script>
 </head>
 <body class="auth-page <?= $isRegister ? 'auth-page--register' : 'auth-page--login' ?>"
       data-auth-mode="<?= $isRegister ? 'register' : 'login' ?>"
@@ -95,35 +101,14 @@ $isRegister = ($authMode ?? 'login') === 'register';
                         <em class="auth-error" data-error-for="username"></em>
                     </label>
 
+                    <div id="authRecaptcha" class="recaptcha-v2" data-recaptcha-mount hidden></div>
+                    <em class="auth-error" data-error-for="captcha"></em>
                     <button class="auth-submit" type="submit" id="authSubmit">
                         <span>Продолжить</span>
                         <span aria-hidden="true">→</span>
                     </button>
                     <p class="auth-note">Создавая аккаунт, ты соглашаешься с правилами сервиса.</p>
                 </form>
-
-                <section class="auth-step" id="captchaStep" hidden>
-                    <div class="auth-step-head">
-                        <p class="auth-kicker">Шаг 2 · Проверка</p>
-                        <h2>Введи код с картинки</h2>
-                        <p>Это защита от автоматических регистраций.</p>
-                    </div>
-                    <div class="auth-captcha-box">
-                        <img id="captchaImage" src="api/captcha_image.php" width="180" height="56"
-                             alt="Код проверки">
-                        <button class="auth-refresh" type="button" id="captchaRefresh">↻ Обновить код</button>
-                    </div>
-                    <label class="auth-field">
-                        <span>Код с картинки</span>
-                        <input type="text" id="captchaCode" autocomplete="off" spellcheck="false"
-                               maxlength="8" placeholder="Например, A7K2M" required>
-                        <em class="auth-error" data-error-for="captcha"></em>
-                    </label>
-                    <button class="auth-submit" type="button" id="captchaSubmit">
-                        <span>Продолжить</span><span aria-hidden="true">→</span>
-                    </button>
-                    <button class="auth-back" type="button" data-auth-back>← Назад к данным</button>
-                </section>
 
                 <section class="auth-step" id="verifyStep" hidden>
                     <div class="auth-step-head">
@@ -178,6 +163,8 @@ $isRegister = ($authMode ?? 'login') === 'register';
                 <div class="auth-row">
                     <a class="auth-link" href="#" id="forgotLink">Забыли пароль?</a>
                 </div>
+                <div id="authRecaptcha" class="recaptcha-v2" data-recaptcha-mount hidden></div>
+                <em class="auth-error" data-error-for="captcha"></em>
                 <button class="auth-submit" type="submit" id="authSubmit">
                     <span>Войти</span><span aria-hidden="true">→</span>
                 </button>
@@ -187,29 +174,6 @@ $isRegister = ($authMode ?? 'login') === 'register';
                 <span>Впервые в VARO SOUND?</span>
                 <a href="register.php<?= $authRedirect !== '/' ? '?redirect=' . rawurlencode($authRedirect) : '' ?>">Создать аккаунт →</a>
             </div>
-
-            <section class="auth-step" id="captchaStep" hidden>
-                <div class="auth-step-head">
-                    <p class="auth-kicker">Проверка</p>
-                    <h2>Введи код с картинки</h2>
-                    <p>Остался один шаг до входа.</p>
-                </div>
-                <div class="auth-captcha-box">
-                    <img id="captchaImage" src="api/captcha_image.php" width="180" height="56"
-                         alt="Код проверки">
-                    <button class="auth-refresh" type="button" id="captchaRefresh">↻ Обновить код</button>
-                </div>
-                <label class="auth-field">
-                    <span>Код с картинки</span>
-                    <input type="text" id="captchaCode" autocomplete="off" spellcheck="false"
-                           maxlength="8" placeholder="Например, A7K2M" required>
-                    <em class="auth-error" data-error-for="captcha"></em>
-                </label>
-                <button class="auth-submit" type="button" id="captchaSubmit">
-                    <span>Войти</span><span aria-hidden="true">→</span>
-                </button>
-                <button class="auth-back" type="button" data-auth-back>← Назад</button>
-            </section>
 
             <section class="auth-step" id="resetStep" hidden>
                 <div class="auth-step-head">
@@ -256,6 +220,7 @@ $isRegister = ($authMode ?? 'login') === 'register';
     </main>
 <?php endif; ?>
 
-<script src="assets/js/auth-pages.js?v=1" defer></script>
+<script src="assets/js/recaptcha-handler.js?v=1" defer></script>
+<script src="assets/js/auth-pages.js?v=2" defer></script>
 </body>
 </html>

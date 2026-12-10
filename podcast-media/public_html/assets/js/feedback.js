@@ -1,15 +1,12 @@
 /**
  * Форма обратной связи VARO SOUND.
- * Автономная CAPTCHA: пример приходит с сервера, ответ проверяется
- * в PHP-сессии. Honeypot и rate-limit также проверяются на сервере.
+ * Google reCAPTCHA v3 + резервный v2, honeypot и rate-limit.
  */
 (function () {
     'use strict';
 
     var modal = document.getElementById('feedbackModal');
     var form = document.getElementById('feedbackForm');
-    var captchaImage = document.getElementById('feedbackCaptchaImage');
-    var captchaInput = document.getElementById('feedbackCaptcha');
     var errorBox = document.getElementById('feedbackError');
     var successBox = document.getElementById('feedbackSuccess');
     var submit = document.getElementById('feedbackSubmit');
@@ -23,13 +20,6 @@
 
     function setError(message) {
         if (errorBox) errorBox.textContent = message || '';
-    }
-
-    function loadCaptcha() {
-        if (captchaInput) captchaInput.value = '';
-        if (captchaImage) {
-            captchaImage.src = 'api/captcha_image.php?t=' + Date.now();
-        }
     }
 
     function fillProfile() {
@@ -48,12 +38,34 @@
         }
     }
 
+    function requestFeedback(payload, tokens) {
+        return fetch('api/feedback.php', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': csrf()
+            },
+            body: JSON.stringify(Object.assign({}, payload, {
+                recaptcha_v3_token: tokens.v3,
+                recaptcha_v2_token: tokens.v2
+            }))
+        }).then(function (response) {
+            return response.json().catch(function () { return {}; }).then(function (data) {
+                return { ok: response.ok, status: response.status, data: data };
+            });
+        });
+    }
+
     function openFeedback() {
         modal.classList.remove('hidden');
         if (successBox) successBox.classList.add('hidden');
         setError('');
         fillProfile();
-        loadCaptcha();
+
+        if (window.VARO_RECAPTCHA) {
+            window.VARO_RECAPTCHA.ensure();
+        }
 
         var first = document.getElementById('feedbackName');
         if (first && !first.value) {
@@ -86,14 +98,6 @@
         }
     });
 
-    var refresh = document.getElementById('feedbackCaptchaRefresh');
-    if (refresh) {
-        refresh.addEventListener('click', function () {
-            if (captchaInput) captchaInput.value = '';
-            loadCaptcha();
-        });
-    }
-
     form.addEventListener('submit', function (event) {
         event.preventDefault();
         setError('');
@@ -108,40 +112,32 @@
             email: (document.getElementById('feedbackEmail') || {}).value || '',
             subject: (document.getElementById('feedbackSubject') || {}).value || '',
             message: (document.getElementById('feedbackMessage') || {}).value || '',
-            website: (document.getElementById('feedbackWebsite') || {}).value || '',
-            captcha: (captchaInput || {}).value || ''
+            website: (document.getElementById('feedbackWebsite') || {}).value || ''
         };
 
-        fetch('api/feedback.php', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-Token': csrf()
-            },
-            body: JSON.stringify(payload)
-        })
-            .then(function (response) {
-                return response.json().then(function (data) {
-                    return { ok: response.ok, status: response.status, data: data };
-                });
-            })
+        var run = function () {
+            if (!window.VARO_RECAPTCHA) {
+                return Promise.resolve({ ok: false, data: { error: 'Модуль проверки не загружен.' } });
+            }
+            return window.VARO_RECAPTCHA.guard('feedback', function (tokens) {
+                return requestFeedback(payload, tokens);
+            });
+        };
+
+        run()
             .then(function (result) {
-                if (!result.ok || (result.data && result.data.status === 'error')) {
-                    var message = (result.data && result.data.error)
-                        || 'Не удалось отправить обращение.';
-                    setError(message);
-                    loadCaptcha();
+                var data = result.data || {};
+
+                if (!result.ok || data.status === 'error') {
+                    setError(data.error || data.message || 'Не удалось отправить обращение.');
                     return;
                 }
 
                 form.reset();
-                if (captchaInput) captchaInput.value = '';
                 if (successBox) successBox.classList.remove('hidden');
-                loadCaptcha();
             })
             .catch(function () {
-                setError('Ошибка сети. Попробуйте ещё раз.');
+                setError('Ошибка сети или проверки. Попробуйте ещё раз.');
             })
             .finally(function () {
                 if (submit) {

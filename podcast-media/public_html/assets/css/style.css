@@ -2227,3 +2227,19 @@ html, body { overflow-x: hidden; }
         font-size: 10.5px;
     }
 }
+/* Google reCAPTCHA v2 в формах */
+.recaptcha-v2[hidden] {
+    display: none !important;
+}
+
+#feedbackRecaptcha {
+    display: flex;
+    justify-content: flex-start;
+    margin: 3px 0 10px;
+    min-height: 0;
+}
+
+#feedbackRecaptcha.is-visible {
+    min-height: 78px;
+    padding: 6px 0;
+}

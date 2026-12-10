@@ -5,7 +5,7 @@
 ## 1. Что нужно
 
 - Windows + XAMPP с PHP 8.3+ (рекомендуется PHP 8.5), Apache и MySQL/MariaDB.
-- Включённое расширение PHP **GD** (`extension=gd`) — для визуальной CAPTCHA.
+- Ключи Google reCAPTCHA настраиваются в админке: **Защита / CAPTCHA**. GD не требуется.
 - Composer — не обязателен: каталог `vendor/` уже есть в репозитории.
 - `yt-dlp.exe` и `ffmpeg.exe` — нужны для внешнего стриминга и конвертации.
 - Свободный локальный порт 80 или настроенный VirtualHost.
@@ -38,6 +38,9 @@ notepad podcast-media\app\config.local.php
 
 `APP_URL` не обязателен: адрес и схема определяются автоматически, включая
 `X-Forwarded-Proto` / `X-Forwarded-SSL` за CloudPub.
+
+После входа администратора открой **Студия → Защита / CAPTCHA** и укажи
+ключи Google reCAPTCHA, режим и порог v3.
 
 ## 4. База данных
 

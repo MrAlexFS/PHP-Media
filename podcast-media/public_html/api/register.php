@@ -11,6 +11,7 @@ declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 
 require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
+require_once dirname(__DIR__, 2) . '/app/Services/RecaptchaService.php';
 
 // Только POST
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -83,12 +84,29 @@ if (!empty($errors)) {
     exit;
 }
 
-if (!visualCaptchaVerify((string) ($data['captcha'] ?? ''))) {
+$recaptcha = new RecaptchaService();
+$captchaResult = $recaptcha->verify(
+    (string) ($data['recaptcha_v3_token'] ?? ''),
+    (string) ($data['recaptcha_v2_token'] ?? ''),
+    'register'
+);
+
+if (empty($captchaResult['success'])) {
+    if (!empty($captchaResult['require_v2'])) {
+        http_response_code(422);
+        echo json_encode([
+            'status' => 'captcha_required',
+            'require_v2' => true,
+            'message' => $captchaResult['error'] ?? 'Требуется дополнительная проверка.',
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     http_response_code(422);
     echo json_encode([
         'status' => 'error',
-        'error' => 'Неверный код с картинки. Обновите проверку и попробуйте снова.',
-        'errors' => ['captcha' => 'Неверный код. Обновите картинку.']
+        'error' => $captchaResult['error'] ?? 'Проверка CAPTCHA не пройдена.',
+        'errors' => ['captcha' => $captchaResult['error'] ?? 'Подтвердите, что вы не робот.']
     ], JSON_UNESCAPED_UNICODE);
     exit;
 }

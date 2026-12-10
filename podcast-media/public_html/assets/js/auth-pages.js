@@ -1,4 +1,4 @@
-/* VARO SOUND — отдельные страницы входа и регистрации. */
+/* VARO SOUND — вход/регистрация с Google reCAPTCHA v3 + резервным v2. */
 (function () {
     'use strict';
 
@@ -7,20 +7,11 @@
     var redirect = body.getAttribute('data-redirect') || '/';
     var csrf = body.getAttribute('data-csrf') || '';
     var form = document.getElementById('authForm');
-    var captchaStep = document.getElementById('captchaStep');
     var verifyStep = document.getElementById('verifyStep');
     var resetStep = document.getElementById('resetStep');
     var resetCodeStep = document.getElementById('resetCodeStep');
-    var captchaImage = document.getElementById('captchaImage');
-    var captchaCode = document.getElementById('captchaCode');
-    var captchaSubmit = document.getElementById('captchaSubmit');
-    var authSubmit = document.getElementById('authSubmit');
     var pending = { email: '', phone: '', username: '', password: '', login: '' };
     var reset = { email: '', userId: null };
-
-    function qs(sel) {
-        return document.querySelector(sel);
-    }
 
     function errorFor(name) {
         return document.querySelector('[data-error-for="' + name + '"]');
@@ -38,23 +29,23 @@
     function setError(name, message) {
         var node = errorFor(name);
         if (node) node.textContent = message || '';
-        var input = document.getElementById(
-            name === 'login' ? 'authLogin' :
-            name === 'email' ? 'authEmail' :
-            name === 'username' ? 'authUsername' :
-            name === 'password' ? 'authPassword' :
-            name === 'captcha' ? 'captchaCode' :
-            name === 'code' ? 'verifyCode' : ''
-        );
+        var map = {
+            login: 'authLogin',
+            email: 'authEmail',
+            username: 'authUsername',
+            password: 'authPassword',
+            code: 'verifyCode'
+        };
+        var input = map[name] ? document.getElementById(map[name]) : null;
         if (input) input.classList.toggle('is-invalid', Boolean(message));
     }
 
     function showStep(step) {
-        [form, captchaStep, verifyStep, resetStep, resetCodeStep].forEach(function (node) {
+        [form, verifyStep, resetStep, resetCodeStep].forEach(function (node) {
             if (!node) return;
             node.hidden = node !== step;
         });
-        if (step) {
+        if (step && step !== form) {
             var first = step.querySelector('input:not([type="hidden"])');
             if (first) window.setTimeout(function () { first.focus(); }, 60);
         }
@@ -88,11 +79,6 @@
         });
     }
 
-    function loadCaptcha() {
-        if (captchaCode) captchaCode.value = '';
-        if (captchaImage) captchaImage.src = 'api/captcha_image.php?t=' + Date.now();
-    }
-
     function safeRedirect() {
         return redirect && redirect.charAt(0) === '/' && redirect.charAt(1) !== '/' ? redirect : '/';
     }
@@ -103,13 +89,10 @@
 
     function validateRegister() {
         clearErrors();
-        var email = (document.getElementById('authEmail') || {}).value || '';
+        var email = ((document.getElementById('authEmail') || {}).value || '').trim();
         var password = (document.getElementById('authPassword') || {}).value || '';
-        var username = (document.getElementById('authUsername') || {}).value || '';
+        var username = ((document.getElementById('authUsername') || {}).value || '').trim();
         var valid = true;
-
-        email = email.trim();
-        username = username.trim();
 
         if (!validEmail(email)) {
             setError('email', 'Введите корректный email.');
@@ -129,9 +112,8 @@
             setError('username', '2–50 символов: буквы, цифры, _ и -.');
             valid = false;
         }
-        if (!valid) return null;
 
-        return { email: email, password: password, username: username, phone: '' };
+        return valid ? { email: email, password: password, username: username, phone: '' } : null;
     }
 
     function validateLogin() {
@@ -148,18 +130,86 @@
             setError('password', 'Введите пароль.');
             valid = false;
         }
+
         return valid ? { login: login, password: password } : null;
     }
 
-    function handleLoginError(result) {
-        var data = result.data || {};
-        if (data.errors) {
-            Object.keys(data.errors).forEach(function (key) {
-                setError(key === 'login' ? 'login' : key, data.errors[key]);
+    function applyServerErrors(data) {
+        if (!data || !data.errors) return false;
+        var shown = false;
+        Object.keys(data.errors).forEach(function (key) {
+            if (key === 'login' || key === 'email' || key === 'username' || key === 'password') {
+                setError(key, data.errors[key]);
+                shown = true;
+            }
+        });
+        return shown;
+    }
+
+    async function requestAuth(data) {
+        var action = mode === 'register' ? 'register' : 'login';
+        var endpoint = mode === 'register' ? 'api/register.php' : 'api/login.php';
+        var button = document.getElementById('authSubmit');
+
+        setBusy(button, true, mode === 'register' ? 'Создаём…' : 'Входим…');
+        setError('captcha', '');
+
+        try {
+            var result = await window.VARO_RECAPTCHA.guard(action, function (tokens) {
+                return api(endpoint, Object.assign({}, data, {
+                    recaptcha_v3_token: tokens.v3,
+                    recaptcha_v2_token: tokens.v2
+                }));
             });
+
+            var payload = result.data || {};
+
+            if (!result.ok || payload.status === 'error') {
+                if (applyServerErrors(payload)) showStep(form);
+                setError('captcha', payload.error || payload.message || 'Не удалось выполнить проверку.');
+                return;
+            }
+
+            if (mode === 'login') {
+                window.location.assign(safeRedirect());
+                return;
+            }
+
+            if (payload.status === 'registered') {
+                window.location.assign(safeRedirect());
+                return;
+            }
+
+            if (payload.status === 'codes_sent') {
+                pending.email = payload.email || data.email;
+                pending.phone = payload.phone || '';
+                var emailEcho = document.getElementById('verifyEmail');
+                if (emailEcho) emailEcho.textContent = pending.email;
+
+                var dev = document.getElementById('devCode');
+                var emailCode = payload.debug_codes && payload.debug_codes.email_code;
+                if (dev && emailCode) {
+                    dev.textContent = 'Тестовый режим: код ' + emailCode;
+                    dev.classList.remove('hidden');
+                }
+
+                showStep(verifyStep);
+                var codeInput = document.getElementById('verifyCode');
+                if (codeInput) codeInput.focus();
+                return;
+            }
+
+            if (payload.status === 'captcha_required') {
+                setError('captcha', payload.message || 'Подтвердите, что вы не робот.');
+                return;
+            }
+
+            setError('captcha', payload.error || 'Неизвестный ответ сервера.');
+        } catch (error) {
+            setError('captcha', 'Ошибка сети или проверки. Попробуйте ещё раз.');
+        } finally {
+            setBusy(button, false);
         }
-        if (data.error) setError('captcha', data.error);
-        if (result.status === 429) setError('login', data.error || 'Слишком много попыток.');
     }
 
     if (form) {
@@ -177,8 +227,7 @@
                 pending.password = data.password;
             }
 
-            showStep(captchaStep);
-            loadCaptcha();
+            requestAuth(data);
         });
     }
 
@@ -192,92 +241,6 @@
             button.setAttribute('aria-label', visible ? 'Показать пароль' : 'Скрыть пароль');
         });
     });
-
-    if (captchaImage) captchaImage.addEventListener('error', function () {
-        setError('captcha', 'Не удалось загрузить проверку. Обновите страницу.');
-    });
-
-    var refresh = document.getElementById('captchaRefresh');
-    if (refresh) refresh.addEventListener('click', loadCaptcha);
-
-    if (captchaSubmit) {
-        captchaSubmit.addEventListener('click', async function () {
-            var code = (captchaCode.value || '').trim();
-            if (code.length < 4) {
-                setError('captcha', 'Введите код с картинки.');
-                return;
-            }
-
-            setBusy(captchaSubmit, true, 'Проверяем…');
-            setError('captcha', '');
-
-            try {
-                var payload = mode === 'register'
-                    ? {
-                        username: pending.username,
-                        email: pending.email,
-                        password: pending.password,
-                        phone: '',
-                        captcha: code
-                    }
-                    : {
-                        login: pending.login,
-                        password: pending.password,
-                        captcha: code
-                    };
-
-                var result = await api(mode === 'register' ? 'api/register.php' : 'api/login.php', payload);
-                var data = result.data || {};
-
-                if (!result.ok || data.status === 'error') {
-                    if (data.errors && Object.keys(data.errors).length) {
-                        if (data.errors.email || data.errors.username || data.errors.password) {
-                            showStep(form);
-                            Object.keys(data.errors).forEach(function (key) {
-                                setError(key, data.errors[key]);
-                            });
-                        }
-                    }
-                    setError('captcha', data.error || 'Проверьте код и попробуйте снова.');
-                    loadCaptcha();
-                    return;
-                }
-
-                if (mode === 'login') {
-                    window.location.assign(safeRedirect());
-                    return;
-                }
-
-                if (data.status === 'registered') {
-                    window.location.assign(safeRedirect());
-                    return;
-                }
-
-                if (data.status === 'codes_sent') {
-                    pending.email = data.email || pending.email;
-                    pending.phone = data.phone || '';
-                    var emailEcho = document.getElementById('verifyEmail');
-                    if (emailEcho) emailEcho.textContent = pending.email;
-
-                    var dev = document.getElementById('devCode');
-                    var emailCode = data.debug_codes && data.debug_codes.email_code;
-                    if (dev && emailCode) {
-                        dev.textContent = 'Тестовый режим: код ' + emailCode;
-                        dev.classList.remove('hidden');
-                    }
-
-                    showStep(verifyStep);
-                    var codeInput = document.getElementById('verifyCode');
-                    if (codeInput) codeInput.focus();
-                }
-            } catch (error) {
-                setError('captcha', 'Ошибка сети. Попробуйте ещё раз.');
-                loadCaptcha();
-            } finally {
-                setBusy(captchaSubmit, false);
-            }
-        });
-    }
 
     var verifySubmit = document.getElementById('verifySubmit');
     if (verifySubmit) {
@@ -304,12 +267,7 @@
                     setError('code', data.error || 'Неверный код.');
                     return;
                 }
-                if (data.status === 'registered') {
-                    window.location.assign(safeRedirect());
-                    return;
-                }
-                if (data.status === 'email_verified') {
-                    // Телефон не запрашивался; сервер завершает регистрацию сам.
+                if (data.status === 'registered' || data.status === 'email_verified') {
                     window.location.assign(safeRedirect());
                     return;
                 }
@@ -322,14 +280,13 @@
         });
     }
 
-    var verifyBack = document.getElementById('verifyBack');
-    if (verifyBack) verifyBack.addEventListener('click', function () { showStep(form); });
+    document.getElementById('verifyBack')?.addEventListener('click', function () {
+        showStep(form);
+    });
 
     document.querySelectorAll('[data-auth-back]').forEach(function (button) {
         button.addEventListener('click', function () {
-            if (resetStep && !resetStep.hidden) {
-                showStep(form);
-            } else if (resetCodeStep && !resetCodeStep.hidden) {
+            if (resetCodeStep && !resetCodeStep.hidden) {
                 showStep(resetStep);
             } else {
                 showStep(form);
@@ -436,4 +393,8 @@
             input.classList.remove('is-invalid');
         });
     });
+
+    if (window.VARO_RECAPTCHA) {
+        window.VARO_RECAPTCHA.ensure();
+    }
 })();

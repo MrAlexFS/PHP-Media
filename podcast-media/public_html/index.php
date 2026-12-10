@@ -2,8 +2,10 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app/bootstrap.php';
+require_once dirname(__DIR__) . '/app/Services/RecaptchaService.php';
 
 $user = currentUser($pdo);
+$recaptchaConfig = (new RecaptchaService())->getPublicConfig();
 
 $userName = '';
 $userInitial = '';
@@ -209,6 +211,12 @@ function assetUrl(string $path): string
                 document.documentElement.dataset.theme = 'dark';
             }
         })();
+    </script>
+    <script>
+        window.RECAPTCHA_CONFIG = <?= json_encode(
+            $recaptchaConfig,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+        ) ?>;
     </script>
     <link rel="stylesheet" href="<?= e(assetUrl('assets/css/style.css')) ?>">
     <link rel="stylesheet" href="<?= e(assetUrl('assets/css/auth-modal.css')) ?>">
@@ -1028,23 +1036,7 @@ function assetUrl(string $path): string
                        tabindex="-1" autocomplete="off">
             </label>
 
-            <div class="feedback-captcha">
-                <div class="feedback-captcha-image-wrap">
-                    <span class="feedback-label">Проверка, что вы не робот</span>
-                    <img id="feedbackCaptchaImage" class="feedback-captcha-image"
-                         src="api/captcha_image.php" width="180" height="56"
-                         alt="Код проверки" loading="lazy">
-                    <button type="button" class="feedback-refresh" id="feedbackCaptchaRefresh">
-                        ↻ Обновить код
-                    </button>
-                </div>
-                <label class="feedback-captcha-input">
-                    <span>Введите код с картинки</span>
-                    <input type="text" id="feedbackCaptcha" name="captcha"
-                           maxlength="8" autocomplete="off" spellcheck="false"
-                           required placeholder="Код">
-                </label>
-            </div>
+            <div id="feedbackRecaptcha" class="recaptcha-v2" data-recaptcha-mount hidden></div>
 
             <div class="feedback-error" id="feedbackError" role="alert"></div>
             <div class="feedback-success hidden" id="feedbackSuccess" role="status">
@@ -1318,6 +1310,7 @@ function assetUrl(string $path): string
 <script src="<?= e(assetUrl('assets/js/auth.js')) ?>" defer></script>
 <script src="<?= e(assetUrl('assets/js/settings.js')) ?>" defer></script>
 <script src="<?= e(assetUrl('assets/js/guest.js')) ?>" defer></script>
+<script src="<?= e(assetUrl('assets/js/recaptcha-handler.js')) ?>" defer></script>
 <script src="<?= e(assetUrl('assets/js/feedback.js')) ?>" defer></script>
 <script>
     (function () {

@@ -9,6 +9,7 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
+require_once dirname(__DIR__, 2) . '/app/Services/RecaptchaService.php';
 
 requireMethod('POST');
 requireCsrf();
@@ -22,8 +23,25 @@ if ($honeypot !== '') {
     jsonFail(422, 'Сообщение не отправлено.');
 }
 
-if (!visualCaptchaVerify((string) ($data['captcha'] ?? ''))) {
-    jsonFail(422, 'Неверный код с картинки. Обновите проверку и попробуйте снова.');
+$recaptcha = new RecaptchaService();
+$captchaResult = $recaptcha->verify(
+    (string) ($data['recaptcha_v3_token'] ?? ''),
+    (string) ($data['recaptcha_v2_token'] ?? ''),
+    'feedback'
+);
+
+if (empty($captchaResult['success'])) {
+    if (!empty($captchaResult['require_v2'])) {
+        http_response_code(422);
+        echo json_encode([
+            'status' => 'captcha_required',
+            'require_v2' => true,
+            'message' => $captchaResult['error'] ?? 'Требуется дополнительная проверка.',
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    jsonFail(422, $captchaResult['error'] ?? 'Проверка CAPTCHA не пройдена.');
 }
 
 $rate = $_SESSION['feedback_rate'] ?? [];

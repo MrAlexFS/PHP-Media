@@ -19,6 +19,7 @@ function adminNavItems(array $user): array
 
     if ($user['role'] === 'admin') {
         $items[] = ['href' => 'sources.php', 'label' => 'Источники', 'icon' => '🌐', 'key' => 'sources'];
+        $items[] = ['href' => 'captcha.php', 'label' => 'Защита / CAPTCHA', 'icon' => '🛡️', 'key' => 'captcha'];
         $items[] = ['href' => 'yandex.php', 'label' => 'Яндекс.Музыка', 'icon' => '🎵', 'key' => 'yandex'];
         $items[] = ['href' => 'users.php', 'label' => 'Пользователи', 'icon' => '👥', 'key' => 'users'];
         $items[] = ['href' => 'reports.php', 'label' => 'Отчёты', 'icon' => '📊', 'key' => 'reports'];
