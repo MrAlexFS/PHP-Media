@@ -154,6 +154,7 @@ function assetUrl(string $path): string
     <link rel="icon" href="/assets/images/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="<?= e($baseUrl) ?>assets/img/apple-touch-icon.png">
     <link rel="manifest" href="<?= e($baseUrl) ?>manifest.webmanifest">
+    <link rel="preload" href="assets/img/cover-default.svg" as="image" fetchpriority="high">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
@@ -171,8 +172,13 @@ function assetUrl(string $path): string
     <meta name="twitter:title" content="<?= e($pageTitle) ?>">
     <meta name="twitter:description" content="<?= e($pageDescription) ?>">
     <meta name="twitter:image" content="<?= e($ogImage) ?>">
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap&subset=cyrillic"
-          rel="stylesheet">
+    <link rel="preload" as="style"
+          href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=optional&subset=cyrillic"
+          onload="this.onload=null;this.rel='stylesheet'">
+    <noscript>
+        <link rel="stylesheet"
+              href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=optional&subset=cyrillic">
+    </noscript>
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -225,11 +231,22 @@ function assetUrl(string $path): string
         ) ?>;
     </script>
     <link rel="stylesheet" href="<?= e(assetUrl('assets/css/style.css')) ?>">
-    <link rel="stylesheet" href="<?= e(assetUrl('assets/css/auth-modal.css')) ?>">
-    <link rel="stylesheet" href="<?= e(assetUrl('assets/css/settings.css')) ?>">
+<?php if (!$isGuest): ?>
+    <link rel="preload" as="style" href="<?= e(assetUrl('assets/css/auth-modal.css')) ?>"
+          onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" as="style" href="<?= e(assetUrl('assets/css/settings.css')) ?>"
+          onload="this.onload=null;this.rel='stylesheet'">
+    <noscript>
+        <link rel="stylesheet" href="<?= e(assetUrl('assets/css/auth-modal.css')) ?>">
+        <link rel="stylesheet" href="<?= e(assetUrl('assets/css/settings.css')) ?>">
+    </noscript>
+<?php else: ?>
     <link rel="stylesheet" href="<?= e(assetUrl('assets/css/guest.css')) ?>">
+<?php endif; ?>
     <link rel="stylesheet" href="<?= e(assetUrl('assets/css/shell.css')) ?>">
-    <link rel="stylesheet" href="<?= e(assetUrl('assets/css/light.css')) ?>">
+    <link rel="preload" as="style" href="<?= e(assetUrl('assets/css/light.css')) ?>"
+          onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="<?= e(assetUrl('assets/css/light.css')) ?>"></noscript>
 </head>
 <body<?= $isGuest ? ' class="guest-mode"' : '' ?>>
 
@@ -250,6 +267,7 @@ function assetUrl(string $path): string
 
 <?php require dirname(__DIR__) . '/app/Views/guest_landing.php'; ?>
 
+<?php if (!$isGuest): ?>
 <div class="app-layout" id="appLayout">
     <!-- ЛЕВАЯ КОЛОНКА: МОЯ МЕДИАТЕКА -->
     <aside class="sidebar" id="appSidebar">
@@ -276,7 +294,7 @@ function assetUrl(string $path): string
 
         <div class="library-toolbar">
             <span class="library-search-icon" aria-hidden="true">⌕</span>
-            <input type="search" id="librarySearch" placeholder="Поиск в медиатеке" autocomplete="off">
+            <input type="search" id="librarySearch" aria-label="Поиск в медиатеке" placeholder="Поиск в медиатеке" autocomplete="off">
             <span class="library-sort">Недавно</span>
             <button class="library-sort-icon" type="button" aria-label="Сортировка">☷</button>
         </div>
@@ -343,7 +361,18 @@ function assetUrl(string $path): string
                         <h2>Начни с этой музыки</h2>
                         <button class="home-show-all" type="button" data-view="search">Показать всё</button>
                     </div>
-                    <div class="home-mix-pair" id="homeMixPair"></div>
+                    <div class="home-mix-pair" id="homeMixPair">
+                        <button class="home-mix-large" type="button" aria-label="Загрузка подборки">
+                            <div class="home-mix-art"></div>
+                            <span>Подборка</span>
+                            <small>Загружаем…</small>
+                        </button>
+                        <button class="home-mix-large" type="button" aria-label="Загрузка подборки">
+                            <div class="home-mix-art"></div>
+                            <span>Подборка</span>
+                            <small>Загружаем…</small>
+                        </button>
+                    </div>
                 </div>
             </section>
 
@@ -526,7 +555,7 @@ function assetUrl(string $path): string
                     <span class="wave-track-chip-close" aria-hidden="true">×</span>
                 </button>
 
-                <img src="assets/img/cover-default.svg" alt="Обложка текущего трека" class="wave-cover" id="waveCover"
+                <img src="assets/img/cover-default.svg" alt="" class="wave-cover" id="waveCover"
                      loading="lazy" decoding="async">
 
                 <div class="wave-player-row">
@@ -534,7 +563,7 @@ function assetUrl(string $path): string
                         <div class="volume-popup-container">
                             <div class="volume-track"></div>
                             <div class="volume-fill" id="waveVolFill"></div>
-                            <input type="range" class="vertical-slider" id="waveVolSlider"
+                            <input type="range" class="vertical-slider" id="waveVolSlider" aria-label="Громкость"
                                    min="0" max="100" value="100">
                         </div>
                         <button class="circle-btn" id="waveVolIconBtn" type="button" aria-label="Громкость">
@@ -570,7 +599,7 @@ function assetUrl(string $path): string
                             <span id="waveArtistText">Исполнитель</span> —
                             <span id="waveTitleText">Трек</span>
                         </div>
-                        <input type="range" class="pill-seek-input" id="waveSeek"
+                        <input type="range" class="pill-seek-input" id="waveSeek" aria-label="Перемотка трека"
                                min="0" max="100" value="0">
                     </div>
 
@@ -712,7 +741,7 @@ function assetUrl(string $path): string
                     <button class="btn btn-secondary" id="podcastBack" type="button">
                         ← К подкастам
                     </button>
-                    <img src="assets/img/cover-default.svg" alt="Обложка подкаста" class="podcast-detail-cover" id="podcastDetailCover"
+                    <img src="assets/img/cover-default.svg" alt="" class="podcast-detail-cover" id="podcastDetailCover"
                          loading="lazy" decoding="async">
                     <div>
                         <h2 id="podcastDetailTitle">Подкаст</h2>
@@ -766,9 +795,9 @@ function assetUrl(string $path): string
 
             <section class="panel-inline">
                 <form id="playlistForm" class="inline-playlist-form">
-                    <input id="playlistName" type="text" maxlength="100" required
+                    <input id="playlistName" type="text" maxlength="100" required aria-label="Название плейлиста"
                            placeholder="Название плейлиста">
-                    <input id="playlistDescription" type="text" maxlength="500"
+                    <input id="playlistDescription" type="text" maxlength="500" aria-label="Описание плейлиста"
                            placeholder="Описание (необязательно)">
                     <label class="checkbox-label">
                         <input id="playlistPublic" type="checkbox">
@@ -826,7 +855,7 @@ function assetUrl(string $path): string
 <!-- НИЖНИЙ ПЛЕЕР -->
 <div class="bottom-player hidden" id="bottomPlayer">
     <div class="bp-left">
-        <img src="assets/img/cover-default.svg" alt="Обложка текущего трека" class="bp-cover" id="bpCover"
+        <img src="assets/img/cover-default.svg" alt="" class="bp-cover" id="bpCover"
              loading="lazy" decoding="async">
         <div class="bp-info">
             <div class="bp-title" id="bpTitle">Трек</div>
@@ -909,7 +938,7 @@ function assetUrl(string $path): string
                     <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
                 </svg>
             </span>
-            <input type="range" id="bpVolume" min="0" max="100" value="100">
+            <input type="range" id="bpVolume" aria-label="Громкость" min="0" max="100" value="100">
         </div>
     </div>
 </div>
@@ -1209,7 +1238,7 @@ function assetUrl(string $path): string
 
                     <div class="settings-row">
                         <span class="settings-label" data-i18n="settings.language">Язык</span>
-                        <select class="settings-select" id="settingsLanguage">
+                        <select class="settings-select" id="settingsLanguage" aria-label="Язык интерфейса">
                             <option value="ru">Русский</option>
                             <option value="en">English</option>
                         </select>
@@ -1230,8 +1259,8 @@ function assetUrl(string $path): string
                             <button class="settings-link settings-avatar-remove"
                                     id="settingsAvatarRemove" type="button"
                                     data-i18n="avatar.remove">Удалить фото</button>
-                            <input type="file" id="settingsAvatarInput"
-                                   accept="image/jpeg,image/png,image/webp" hidden>
+                            <input type="file" id="settingsAvatarInput" aria-label="Загрузить аватар"
+                               accept="image/jpeg,image/png,image/webp" hidden>
                         </div>
                     </div>
 
@@ -1242,7 +1271,7 @@ function assetUrl(string $path): string
                             <button class="settings-link" id="settingsNameEdit"
                                     type="button" data-i18n="settings.change">Изменить</button>
                             <div class="settings-editor hidden" id="settingsNameEditor">
-                                <input type="text" id="settingsNameInput" maxlength="100">
+                                <input type="text" id="settingsNameInput" maxlength="100" aria-label="Отображаемое имя">
                                 <button class="settings-save" id="settingsNameSave"
                                         type="button" data-i18n="settings.save">Сохранить</button>
                                 <button class="settings-cancel" id="settingsNameCancel"
@@ -1263,7 +1292,7 @@ function assetUrl(string $path): string
                             <button class="settings-link" id="settingsPhoneEdit"
                                     type="button" data-i18n="settings.change">Изменить</button>
                             <div class="settings-editor hidden" id="settingsPhoneEditor">
-                                <input type="tel" id="settingsPhoneInput" maxlength="20"
+                                <input type="tel" id="settingsPhoneInput" maxlength="20" aria-label="Телефон"
                                        placeholder="+7 (999) 999-99-99">
                                 <button class="settings-save" id="settingsPhoneSave"
                                         type="button" data-i18n="settings.save">Сохранить</button>
@@ -1387,7 +1416,7 @@ function assetUrl(string $path): string
         <button class="fs-close" id="fsClose" type="button" aria-label="Свернуть плеер">⌄</button>
     </header>
     <div class="fs-center">
-        <img class="fs-cover" id="fsCover" src="assets/img/cover-default.svg" alt="Обложка текущего трека">
+        <img class="fs-cover" id="fsCover" src="assets/img/cover-default.svg" alt="">
         <div class="fs-track-info">
             <h2 id="fsTitle">Трек</h2>
             <p id="fsArtist">Исполнитель</p>
@@ -1395,15 +1424,21 @@ function assetUrl(string $path): string
     </div>
 </div>
 
+<?php endif; ?>
+
 <script src="<?= e(assetUrl('assets/js/scrollbars.js')) ?>" defer></script>
+<?php if (!$isGuest): ?>
 <script src="https://unpkg.com/wavesurfer.js@7" defer></script>
 <script src="<?= e(assetUrl('assets/js/wave-visualizer.js')) ?>" defer></script>
 <script src="<?= e(assetUrl('assets/js/player.js')) ?>" defer></script>
 <script src="<?= e(assetUrl('assets/js/auth.js')) ?>" defer></script>
 <script src="<?= e(assetUrl('assets/js/settings.js')) ?>" defer></script>
+<?php endif; ?>
 <script src="<?= e(assetUrl('assets/js/guest.js')) ?>" defer></script>
+<?php if (!$isGuest): ?>
 <script src="<?= e(assetUrl('assets/js/recaptcha-handler.js')) ?>" defer></script>
 <script src="<?= e(assetUrl('assets/js/feedback.js')) ?>" defer></script>
+<?php endif; ?>
 <script>
     (function () {
         var loader = document.getElementById('appLoader');

@@ -57,6 +57,8 @@ ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
+    // private_no_expire не ставит no-store и не блокирует bfcache.
+    session_cache_limiter('private_no_expire');
     session_name('PODCASTSESSID');
 
     session_set_cookie_params([

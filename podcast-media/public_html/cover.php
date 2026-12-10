@@ -99,6 +99,52 @@ if ($absolute === null) {
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: private, max-age=3600');
 
+// Небольшие миниатюры для карточек: не отдаём многомегабайтные оригиналы.
+$requestedSize = (int) ($_GET['size'] ?? 0);
+
+if ($absolute !== null && $mime !== null && $requestedSize >= 64 && function_exists('imagecreatefromstring')) {
+    $requestedSize = min(480, $requestedSize);
+    $thumbDir = STORAGE_ROOT . DIRECTORY_SEPARATOR . 'cache' . DIRECTORY_SEPARATOR . 'thumbs';
+    $thumbKey = hash('sha256', $absolute . '|' . (string) filemtime($absolute) . '|' . $requestedSize) . '.jpg';
+    $thumbFile = $thumbDir . DIRECTORY_SEPARATOR . $thumbKey;
+
+    if (!is_file($thumbFile)) {
+        if (!is_dir($thumbDir) && !@mkdir($thumbDir, 0775, true) && !is_dir($thumbDir)) {
+            $thumbFile = null;
+        }
+
+        if ($thumbFile !== null) {
+            $sourceData = @file_get_contents($absolute);
+            $sourceImage = $sourceData !== false ? @imagecreatefromstring($sourceData) : false;
+
+            if ($sourceImage !== false) {
+                $width = imagesx($sourceImage);
+                $height = imagesy($sourceImage);
+                $ratio = min(1, $requestedSize / max($width, $height));
+                $newWidth = max(1, (int) round($width * $ratio));
+                $newHeight = max(1, (int) round($height * $ratio));
+                $thumb = imagecreatetruecolor($newWidth, $newHeight);
+                $black = imagecolorallocate($thumb, 24, 24, 24);
+                imagefill($thumb, 0, 0, $black);
+                imagecopyresampled($thumb, $sourceImage, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+                $tmp = $thumbFile . '.tmp';
+                @imagejpeg($thumb, $tmp, 82);
+                @rename($tmp, $thumbFile);
+                imagedestroy($thumb);
+                imagedestroy($sourceImage);
+            }
+        }
+    }
+
+    if ($thumbFile !== null && is_file($thumbFile)) {
+        header('Content-Type: image/jpeg');
+        header('Content-Length: ' . (string) filesize($thumbFile));
+        header('Cache-Control: public, max-age=31536000, immutable');
+        readfile($thumbFile);
+        exit;
+    }
+}
+
 if ($absolute !== null && $mime !== null) {
     $fileSize = filesize($absolute);
 

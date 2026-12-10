@@ -100,9 +100,8 @@
                         ?>
                         <article class="guest-card guest-track-card">
                             <div class="guest-cover-wrap">
-                                <img src="cover.php?id=<?= (int) $track['id'] ?>"
-                                     alt="Обложка: <?= e((string) $track['title']) ?>"
-                                     loading="lazy" decoding="async" width="240" height="240">
+                                <img src="cover.php?id=<?= (int) $track['id'] ?>&amp;size=320"
+                                     alt="" loading="lazy" decoding="async" width="240" height="240">
                                 <button class="guest-card-play" type="button"
                                         data-guest-action="play"
                                         data-title="<?= e((string) $track['title']) ?>"
@@ -129,9 +128,8 @@
                         <article class="guest-card guest-artist-card">
                             <div class="guest-artist-avatar">
                                 <?php if (!empty($artist['cover_track_id'])): ?>
-                                    <img src="cover.php?id=<?= (int) $artist['cover_track_id'] ?>"
-                                         alt="<?= e((string) $artist['artist_name']) ?>"
-                                         loading="lazy" decoding="async" width="180" height="180">
+                                    <img src="cover.php?id=<?= (int) $artist['cover_track_id'] ?>&amp;size=240"
+                                         alt="" loading="lazy" decoding="async" width="180" height="180">
                                 <?php else: ?>
                                     <span><?= e(mb_strtoupper(mb_substr((string) $artist['artist_name'], 0, 1))) ?></span>
                                 <?php endif; ?>
@@ -152,9 +150,8 @@
                     <?php foreach ($guestPodcasts as $podcast): ?>
                         <article class="guest-card guest-track-card">
                             <div class="guest-cover-wrap">
-                                <img src="cover.php?podcast=<?= (int) $podcast['id'] ?>"
-                                     alt="Обложка: <?= e((string) $podcast['title']) ?>"
-                                     loading="lazy" decoding="async" width="240" height="240">
+                                <img src="cover.php?podcast=<?= (int) $podcast['id'] ?>&amp;size=320"
+                                     alt="" loading="lazy" decoding="async" width="240" height="240">
                                 <button class="guest-card-play" type="button"
                                         data-guest-action="play"
                                         data-title="<?= e((string) $podcast['title']) ?>"

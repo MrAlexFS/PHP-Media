@@ -503,7 +503,7 @@
      */
     function coverImage() {
         const img = document.createElement('img');
-        img.alt = 'Обложка';
+        img.alt = '';
         img.loading = 'lazy';
         img.decoding = 'async';
         img.src = 'assets/img/cover-default.svg';
@@ -1152,7 +1152,7 @@
             const card = el('button', kind === 'artist' ? 'home-artist-card' : 'home-track-card');
             card.type = 'button';
             const image = coverImage();
-            image.src = safeMediaUrl(item.cover, 'assets/img/cover-default.svg');
+            image.src = safeMediaUrl(item.coverSmall || item.cover, 'assets/img/cover-default.svg');
             if (kind === 'artist') {
                 const avatar = el('div', 'home-artist-avatar');
                 avatar.appendChild(image);
@@ -1469,7 +1469,7 @@
         row.tabIndex = 0;
 
         const cover = coverImage();
-        cover.alt = 'Обложка: ' + (track.title || 'трек');
+        cover.alt = '';
         cover.loading = 'lazy';
         cover.src = safeMediaUrl(
             track.coverSmall || track.cover,
@@ -1776,7 +1776,7 @@
             const button = el('button', 'search-history-item');
             button.type = 'button';
             const image = document.createElement('img');
-            image.src = safeMediaUrl(item.cover, 'assets/img/cover-default.svg');
+            image.src = safeMediaUrl(item.coverSmall || item.cover, 'assets/img/cover-default.svg');
             image.alt = '';
             image.loading = 'lazy';
             image.decoding = 'async';
@@ -1985,7 +1985,7 @@
                 bestItem.cover || (tracks[0] && tracks[0].cover),
                 'assets/img/cover-default.svg'
             );
-            bestCover.alt = bestItem.title || bestItem.name || 'Результат';
+            bestCover.alt = '';
             bestCover.addEventListener('error', function () {
                 bestCover.src = 'assets/img/cover-default.svg';
             });
@@ -2026,7 +2026,7 @@
             if (kind === 'artist') {
                 const avatar = el('div', 'home-artist-avatar');
                 const image = coverImage();
-                image.src = safeMediaUrl(item.cover, 'assets/img/cover-default.svg');
+                image.src = safeMediaUrl(item.coverSmall || item.cover, 'assets/img/cover-default.svg');
                 avatar.appendChild(image);
                 card.appendChild(avatar);
                 card.appendChild(el('h3', '', item.name || item.title || 'Исполнитель'));
@@ -2034,7 +2034,7 @@
             } else {
                 const wrap = el('div', 'home-cover-wrap');
                 const image = coverImage();
-                image.src = safeMediaUrl(item.cover, 'assets/img/cover-default.svg');
+                image.src = safeMediaUrl(item.coverSmall || item.cover, 'assets/img/cover-default.svg');
                 wrap.appendChild(image);
                 const play = el('button', 'home-play', '▶');
                 play.type = 'button';
@@ -2308,7 +2308,7 @@
         best.type = 'button';
 
         const cover = coverImage();
-        cover.alt = 'Обложка: ' + (item.title || item.name || 'результат');
+        cover.alt = '';
         cover.src = safeMediaUrl(item.cover, 'assets/img/cover-default.svg');
         best.appendChild(cover);
 
@@ -2466,7 +2466,7 @@
 
             const head = el('div', 'playlist-detail-head');
             const cover = coverImage();
-            cover.alt = 'Обложка';
+            cover.alt = '';
             cover.className = 'podcast-detail-cover';
             cover.src = safeMediaUrl(
                 album.cover || (preloaded && preloaded.cover),
@@ -2539,7 +2539,7 @@
 
             const head = el('div', 'playlist-detail-head');
             const cover = coverImage();
-            cover.alt = 'Обложка';
+            cover.alt = '';
             cover.className = 'podcast-detail-cover';
             cover.src = safeMediaUrl(
                 (preloaded && preloaded.cover) || (tracks[0] && tracks[0].cover),
@@ -2930,15 +2930,11 @@
 
         if (waveCover) {
             waveCover.src = yandexCover(track, 'medium');
-            waveCover.alt = track.title
-                ? 'Обложка: ' + track.title
-                : 'Обложка трека';
+            waveCover.alt = '';
         }
 
-        bp.cover.src = safeMediaUrl(track.cover, 'assets/img/cover-default.svg');
-        bp.cover.alt = track.title
-            ? 'Обложка: ' + track.title
-            : 'Обложка трека';
+        bp.cover.src = safeMediaUrl(track.coverSmall || track.cover, 'assets/img/cover-default.svg');
+        bp.cover.alt = '';
         bp.title.textContent = track.title || '';
         bp.artist.textContent = artist;
 
@@ -3614,7 +3610,7 @@
         card.type = 'button';
 
         const cover = coverImage();
-        cover.alt = 'Обложка';
+        cover.alt = '';
         cover.loading = 'lazy';
         cover.src = safeMediaUrl(podcast.coverSmall || podcast.cover, 'assets/img/cover-default.svg');
         cover.addEventListener('error', function () {
@@ -4224,7 +4220,7 @@
 
         if (coverNode) {
             coverNode.src = cover;
-            coverNode.alt = track.title ? 'Обложка: ' + track.title : 'Обложка трека';
+            coverNode.alt = '';
         }
         if (title) title.textContent = track.title || 'Трек';
         if (artistNode) artistNode.textContent = artist;
@@ -4249,7 +4245,7 @@
 
         if (coverNode) {
             coverNode.src = cover;
-            coverNode.alt = track.title ? 'Обложка: ' + track.title : 'Обложка трека';
+            coverNode.alt = '';
         }
 
         if (backdrop) backdrop.src = cover;
@@ -4533,7 +4529,7 @@
             const coverWrap = el('div', 'history-cover-wrap');
             const cover = coverImage();
             cover.src = safeMediaUrl(item.cover, 'assets/img/cover-default.svg');
-            cover.alt = item.title || 'Обложка';
+            cover.alt = '';
             cover.addEventListener('error', function () {
                 cover.src = 'assets/img/cover-default.svg';
             });
@@ -4679,7 +4675,7 @@
         audioEl.addEventListener('play', schedulePlayerSessionSave);
         audioEl.addEventListener('pause', schedulePlayerSessionSave);
 
-        window.addEventListener('beforeunload', savePlayerSession);
+        window.addEventListener('pagehide', savePlayerSession);
 
         // Подкасты продолжаем с сохранённого места, музыку — с 0:00,
         // который выставлен до вызова play().
@@ -5524,7 +5520,7 @@
                 const avatar = el('div', 'home-artist-avatar');
                 const image = el('img', '');
                 image.src = safeMediaUrl(artist.cover, 'assets/img/cover-default.svg');
-                image.alt = artist.name || 'Исполнитель';
+                image.alt = '';
                 image.loading = 'lazy';
                 image.decoding = 'async';
                 avatar.appendChild(image);
@@ -5541,8 +5537,8 @@
                 const card = el('article', 'home-track-card');
                 const wrap = el('div', 'home-cover-wrap');
                 const image = el('img', '');
-                image.src = safeMediaUrl(track.cover, 'assets/img/cover-default.svg');
-                image.alt = track.title || 'Обложка';
+                image.src = safeMediaUrl(track.coverSmall || track.cover, 'assets/img/cover-default.svg');
+                image.alt = '';
                 image.loading = 'lazy';
                 image.decoding = 'async';
                 const play = el('button', 'home-play', '▶');
@@ -5566,8 +5562,8 @@
                 const card = el('article', 'home-track-card');
                 const wrap = el('div', 'home-cover-wrap');
                 const image = el('img', '');
-                image.src = safeMediaUrl(album.cover, 'assets/img/cover-default.svg');
-                image.alt = album.title || 'Альбом';
+                image.src = safeMediaUrl(album.coverSmall || album.cover, 'assets/img/cover-default.svg');
+                image.alt = '';
                 image.loading = 'lazy';
                 image.decoding = 'async';
                 const play = el('button', 'home-play', '▶');
@@ -5673,8 +5669,8 @@
                         const tile = el('button', 'home-quick-tile');
                         tile.type = 'button';
                         const image = coverImage();
-                        image.src = safeMediaUrl(item.cover, 'assets/img/cover-default.svg');
-                        image.alt = item.name || item.title || '';
+                        image.src = safeMediaUrl(item.coverSmall || item.cover, 'assets/img/cover-default.svg');
+                        image.alt = '';
                         tile.appendChild(image);
                         tile.appendChild(el('span', '', item.name || item.title || 'Микс'));
                         tile.addEventListener('click', function () {
@@ -5690,7 +5686,7 @@
                     startArt.textContent = '';
                     (tracks.length ? tracks : albums).slice(0, 3).forEach(function (item) {
                         const image = coverImage();
-                        image.src = safeMediaUrl(item.cover, 'assets/img/cover-default.svg');
+                        image.src = safeMediaUrl(item.coverSmall || item.cover, 'assets/img/cover-default.svg');
                         image.alt = '';
                         startArt.appendChild(image);
                     });
@@ -5704,10 +5700,11 @@
                     mixItems.forEach(function (track, index) {
                         const card = el('button', 'home-mix-large');
                         card.type = 'button';
-                        const image = coverImage();
-                        image.src = safeMediaUrl(track.cover, 'assets/img/cover-default.svg');
-                        image.alt = track.title || '';
-                        card.appendChild(image);
+                        const art = el('div', 'home-mix-art');
+                        const hue = String(track.title || track.artist || '').split('')
+                            .reduce(function (sum, ch) { return sum + ch.charCodeAt(0); }, 0) % 360;
+                        art.style.background = 'linear-gradient(135deg, hsl(' + hue + ',45%,32%), #181818)';
+                        card.appendChild(art);
                         card.appendChild(el('span', '', track.title || 'Микс'));
                         card.appendChild(el('small', '', track.artist || 'VARO SOUND'));
                         card.addEventListener('click', function () {
@@ -5736,7 +5733,7 @@
                         const card = el('button', 'home-recent-card');
                         card.type = 'button';
                         const image = coverImage();
-                        image.src = safeMediaUrl(track.cover, 'assets/img/cover-default.svg');
+                        image.src = safeMediaUrl(track.coverSmall || track.cover, 'assets/img/cover-default.svg');
                         card.appendChild(image);
                         const copy = el('span', '');
                         copy.appendChild(el('strong', '', track.title || 'Без названия'));
@@ -5885,7 +5882,12 @@
         initialRoute();
 
         if (!restorePlayerSession()) {
-            startInitialWaveAutoplay();
+            // Не тянем многомегабайтный аудиопоток при первой загрузке.
+            // «Моя волна» стартует после первого осознанного действия.
+            document.addEventListener('pointerdown', startInitialWaveAutoplay, {
+                once: true,
+                passive: true
+            });
         }
     };
 
