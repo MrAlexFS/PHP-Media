@@ -2685,6 +2685,9 @@
             console.warn('WaveSurfer waveform:', error && error.message);
         });
 
+        state.wavesurfer.on('ready', function () { setWaveformLoading(false); });
+        state.wavesurfer.on('redraw', function () { setWaveformLoading(false); });
+
         // Источником управляет плеер. WaveSurfer нужен только для
         // отрисовки волны и не должен подменять src на blob.
         if (typeof state.wavesurfer.setSrc === 'function') {
@@ -2752,15 +2755,9 @@
     function setWaveformLoading(active) {
         const waveform = document.getElementById('waveform');
         const fallback = document.getElementById('bpSeekFallback');
-        const skeleton = document.getElementById('waveformSkeleton');
 
         if (waveform) waveform.classList.toggle('is-loading', Boolean(active));
         if (fallback) fallback.classList.toggle('is-loading', Boolean(active));
-
-        if (skeleton) {
-            skeleton.classList.toggle('is-visible', Boolean(active));
-            skeleton.hidden = !active;
-        }
     }
 
     /**
@@ -2814,10 +2811,13 @@
 
         // Волна рисуется из peaks сразу — без ожидания загрузки/декодирования.
         instance.load(expectedSrc, peaks, trackDuration || undefined)
-            .then(function () { setWaveformLoading(false); })
+            .then(function () {
+                window.requestAnimationFrame(function () { setWaveformLoading(false); });
+            })
             .catch(function (error) {
                 if (String(error && error.name) === 'AbortError') return;
                 console.warn('WaveSurfer load:', error && error.message);
+                setWaveformLoading(false);
             });
 
         if (autoplay) {
@@ -4690,8 +4690,18 @@
 
         audioEl.addEventListener('play', schedulePlayerSessionSave);
         audioEl.addEventListener('pause', schedulePlayerSessionSave);
-        audioEl.addEventListener('canplay', function () { setWaveformLoading(false); });
-        audioEl.addEventListener('playing', function () { setWaveformLoading(false); });
+        audioEl.addEventListener('canplay', function () {
+            if (isPodcastTrack(state.track)) setWaveformLoading(false);
+        });
+        audioEl.addEventListener('playing', function () {
+            if (isPodcastTrack(state.track)) setWaveformLoading(false);
+        });
+        audioEl.addEventListener('timeupdate', function () {
+            if (!isPodcastTrack(state.track) && audioEl.currentTime > 0
+                && document.querySelector('#waveform wave')) {
+                setWaveformLoading(false);
+            }
+        });
 
         window.addEventListener('beforeunload', savePlayerSession);
 

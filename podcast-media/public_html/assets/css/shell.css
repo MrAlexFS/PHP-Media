@@ -3235,38 +3235,18 @@ body:not(.guest-mode) .app-layout.has-bottom-player {
     margin-bottom: 5px;
 }
 
-.bp-waveform-wrap {
-    position: relative;
-    flex: 1;
-    min-width: 0;
-    height: 34px;
-}
-
-.bp-waveform-wrap .bp-waveform-container {
-    width: 100%;
-    height: 100%;
-}
-
 .bp-waveform-container {
     position: relative;
     overflow: hidden;
     background: #181818;
 }
 
-.waveform-skeleton {
-    position: absolute;
-    inset: 2px;
-    z-index: 3;
-    border-radius: 4px;
-    pointer-events: none;
+/* Оригинальная анимированная загрузка полосы волны. */
+.bp-waveform-container.is-loading {
     background-color: #181818;
     background-image: linear-gradient(100deg, #181818 20%, #282828 38%, #181818 56%);
     background-size: 220% 100%;
     animation: varo-shimmer 1.7s linear infinite;
-}
-
-.waveform-skeleton[hidden] {
-    display: none !important;
 }
 
 .bp-waveform-container wave {
