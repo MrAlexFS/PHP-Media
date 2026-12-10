@@ -7,3 +7,23 @@ podcast-media/bin/*.exe
 podcast-media/bin/*.dat
 podcast-media/bin/*.dll
 podcast-media/bin/*.json
+
+# Локальные секреты и конфигурация
+podcast-media/app/config.local.php
+podcast-media/.env
+.env
+
+# Runtime-данные: не коммитим кэш, обложки, аватары и аудио
+podcast-media/storage/cache/
+podcast-media/storage/cache_*.url
+podcast-media/storage/audio/
+podcast-media/storage/audio_yandex/
+podcast-media/storage/avatars/
+podcast-media/storage/covers/
+podcast-media/storage/*.url
+
+# Случайный пользовательский контент и мусор
+podcast-media/public_html/uploads/
+*.log
+db2.sql
+

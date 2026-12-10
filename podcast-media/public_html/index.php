@@ -72,13 +72,8 @@ if ($user !== null) {
     $favoriteCount = (int) $favoriteStmt->fetchColumn();
 }
 
-$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-    ? 'https'
-    : 'http';
-$host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
-$host = preg_replace('/[^A-Za-z0-9.\-:\[\]]/', '', $host) ?: 'localhost';
-$scriptDir = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/'))), '/');
-$baseUrl = $scheme . '://' . $host . ($scriptDir === '' ? '' : $scriptDir) . '/';
+// Единый базовый URL: HTTPS определяется с учётом обратного прокси.
+$baseUrl = appBaseUrl();
 $defaultDescription = 'VARO SOUND — музыка и подкасты: поиск треков, коллекция, '
     . 'плейлисты, исполнители и выпуски подкастов.';
 $defaultTitle = 'VARO SOUND — музыка и подкасты';

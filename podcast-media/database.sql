@@ -1,16 +1,11 @@
 -- ============================================================
--- 0. Создание пользователя для подключения из PHP (config.local.php)
+-- 0. База данных
+-- Пользователь MySQL и пароль задаются в app/config.local.php.
+-- Не храните реальные пароли и токены в этом файле.
 -- ============================================================
-CREATE USER IF NOT EXISTS 'podcast_app'@'localhost' IDENTIFIED BY '39135W00844424as';
-CREATE USER IF NOT EXISTS 'podcast_app'@'127.0.0.1' IDENTIFIED BY '39135W00844424as';
-
 CREATE DATABASE IF NOT EXISTS podcast_media
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
-
-GRANT ALL PRIVILEGES ON podcast_media.* TO 'podcast_app'@'localhost';
-GRANT ALL PRIVILEGES ON podcast_media.* TO 'podcast_app'@'127.0.0.1';
-FLUSH PRIVILEGES;
 
 USE podcast_media;
 SET NAMES utf8mb4;

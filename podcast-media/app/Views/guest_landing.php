@@ -8,36 +8,6 @@
  */
 ?>
 <div class="guest-landing" id="guestLanding">
-    <header class="guest-topbar">
-        <div class="guest-brand">
-            <span>VARO SOUND</span>
-        </div>
-        <button class="guest-home-btn" type="button" id="guestHomeBtn" aria-label="На главную">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
-                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 10.5 12 3l9 7.5"></path>
-                <path d="M5 9.5V21h14V9.5"></path>
-            </svg>
-        </button>
-        <form class="guest-search" id="guestSearchForm">
-            <span class="guest-search-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
-                     stroke-width="2" stroke-linecap="round">
-                    <circle cx="11" cy="11" r="7"></circle>
-                    <path d="m20 20-4-4"></path>
-                </svg>
-            </span>
-            <input type="search" id="guestSearchInput" placeholder="Что хочешь включить?"
-                   aria-label="Поиск по VARO SOUND" autocomplete="off">
-        </form>
-        <nav class="guest-topnav" aria-label="Главное меню">
-            <button class="guest-link-btn" type="button" id="guestFeedbackBtn">Обратная связь</button>
-            <button class="guest-link-btn" type="button" id="guestInstallBtn">Установить приложение</button>
-            <button class="guest-register-btn" type="button" data-auth-tab="register">Зарегистрироваться</button>
-            <button class="guest-login-btn" type="button" data-auth-tab="login">Войти</button>
-        </nav>
-    </header>
-
     <div class="guest-shell">
         <aside class="guest-library" aria-label="Моя медиатека">
             <div class="guest-library-head">
@@ -117,7 +87,7 @@
                     <h2>Популярные треки</h2>
                     <button type="button" class="guest-show-all" data-guest-action="all">Показать всё</button>
                 </div>
-                <div class="guest-card-grid">
+                <div class="guest-card-grid" id="guestTracksGrid">
                     <?php if ($guestTracks === []): ?>
                         <p class="guest-empty">Пока нет опубликованных треков.</p>
                     <?php endif; ?>
@@ -154,7 +124,7 @@
                     <h2>Популярные исполнители</h2>
                     <button type="button" class="guest-show-all" data-guest-action="all">Показать всё</button>
                 </div>
-                <div class="guest-card-grid guest-card-grid--artists">
+                <div class="guest-card-grid guest-card-grid--artists" id="guestArtistsGrid">
                     <?php foreach ($guestArtists as $artist): ?>
                         <article class="guest-card guest-artist-card">
                             <div class="guest-artist-avatar">
@@ -178,7 +148,7 @@
                     <h2>Популярные альбомы и подкасты</h2>
                     <button type="button" class="guest-show-all" data-guest-action="all">Показать всё</button>
                 </div>
-                <div class="guest-card-grid">
+                <div class="guest-card-grid" id="guestAlbumsGrid">
                     <?php foreach ($guestPodcasts as $podcast): ?>
                         <article class="guest-card guest-track-card">
                             <div class="guest-cover-wrap">

@@ -9,13 +9,8 @@ require_once dirname(__DIR__) . '/app/bootstrap.php';
 
 session_write_close();
 
-$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-    ? 'https'
-    : 'http';
-$host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
-$host = preg_replace('/[^A-Za-z0-9.\-:\[\]]/', '', $host) ?: 'localhost';
-$scriptDir = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/'))), '/');
-$baseUrl = $scheme . '://' . $host . ($scriptDir === '' ? '' : $scriptDir) . '/';
+// Тот же базовый URL, что и в index.php: учитывает X-Forwarded-Proto/SSL.
+$baseUrl = appBaseUrl();
 
 header('Content-Type: application/xml; charset=utf-8');
 

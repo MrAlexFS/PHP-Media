@@ -2140,3 +2140,54 @@ html, body { overflow-x: hidden; }
         bottom: 150px;
     }
 }
+/* Переключатель источников единого поиска */
+.search-sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 18px;
+}
+
+.search-source {
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    padding: 7px 13px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.search-source:hover {
+    border-color: rgba(110, 231, 160, 0.45);
+    color: var(--text);
+}
+
+.search-source.active {
+    border-color: var(--accent);
+    background: rgba(110, 231, 160, 0.14);
+    color: var(--accent);
+}
+
+.track-row-source {
+    display: inline-block;
+    margin-left: 7px;
+    border-radius: 999px;
+    background: rgba(110, 231, 160, 0.1);
+    color: var(--accent);
+    padding: 1px 7px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    vertical-align: middle;
+}
+
+@media (max-width: 480px) {
+    .search-source {
+        padding: 6px 10px;
+        font-size: 10.5px;
+    }
+}

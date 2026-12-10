@@ -23,6 +23,141 @@ function e(mixed $value): string
 }
 
 /**
+ * Определяет HTTPS с учётом обратного прокси (CloudPub, nginx, Cloudflare).
+ * Заголовки X-Forwarded-* могут содержать список значений через запятую.
+ */
+function requestIsHttps(): bool
+{
+    $https = strtolower(trim((string) ($_SERVER['HTTPS'] ?? '')));
+
+    if ($https !== '' && $https !== 'off' && $https !== '0') {
+        return true;
+    }
+
+    if ((string) ($_SERVER['SERVER_PORT'] ?? '') === '443') {
+        return true;
+    }
+
+    if (strtolower((string) ($_SERVER['REQUEST_SCHEME'] ?? '')) === 'https') {
+        return true;
+    }
+
+    foreach (['HTTP_X_FORWARDED_PROTO', 'HTTP_X_URL_SCHEME'] as $key) {
+        $value = (string) ($_SERVER[$key] ?? '');
+
+        foreach (explode(',', $value) as $proto) {
+            if (strtolower(trim($proto)) === 'https') {
+                return true;
+            }
+        }
+    }
+
+    if (strtolower(trim((string) ($_SERVER['HTTP_X_FORWARDED_SSL'] ?? ''))) === 'on') {
+        return true;
+    }
+
+    if (strtolower(trim((string) ($_SERVER['HTTP_FRONT_END_HTTPS'] ?? ''))) === 'on') {
+        return true;
+    }
+
+    $forwarded = (string) ($_SERVER['HTTP_FORWARDED'] ?? '');
+
+    return (bool) preg_match('/(?:^|[;,\s])proto\s*=\s*"?https"?/i', $forwarded);
+}
+
+/**
+ * Имя локального хоста без порта. Нужно, чтобы не принудительно
+ * включать HTTPS для локальной разработки на localhost / 127.0.0.1.
+ */
+function isLocalHostName(string $host): bool
+{
+    $host = strtolower(trim($host));
+
+    if ($host === '') {
+        return true;
+    }
+
+    if (str_starts_with($host, '[')) {
+        $end = strpos($host, ']');
+        $host = $end !== false ? substr($host, 0, $end + 1) : $host;
+    } else {
+        $host = (string) preg_replace('/:\d+$/', '', $host);
+    }
+
+    return in_array($host, ['localhost', '127.0.0.1', '[::1]', '::1', '0.0.0.0'], true)
+        || str_ends_with($host, '.localhost');
+}
+
+/**
+ * Хост запроса. X-Forwarded-Host нужен для корректных абсолютных ссылок
+ * за туннелем/прокси; Host остаётся запасным вариантом.
+ */
+function requestHost(): string
+{
+    $host = (string) ($_SERVER['HTTP_X_FORWARDED_HOST'] ?? '');
+
+    if ($host === '') {
+        $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+    }
+
+    $host = trim(explode(',', $host)[0]);
+    $host = (string) preg_replace('/[^A-Za-z0-9.\-:\[\]]/', '', $host);
+
+    return $host !== '' ? $host : 'localhost';
+}
+
+/**
+ * Единый абсолютный базовый URL приложения.
+ *
+ * Приоритет: APP_URL (константа или env), затем текущий запрос.
+ * Для внешнего домена схема всегда https, для localhost сохраняется http.
+ * Путь берётся из SCRIPT_NAME, поэтому работает и в подкаталоге.
+ */
+function appBaseUrl(): string
+{
+    $configured = defined('APP_URL')
+        ? (string) constant('APP_URL')
+        : (string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? ''));
+
+    if ($configured !== '') {
+        $parts = parse_url($configured);
+
+        if (is_array($parts) && !empty($parts['host'])) {
+            $scheme = strtolower((string) ($parts['scheme'] ?? 'https'));
+            $host = (string) $parts['host'];
+            $port = isset($parts['port']) ? ':' . (int) $parts['port'] : '';
+            $path = (string) ($parts['path'] ?? '/');
+
+            if (!isLocalHostName($host) && $scheme !== 'https') {
+                $scheme = 'https';
+            }
+
+            return rtrim($scheme . '://' . $host . $port . '/' . ltrim($path, '/'), '/') . '/';
+        }
+    }
+
+    $host = requestHost();
+    $scheme = requestIsHttps() ? 'https' : 'http';
+
+    // Внешний домен всегда должен отдавать абсолютные URL по HTTPS,
+    // даже если прокси не передал X-Forwarded-Proto.
+    if (!isLocalHostName($host)) {
+        $scheme = 'https';
+    }
+
+    $scriptDir = rtrim(
+        str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/'))),
+        '/'
+    );
+
+    if ($scriptDir === '.' || $scriptDir === '/') {
+        $scriptDir = '';
+    }
+
+    return $scheme . '://' . $host . ($scriptDir === '' ? '' : $scriptDir) . '/';
+}
+
+/**
  * Публичный URL аватара пользователя (файл отдаёт avatar.php).
  */
 function avatarUrl(array $user): string

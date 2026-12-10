@@ -2,51 +2,120 @@
 declare(strict_types=1);
 
 /**
- * Прокси аудиопотока Яндекс.Музыки.
+ * Прокси аудиопотока для авторизованных пользователей.
  *
- * GET stream_remote.php?id=<trackId>          — воспроизведение;
- * GET stream_remote.php?id=<trackId>&dl=1     — скачивание.
+ * stream_remote.php?id=<yandexId>
+ * stream_remote.php?source=yandex&id=<id>
+ * stream_remote.php?source=vk&id=<audioId>&owner_id=<ownerId>
+ * stream_remote.php?source=spotify&id=<spotifyId>&title=...&artist=...&duration=...
  *
- * Токен остаётся на сервере, браузер получает только наш URL.
- * Поддерживаются Range-запросы (206 Partial Content) — перемотка
- * и предзагрузка в <audio> работают как у локальных файлов.
+ * Если основной источник недоступен, резолвер последовательно
+ * пробует Яндекс → VK → локальный yt-dlp (через прокси).
  */
 
 require_once dirname(__DIR__) . '/app/bootstrap.php';
 require_once dirname(__DIR__) . '/app/stream_service.php';
-require_once dirname(__DIR__) . '/app/Services/YandexMusicService.php';
+require_once dirname(__DIR__) . '/app/source_settings.php';
+require_once dirname(__DIR__) . '/app/Services/AudioResolverService.php';
 
 requireMethod('GET', 'HEAD');
 $user = requireAuth($pdo);
 
-$trackId = trim((string) ($_GET['id'] ?? ''));
+$source = strtolower(trim((string) ($_GET['source'] ?? 'yandex')));
 
-if (!preg_match('/\A\d+\z/', $trackId)) {
+if (!in_array($source, ['yandex', 'vk', 'spotify'], true)) {
+    $source = 'yandex';
+}
+
+$id = trim((string) ($_GET['id'] ?? ''));
+$ownerId = trim((string) ($_GET['owner_id'] ?? ''));
+$title = function_exists('clip')
+    ? clip((string) ($_GET['title'] ?? ''), 200)
+    : (string) ($_GET['title'] ?? '');
+$artist = function_exists('clip')
+    ? clip((string) ($_GET['artist'] ?? ''), 160)
+    : (string) ($_GET['artist'] ?? '');
+$duration = max(0, (int) ($_GET['duration'] ?? 0));
+$isDownload = isset($_GET['dl']) && $_GET['dl'] !== '0';
+
+if ($id === '') {
+    jsonFail(400, 'Не указан идентификатор трека.');
+}
+
+if ($source === 'yandex' && !preg_match('/^\d+$/', $id)) {
     jsonFail(400, 'Некорректный ID трека Яндекс.Музыки.');
 }
 
-// Освобождаем сессию до скачивания/стриминга: иначе параллельные
-// запросы плеера и AJAX-очереди блокируются на время потока.
+if ($source === 'spotify' && !preg_match('/^[A-Za-z0-9]{10,30}$/', $id)) {
+    jsonFail(400, 'Некорректный Spotify ID.');
+}
+
+if ($source === 'vk' && (!preg_match('/^\d+$/', $id) || !preg_match('/^-?\d+$/', $ownerId))) {
+    jsonFail(400, 'Некорректные параметры VK-аудио.');
+}
+
+// Долгий стрим не должен держать блокировку сессии.
 session_write_close();
 
-$service = new YandexMusicService();
+$meta = [
+    'source' => $source,
+    'id' => $id,
+    'owner_id' => $ownerId,
+    'title' => $title,
+    'artist' => $artist,
+    'duration' => $duration,
+];
 
-if (!$service->isConfigured()) {
-    jsonOut([
-        'status' => 'error',
-        'code' => 'token_missing',
-        'error' => 'Яндекс.Музыка не подключена: добавьте OAuth-токен в студии.',
-    ], 503);
+$resolver = new AudioResolverService();
+$resolved = $resolver->resolve($meta);
+
+if ($resolved === null || empty($resolved['url'])) {
+    jsonFail(404, 'Не удалось найти доступный аудиопоток.');
 }
 
-$isDownload = isset($_GET['dl']) && $_GET['dl'] !== '0';
-$info = $service->streamInfo($trackId);
+$streamUrl = (string) $resolved['url'];
+$provider = (string) ($resolved['provider'] ?? $source);
+$proxy = $provider === 'yt-dlp'
+    ? (string) (sourceSetting('proxy_url', '') ?? '')
+    : '';
 
-if ($info === null || $info['url'] === '') {
-    jsonFail(404, 'Не удалось получить поток трека.');
-}
+$probe = static function (string $url, string $proxy): array {
+    $handle = curl_init($url);
+    $options = [
+        CURLOPT_NOBODY => true,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS => 3,
+        CURLOPT_CONNECTTIMEOUT => 8,
+        CURLOPT_TIMEOUT => 12,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_HTTPHEADER => [
+            'User-Agent: Mozilla/5.0',
+            'Accept: audio/*,*/*;q=0.8',
+        ],
+    ];
 
-$total = (int) $info['size'];
+    if ($proxy !== '') {
+        $options[CURLOPT_PROXY] = $proxy;
+    }
+
+    curl_setopt_array($handle, $options);
+    curl_exec($handle);
+    $status = (int) curl_getinfo($handle, CURLINFO_HTTP_CODE);
+    $size = (int) curl_getinfo($handle, CURLINFO_CONTENT_LENGTH_DOWNLOAD);
+    $type = (string) curl_getinfo($handle, CURLINFO_CONTENT_TYPE);
+    curl_close($handle);
+
+    return $status < 400
+        ? ['size' => max(0, $size), 'type' => $type]
+        : ['size' => 0, 'type' => ''];
+};
+
+$probeResult = $probe($streamUrl, $proxy);
+$total = (int) ($probeResult['size'] ?: ($resolved['size'] ?? 0));
+$contentType = $probeResult['type'] !== ''
+    && !str_contains(strtolower($probeResult['type']), 'octet-stream')
+    ? $probeResult['type']
+    : (string) ($resolved['content_type'] ?? 'audio/mpeg');
 $rangeHeader = trim((string) ($_SERVER['HTTP_RANGE'] ?? ''));
 $start = 0;
 $end = $total > 0 ? $total - 1 : null;
@@ -77,13 +146,14 @@ while (ob_get_level() > 0) {
 }
 
 http_response_code($partial ? 206 : 200);
-
-header('Content-Type: audio/mpeg');
+header('Content-Type: ' . $contentType);
 header('Accept-Ranges: bytes');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: private, no-store');
 
-$fileName = 'yandex-' . $trackId . '.mp3';
+$safeName = preg_replace('/[^a-z0-9_-]+/i', '-', $artist . '-' . $title);
+$safeName = trim((string) $safeName, '-');
+$fileName = ($safeName !== '' ? $safeName : $source . '-' . $id) . '.mp3';
 
 header(
     'Content-Disposition: ' . ($isDownload ? 'attachment' : 'inline')
@@ -91,9 +161,7 @@ header(
 );
 
 if ($partial && $length !== null) {
-    header(
-        'Content-Range: bytes ' . $start . '-' . $end . '/' . $total
-    );
+    header('Content-Range: bytes ' . $start . '-' . $end . '/' . $total);
 }
 
 if ($length !== null && $length > 0) {
@@ -104,14 +172,13 @@ if ($method === 'HEAD') {
     exit;
 }
 
-// Небуферизованная отдача: читаем ответ Яндекса и сразу отдаём клиенту.
 set_time_limit(0);
 
 $rangeForCurl = $partial ? ($start . '-' . $end) : null;
+$bytesSent = 0;
 
-$send = static function (string $url, ?string $range) use ($isDownload): bool {
+$send = static function (string $url, ?string $range, string $proxy) use (&$bytesSent): bool {
     $handle = curl_init($url);
-
     $options = [
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_MAXREDIRS => 3,
@@ -119,26 +186,27 @@ $send = static function (string $url, ?string $range) use ($isDownload): bool {
         CURLOPT_TIMEOUT => 0,
         CURLOPT_LOW_SPEED_LIMIT => 1,
         CURLOPT_LOW_SPEED_TIME => 30,
-        CURLOPT_SSL_VERIFYPEER => false,
+        CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_HTTPHEADER => [
             'User-Agent: Mozilla/5.0',
             'Accept: audio/*,*/*;q=0.8',
         ],
     ];
 
+    if ($proxy !== '') {
+        $options[CURLOPT_PROXY] = $proxy;
+    }
+
     if ($range !== null) {
         $options[CURLOPT_RANGE] = $range;
     }
 
-    $options[CURLOPT_WRITEFUNCTION] = static function ($curl, string $chunk): int {
+    $options[CURLOPT_WRITEFUNCTION] = static function ($curl, string $chunk) use (&$bytesSent): int {
+        $bytesSent += strlen($chunk);
         echo $chunk;
         flush();
 
-        if (connection_aborted()) {
-            return 0;
-        }
-
-        return strlen($chunk);
+        return connection_aborted() ? 0 : strlen($chunk);
     };
 
     curl_setopt_array($handle, $options);
@@ -149,14 +217,17 @@ $send = static function (string $url, ?string $range) use ($isDownload): bool {
     return $ok !== false && $status < 400;
 };
 
-$ok = $send($info['url'], $rangeForCurl);
+$ok = $send($streamUrl, $rangeForCurl, $proxy);
 
-if (!$ok) {
-    // Ссылка могла истечь — один раз перезапрашиваем и повторяем.
-    $fresh = $service->streamInfo($trackId, true);
+if (!$ok && $bytesSent === 0) {
+    // Ссылка могла истечь — один раз пробуем переразрешить.
+    $fresh = $resolver->resolve($meta, true);
 
-    if ($fresh !== null && $fresh['url'] !== '') {
-        $send($fresh['url'], $rangeForCurl);
+    if ($fresh !== null && !empty($fresh['url'])) {
+        $freshProxy = ($fresh['provider'] ?? '') === 'yt-dlp'
+            ? (string) (sourceSetting('proxy_url', '') ?? '')
+            : '';
+        $send((string) $fresh['url'], $rangeForCurl, $freshProxy);
     }
 }
 
