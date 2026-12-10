@@ -265,7 +265,9 @@ function assetUrl(string $path): string
 
 <?php require dirname(__DIR__) . '/app/Views/topbar.php'; ?>
 
-<?php require dirname(__DIR__) . '/app/Views/guest_landing.php'; ?>
+<?php if ($isGuest): ?>
+    <?php require dirname(__DIR__) . '/app/Views/guest_landing.php'; ?>
+<?php endif; ?>
 
 <?php if (!$isGuest): ?>
 <div class="app-layout" id="appLayout">
