@@ -72,6 +72,7 @@
 
             mount.hidden = false;
             mount.classList.add('is-visible');
+            document.dispatchEvent(new CustomEvent('varo:captcha-v2'));
 
             if (widgetId === null) {
                 widgetId = grecaptcha.render(mount, {

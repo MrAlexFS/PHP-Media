@@ -247,8 +247,15 @@
         });
     }
 
-    document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
-        button.addEventListener('click', function () {
+    document.addEventListener('varo:captcha-v2', function () {
+        var button = document.getElementById('authSubmit');
+        if (button && button.disabled) {
+            setBusy(button, false);
+            setError('captcha', 'Отметьте «Я не робот», чтобы продолжить.');
+        }
+    });
+
+    document.querySelectorAll('[data-toggle-password]').forEach(function (button) {        button.addEventListener('click', function () {
             var input = document.getElementById(button.dataset.togglePassword);
             if (!input) return;
             var visible = input.type === 'text';

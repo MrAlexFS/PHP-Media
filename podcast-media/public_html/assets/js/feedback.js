@@ -99,6 +99,13 @@
         }
     });
 
+    document.addEventListener('varo:captcha-v2', function () {
+        if (submit && submit.disabled) {
+            submit.disabled = false;
+            submit.textContent = 'Подтвердите «Я не робот»';
+        }
+    });
+
     form.addEventListener('submit', function (event) {
         event.preventDefault();
         setError('');

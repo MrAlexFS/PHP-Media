@@ -21,7 +21,7 @@ $isRegister = ($authMode ?? 'login') === 'register';
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap&subset=cyrillic"
           rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/auth-pages.css">
+    <link rel="stylesheet" href="assets/css/auth-pages.css?v=3">
     <script>
         window.RECAPTCHA_CONFIG = <?= json_encode(
             $recaptchaConfig ?? ['enabled' => false, 'mode' => 'hybrid', 'v3_site_key' => '', 'v2_site_key' => ''],
@@ -226,7 +226,7 @@ $isRegister = ($authMode ?? 'login') === 'register';
     </main>
 <?php endif; ?>
 
-<script src="assets/js/recaptcha-handler.js?v=1" defer></script>
-<script src="assets/js/auth-pages.js?v=2" defer></script>
+<script src="assets/js/recaptcha-handler.js?v=3" defer></script>
+<script src="assets/js/auth-pages.js?v=3" defer></script>
 </body>
 </html>
