@@ -66,7 +66,7 @@ class SpotifyService
         }
 
         $cacheName = 'search-' . sha1(mb_strtolower($query) . '-' . $limit) . '.json';
-        $cached = sourceCacheRead('spotify', $cacheName, 1500);
+        $cached = sourceCacheRead('spotify', $cacheName, 3600);
 
         if (is_array($cached)) {
             return $cached;
@@ -134,7 +134,7 @@ class SpotifyService
      */
     public function featured(): array
     {
-        $cached = sourceCacheRead('spotify', 'featured.json', 1800);
+        $cached = sourceCacheRead('spotify', 'featured.json', 3600);
 
         if (is_array($cached)) {
             return $cached;
@@ -848,8 +848,8 @@ class SpotifyService
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_MAXREDIRS => 4,
-            CURLOPT_CONNECTTIMEOUT => 8,
-            CURLOPT_TIMEOUT => 18,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT => 25,
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_CUSTOMREQUEST => strtoupper($method),
             CURLOPT_HTTPHEADER => array_merge([
