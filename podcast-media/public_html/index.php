@@ -874,9 +874,12 @@ function assetUrl(string $path): string
 
         <div class="bp-progress-row">
             <span id="bpTimeCur">0:00</span>
-            <div class="bp-waveform-container" id="waveform"></div>
-            <input type="range" id="bpSeekFallback" class="bp-seek-fallback hidden"
-                   min="0" max="1000" value="0" aria-label="Перемотка">
+            <div class="player-waveform-box" id="playerWaveformBox">
+                <div class="bp-waveform-container" id="waveform"></div>
+                <input type="range" id="bpSeekFallback" class="bp-seek-fallback hidden"
+                       min="0" max="1000" value="0" aria-label="Перемотка">
+                <div class="player-wave-loader" id="playerWaveLoader" aria-hidden="true"></div>
+            </div>
             <span id="bpTimeTot">0:00</span>
         </div>
     </div>

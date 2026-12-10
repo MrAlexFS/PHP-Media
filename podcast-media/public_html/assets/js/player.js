@@ -2685,8 +2685,12 @@
             console.warn('WaveSurfer waveform:', error && error.message);
         });
 
-        state.wavesurfer.on('ready', function () { setWaveformLoading(false); });
-        state.wavesurfer.on('redraw', function () { setWaveformLoading(false); });
+        state.wavesurfer.on('ready', function () { hideWaveLoader(); bindWaveformObserver(); });
+        state.wavesurfer.on('redraw', function () { hideWaveLoader(); bindWaveformObserver(); });
+        state.wavesurfer.on('decode', hideWaveLoader);
+        state.wavesurfer.on('play', hideWaveLoader);
+
+        bindWaveformObserver();
 
         // Источником управляет плеер. WaveSurfer нужен только для
         // отрисовки волны и не должен подменять src на blob.
@@ -2752,12 +2756,83 @@
         state.wavesurfer = null;
     }
 
-    function setWaveformLoading(active) {
+    let waveLoaderTimer = 0;
+    let waveformObserver = null;
+
+    function waveformHasPixels() {
         const waveform = document.getElementById('waveform');
+        if (!waveform) return false;
+
+        const directCanvas = waveform.querySelector('canvas');
+        if (directCanvas && directCanvas.width > 0) return true;
+
+        const wave = waveform.querySelector('wave');
+        const shadowCanvas = wave && wave.shadowRoot
+            ? wave.shadowRoot.querySelector('canvas')
+            : null;
+
+        return Boolean(shadowCanvas && shadowCanvas.width > 0);
+    }
+
+    function bindWaveformObserver() {
+        if (waveformObserver) return;
+
+        const waveform = document.getElementById('waveform');
+        if (!waveform || typeof MutationObserver === 'undefined') return;
+
+        waveformObserver = new MutationObserver(function () {
+            if (waveformHasPixels()) hideWaveLoader();
+        });
+        waveformObserver.observe(waveform, { childList: true, subtree: true });
+    }
+
+    function showWaveLoader() {
+        const box = document.getElementById('playerWaveformBox');
+        const loader = document.getElementById('playerWaveLoader');
         const fallback = document.getElementById('bpSeekFallback');
 
-        if (waveform) waveform.classList.toggle('is-loading', Boolean(active));
-        if (fallback) fallback.classList.toggle('is-loading', Boolean(active));
+        window.clearTimeout(waveLoaderTimer);
+
+        if (box) {
+            box.classList.remove('is-ready');
+            box.classList.add('is-loading');
+        }
+
+        if (loader) {
+            loader.style.display = 'block';
+            loader.style.opacity = '1';
+            loader.style.visibility = 'visible';
+        }
+
+        if (fallback) fallback.classList.add('is-loading');
+
+        waveLoaderTimer = window.setTimeout(hideWaveLoader, 2500);
+    }
+
+    function hideWaveLoader() {
+        const box = document.getElementById('playerWaveformBox');
+        const loader = document.getElementById('playerWaveLoader');
+        const fallback = document.getElementById('bpSeekFallback');
+
+        window.clearTimeout(waveLoaderTimer);
+
+        if (box) {
+            box.classList.remove('is-loading');
+            box.classList.add('is-ready');
+        }
+
+        if (loader) {
+            loader.style.display = 'none';
+            loader.style.opacity = '0';
+            loader.style.visibility = 'hidden';
+        }
+
+        if (fallback) fallback.classList.remove('is-loading');
+    }
+
+    function setWaveformLoading(active) {
+        if (active) showWaveLoader();
+        else hideWaveLoader();
     }
 
     /**
@@ -2774,7 +2849,7 @@
 
     function playMusicWithWaveform(src, track, autoplay) {
         setPlayerProgressMode(false);
-        setWaveformLoading(true);
+        showWaveLoader();
 
         audioEl.pause();
         destroyWaveSurfer();
@@ -2812,12 +2887,12 @@
         // Волна рисуется из peaks сразу — без ожидания загрузки/декодирования.
         instance.load(expectedSrc, peaks, trackDuration || undefined)
             .then(function () {
-                window.requestAnimationFrame(function () { setWaveformLoading(false); });
+                window.requestAnimationFrame(hideWaveLoader);
             })
             .catch(function (error) {
                 if (String(error && error.name) === 'AbortError') return;
                 console.warn('WaveSurfer load:', error && error.message);
-                setWaveformLoading(false);
+                hideWaveLoader();
             });
 
         if (autoplay) {
@@ -2831,7 +2906,7 @@
         // Волну уничтожаем: длинные файлы не декодируем.
         destroyWaveSurfer();
         setPlayerProgressMode(true);
-        setWaveformLoading(true);
+        showWaveLoader();
 
         state.resetPodcastPosition = Boolean(resetPosition);
         audioEl.pause();
@@ -3026,6 +3101,8 @@
             startListenSession(track);
             recordHistory(track);
         }
+
+        showWaveLoader();
 
         if (isPodcastTrack(track)) {
             // Подкасты и длинные выпуски — лёгкий прогресс-бар без волны.
@@ -4690,16 +4767,14 @@
 
         audioEl.addEventListener('play', schedulePlayerSessionSave);
         audioEl.addEventListener('pause', schedulePlayerSessionSave);
-        audioEl.addEventListener('canplay', function () {
-            if (isPodcastTrack(state.track)) setWaveformLoading(false);
+
+        ['loadedmetadata', 'canplay', 'playing'].forEach(function (eventName) {
+            audioEl.addEventListener(eventName, hideWaveLoader);
         });
-        audioEl.addEventListener('playing', function () {
-            if (isPodcastTrack(state.track)) setWaveformLoading(false);
-        });
+
         audioEl.addEventListener('timeupdate', function () {
-            if (!isPodcastTrack(state.track) && audioEl.currentTime > 0
-                && document.querySelector('#waveform wave')) {
-                setWaveformLoading(false);
+            if (audioEl.currentTime > 0 || audioEl.duration > 0) {
+                hideWaveLoader();
             }
         });
 
