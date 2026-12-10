@@ -30,7 +30,12 @@ $host = strtolower((string) ($parts['host'] ?? ''));
 $scheme = strtolower((string) ($parts['scheme'] ?? ''));
 
 $allowedHost = str_ends_with($host, '.scdn.co')
-    || str_ends_with($host, '.spotifycdn.com');
+    || str_ends_with($host, '.spotifycdn.com')
+    || str_ends_with($host, '.yandex.net')
+    || str_ends_with($host, '.yandex.ru')
+    || str_ends_with($host, '.userapi.com')
+    || str_ends_with($host, '.vk.com')
+    || str_ends_with($host, '.vkuser.net');
 
 if ($scheme !== 'https' || !$allowedHost || isset($parts['user']) || isset($parts['pass'])) {
     imageFail(403, 'Host is not allowed.');
@@ -49,7 +54,7 @@ $cacheFile = null;
 foreach ($extensions as $extension) {
     $candidate = $cacheDir . DIRECTORY_SEPARATOR . $key . '.' . $extension;
 
-    if (is_file($candidate) && (time() - filemtime($candidate)) < 2592000) {
+    if (is_file($candidate) && (time() - filemtime($candidate)) < 31536000) {
         $cacheFile = $candidate;
         break;
     }
@@ -145,7 +150,22 @@ if ($cacheFile === null) {
 
 header('Content-Type: ' . $mimeOut);
 header('Content-Length: ' . (string) filesize($cacheFile));
-header('Cache-Control: public, max-age=2592000');
+header('Cache-Control: public, max-age=31536000, immutable');
 header('X-Content-Type-Options: nosniff');
+
+$etag = '"' . sha1_file($cacheFile) . '"';
+header('ETag: ' . $etag);
+
+$etagValue = trim($etag, '"');
+$ifNoneMatch = trim((string) ($_SERVER['HTTP_IF_NONE_MATCH'] ?? ''));
+$ifNoneMatch = preg_replace('#^W/#i', '', $ifNoneMatch);
+$ifNoneMatch = trim((string) $ifNoneMatch, " \t\n\r\0\x0B\"");
+
+if ($ifNoneMatch !== '' && ($ifNoneMatch === $etagValue || $ifNoneMatch === '*')) {
+    http_response_code(304);
+    header('Content-Length: 0');
+    exit;
+}
+
 readfile($cacheFile);
 exit;

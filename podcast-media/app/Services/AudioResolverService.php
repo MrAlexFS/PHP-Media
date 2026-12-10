@@ -69,7 +69,7 @@ class AudioResolverService
             ) . '.json';
 
             if (!$force) {
-                $cached = sourceCacheRead('resolved', $cacheKey, 10800);
+                $cached = sourceCacheRead('resolved', $cacheKey, 7200);
 
                 if (is_array($cached) && !empty($cached['url'])) {
                     return $this->result(

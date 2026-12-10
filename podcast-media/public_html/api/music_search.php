@@ -9,6 +9,7 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
+require_once dirname(__DIR__, 2) . '/app/source_settings.php';
 require_once dirname(__DIR__, 2) . '/app/Services/YandexMusicService.php';
 require_once dirname(__DIR__, 2) . '/app/Services/SpotifyService.php';
 require_once dirname(__DIR__, 2) . '/app/Services/VkMusicService.php';
@@ -24,6 +25,13 @@ if (!in_array($source, ['all', 'spotify', 'yandex', 'vk'], true)) {
 }
 
 $query = function_exists('clip') ? clip($query, 160) : mb_substr($query, 0, 160);
+
+$cacheName = 'search-' . sha1($source . '|' . mb_strtolower($query)) . '.json';
+$cachedSearch = sourceCacheRead('public', $cacheName, 180);
+
+if (is_array($cachedSearch)) {
+    jsonOut($cachedSearch);
+}
 
 session_write_close();
 
@@ -126,7 +134,7 @@ foreach ($tracks as $track) {
     $unique[] = $track;
 }
 
-jsonOut([
+$payload = [
     'status' => 'ok',
     'query' => $query,
     'source' => $source,
@@ -134,4 +142,7 @@ jsonOut([
     'artists' => array_slice($artists, 0, 12),
     'albums' => array_slice($albums, 0, 12),
     'sources' => $sourceStatus,
-]);
+];
+
+sourceCacheWrite('public', $cacheName, $payload);
+jsonOut($payload);

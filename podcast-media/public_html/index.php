@@ -102,6 +102,10 @@ if (strpos($requestPath, '/artist/') === 0) {
 } elseif ($requestPath === '/collection/tracks') {
     $pageTitle = 'Любимые треки — VARO SOUND';
     $pageDescription = 'Твоя коллекция любимых треков в VARO SOUND.';
+} elseif ($requestPath === '/history') {
+    $pageTitle = 'История прослушивания — VARO SOUND';
+    $pageDescription = 'Недавно прослушанные треки и выпуски в VARO SOUND.';
+    $pageRobots = 'noindex,follow';
 } elseif (strpos($requestPath, '/search') === 0) {
     $pageTitle = 'Поиск музыки — VARO SOUND';
     $pageDescription = 'Ищи треки, альбомы и исполнителей в Spotify, Яндекс Музыке и VK.';
@@ -280,6 +284,14 @@ function assetUrl(string $path): string
             <span class="library-favorite-copy">
                 <strong>Любимые треки</strong>
                 <small><span class="library-pin">⌖</span> Плейлист • <?= (int) ($favoriteCount ?? 0) ?> <?= ((int) ($favoriteCount ?? 0) === 1 ? 'трек' : ((int) ($favoriteCount ?? 0) >= 2 && (int) ($favoriteCount ?? 0) <= 4 ? 'трека' : 'треков')) ?></small>
+            </span>
+        </button>
+
+        <button class="library-favorite library-history" type="button" data-view="history" id="libraryHistoryBtn">
+            <span class="library-favorite-icon" aria-hidden="true">◷</span>
+            <span class="library-favorite-copy">
+                <strong>История</strong>
+                <small>Недавно прослушано</small>
             </span>
         </button>
 
@@ -666,6 +678,21 @@ function assetUrl(string $path): string
             </div>
         </div>
 
+        <!-- ВКЛАДКА: ИСТОРИЯ ПРОСЛУШИВАНИЯ -->
+        <div id="view-history" class="view-container hidden">
+            <div class="history-head">
+                <div>
+                    <span class="detail-kicker">Моя медиатека</span>
+                    <h1 class="page-title">История прослушивания</h1>
+                    <p class="page-subtitle">Треки и выпуски, которые вы слушали недавно.</p>
+                </div>
+                <button class="btn btn-secondary" id="historyClear" type="button">Очистить историю</button>
+            </div>
+            <div id="historyList" class="history-list"></div>
+            <div id="historyEmpty" class="empty-state hidden">История пока пуста. Запустите любой трек.</div>
+            <button class="btn btn-secondary history-more hidden" id="historyMore" type="button">Показать ещё</button>
+        </div>
+
         <!-- ВКЛАДКА: ПЛЕЙЛИСТЫ -->
         <div id="view-playlists" class="view-container hidden">
             <h2 class="page-title">Плейлисты</h2>
@@ -797,13 +824,6 @@ function assetUrl(string $path): string
                  stroke="currentColor" stroke-width="2" stroke-linecap="round">
                 <path d="M4 6h11M4 12h11M4 18h7"></path>
                 <path d="M19 7v9a2 2 0 1 1-2-2"></path>
-            </svg>
-        </button>
-        <button class="bp-btn bp-small-btn" id="bpVisual" type="button"
-                aria-label="Визуальный режим" title="Визуальный режим">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
-                 stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <path d="M3 12h3l2-6 4 12 3-8 2 2h4"></path>
             </svg>
         </button>
         <button class="bp-expand" id="bpExpand" type="button"
@@ -1288,7 +1308,6 @@ function assetUrl(string $path): string
     <header class="fs-topbar">
         <div class="fs-top-left">
             <strong>VARO SOUND</strong>
-            <span id="fsContext">СЕЙЧАС ИГРАЕТ · ВОЛНА</span>
         </div>
         <div class="fs-vis-controls" id="fsVisControls">
             <button class="vis-btn active" data-vis="pulse" type="button">Pulse</button>
@@ -1308,6 +1327,7 @@ function assetUrl(string $path): string
     </div>
 </div>
 
+<script src="<?= e(assetUrl('assets/js/scrollbars.js')) ?>" defer></script>
 <script src="https://unpkg.com/wavesurfer.js@7" defer></script>
 <script src="<?= e(assetUrl('assets/js/wave-visualizer.js')) ?>" defer></script>
 <script src="<?= e(assetUrl('assets/js/player.js')) ?>" defer></script>
