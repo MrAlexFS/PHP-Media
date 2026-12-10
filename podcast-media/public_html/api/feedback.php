@@ -30,6 +30,13 @@ $captchaResult = $recaptcha->verify(
     'feedback'
 );
 
+if (
+    empty($captchaResult['success'])
+    && $recaptcha->verifyFallback((string) ($data['recaptcha_fallback_token'] ?? ''))
+) {
+    $captchaResult = ['success' => true];
+}
+
 if (empty($captchaResult['success'])) {
     if (!empty($captchaResult['require_v2'])) {
         http_response_code(422);

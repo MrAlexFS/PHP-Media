@@ -31,6 +31,8 @@ header('Cache-Control: no-store, private');
 
 $authMode = 'register';
 $authRedirect = $redirect;
-$recaptchaConfig = (new RecaptchaService())->getPublicConfig();
+$recaptchaService = new RecaptchaService();
+$recaptchaConfig = $recaptchaService->getPublicConfig();
+$recaptchaFallbackToken = $recaptchaService->issueFallbackToken();
 
 require dirname(__DIR__) . '/app/Views/auth_page.php';

@@ -5,7 +5,9 @@ require_once dirname(__DIR__) . '/app/bootstrap.php';
 require_once dirname(__DIR__) . '/app/Services/RecaptchaService.php';
 
 $user = currentUser($pdo);
-$recaptchaConfig = (new RecaptchaService())->getPublicConfig();
+$recaptchaService = new RecaptchaService();
+$recaptchaConfig = $recaptchaService->getPublicConfig();
+$recaptchaFallbackToken = $recaptchaService->issueFallbackToken();
 
 $userName = '';
 $userInitial = '';
@@ -1037,6 +1039,8 @@ function assetUrl(string $path): string
             </label>
 
             <div id="feedbackRecaptcha" class="recaptcha-v2" data-recaptcha-mount hidden></div>
+            <input type="hidden" name="recaptcha_fallback_token" data-recaptcha-fallback
+                   value="<?= e($recaptchaFallbackToken ?? '') ?>">
 
             <div class="feedback-error" id="feedbackError" role="alert"></div>
             <div class="feedback-success hidden" id="feedbackSuccess" role="status">

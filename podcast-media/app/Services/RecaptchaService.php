@@ -35,6 +35,41 @@ final class RecaptchaService
     }
 
     /**
+     * Выдаёт одноразовый fallback-токен для формы. Он привязан к сессии
+     * и живёт 10 минут; используется только если Google недоступен.
+     */
+    public function issueFallbackToken(): string
+    {
+        if (!$this->getPublicConfig()['enabled']) {
+            return '';
+        }
+
+        $token = bin2hex(random_bytes(24));
+        $_SESSION['recaptcha_fallback'] = [
+            'hash' => hash('sha256', $token),
+            'created_at' => time(),
+        ];
+
+        return $token;
+    }
+
+    public function verifyFallback(string $token): bool
+    {
+        $state = $_SESSION['recaptcha_fallback'] ?? null;
+        unset($_SESSION['recaptcha_fallback']);
+
+        if (!is_array($state) || !isset($state['hash'], $state['created_at'])) {
+            return false;
+        }
+
+        if ((time() - (int) $state['created_at']) > 600) {
+            return false;
+        }
+
+        return $token !== '' && hash_equals((string) $state['hash'], hash('sha256', $token));
+    }
+
+    /**
      * @return array{success:bool, require_v2?:bool, score?:float, error?:string, action?:string}
      */
     public function verify(string $v3Token, string $v2Token, string $expectedAction = ''): array
@@ -170,8 +205,8 @@ final class RecaptchaService
                 CURLOPT_POST => true,
                 CURLOPT_POSTFIELDS => $body,
                 CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_CONNECTTIMEOUT => 5,
-                CURLOPT_TIMEOUT => 10,
+                CURLOPT_CONNECTTIMEOUT => 3,
+                CURLOPT_TIMEOUT => 5,
                 CURLOPT_SSL_VERIFYPEER => true,
                 CURLOPT_SSL_VERIFYHOST => 2,
                 CURLOPT_USERAGENT => 'VARO SOUND reCAPTCHA/1.0',

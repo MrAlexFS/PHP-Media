@@ -103,6 +103,9 @@ $isRegister = ($authMode ?? 'login') === 'register';
 
                     <div id="authRecaptcha" class="recaptcha-v2" data-recaptcha-mount hidden></div>
                     <em class="auth-error" data-error-for="captcha"></em>
+                    <input type="hidden" name="recaptcha_fallback_token" data-recaptcha-fallback
+                           value="<?= e($recaptchaFallbackToken ?? '') ?>">
+                    <input type="hidden" name="website" value="" autocomplete="off" tabindex="-1" aria-hidden="true">
                     <button class="auth-submit" type="submit" id="authSubmit">
                         <span>Продолжить</span>
                         <span aria-hidden="true">→</span>
@@ -165,6 +168,9 @@ $isRegister = ($authMode ?? 'login') === 'register';
                 </div>
                 <div id="authRecaptcha" class="recaptcha-v2" data-recaptcha-mount hidden></div>
                 <em class="auth-error" data-error-for="captcha"></em>
+                <input type="hidden" name="recaptcha_fallback_token" data-recaptcha-fallback
+                       value="<?= e($recaptchaFallbackToken ?? '') ?>">
+                <input type="hidden" name="website" value="" autocomplete="off" tabindex="-1" aria-hidden="true">
                 <button class="auth-submit" type="submit" id="authSubmit">
                     <span>Войти</span><span aria-hidden="true">→</span>
                 </button>

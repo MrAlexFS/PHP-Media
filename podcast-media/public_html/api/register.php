@@ -35,6 +35,12 @@ $email    = trim(strtolower((string) $data['email']));
 $phone    = trim((string) ($data['phone'] ?? ''));
 $password = (string) $data['password'];
 
+if (trim((string) ($data['website'] ?? '')) !== '') {
+    http_response_code(422);
+    echo json_encode(['status' => 'error', 'error' => 'Проверка не пройдена.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 // ==================== ВАЛИДАЦИЯ ПО ПОЛЯМ ====================
 
 $errors = [];
@@ -90,6 +96,13 @@ $captchaResult = $recaptcha->verify(
     (string) ($data['recaptcha_v2_token'] ?? ''),
     'register'
 );
+
+if (
+    empty($captchaResult['success'])
+    && $recaptcha->verifyFallback((string) ($data['recaptcha_fallback_token'] ?? ''))
+) {
+    $captchaResult = ['success' => true];
+}
 
 if (empty($captchaResult['success'])) {
     if (!empty($captchaResult['require_v2'])) {

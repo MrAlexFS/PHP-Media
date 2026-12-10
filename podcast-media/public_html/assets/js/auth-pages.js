@@ -146,6 +146,20 @@
         return shown;
     }
 
+    function fallbackToken() {
+        var input = document.querySelector('[data-recaptcha-fallback]');
+        return input ? input.value : '';
+    }
+
+    function runCaptcha(action, requestFn) {
+        if (window.VARO_RECAPTCHA) {
+            return window.VARO_RECAPTCHA.guard(action, requestFn);
+        }
+
+        // Сам контроллер не загрузился — используем серверный fallback-токен.
+        return Promise.resolve(requestFn({ v3: '', v2: '', fallback: fallbackToken() }));
+    }
+
     async function requestAuth(data) {
         var action = mode === 'register' ? 'register' : 'login';
         var endpoint = mode === 'register' ? 'api/register.php' : 'api/login.php';
@@ -155,10 +169,12 @@
         setError('captcha', '');
 
         try {
-            var result = await window.VARO_RECAPTCHA.guard(action, function (tokens) {
+            var result = await runCaptcha(action, function (tokens) {
                 return api(endpoint, Object.assign({}, data, {
+                    website: (document.querySelector('input[name="website"]') || {}).value || '',
                     recaptcha_v3_token: tokens.v3,
-                    recaptcha_v2_token: tokens.v2
+                    recaptcha_v2_token: tokens.v2,
+                    recaptcha_fallback_token: tokens.fallback || ''
                 }));
             });
 

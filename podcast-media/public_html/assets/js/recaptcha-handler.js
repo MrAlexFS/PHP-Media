@@ -18,6 +18,15 @@
         return document.querySelector('[data-recaptcha-mount]');
     }
 
+    function fallbackToken() {
+        var input = document.querySelector('[data-recaptcha-fallback]');
+        return input ? input.value : '';
+    }
+
+    function fallbackRequest(requestFn) {
+        return requestFn({ v3: '', v2: '', fallback: fallbackToken() });
+    }
+
     function loadScript() {
         if (!config.enabled) return Promise.resolve(null);
         if (window.grecaptcha && typeof window.grecaptcha.render === 'function') {
@@ -27,11 +36,16 @@
 
         scriptPromise = new Promise(function (resolve, reject) {
             var script = document.createElement('script');
-            var key = config.mode === 'v2_only' ? 'explicit' : (config.v3_site_key || 'explicit');
-            script.src = 'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(key);
+            var timer = window.setTimeout(function () {
+                reject(new Error('reCAPTCHA timeout'));
+            }, 5000);
+
+            // explicit позволяет одновременно использовать v3 execute и v2 render.
+            script.src = 'https://www.google.com/recaptcha/api.js?render=explicit';
             script.async = true;
             script.defer = true;
             script.onload = function () {
+                window.clearTimeout(timer);
                 if (!window.grecaptcha) {
                     reject(new Error('reCAPTCHA не загрузилась'));
                     return;
@@ -41,6 +55,7 @@
                 });
             };
             script.onerror = function () {
+                window.clearTimeout(timer);
                 reject(new Error('reCAPTCHA недоступна'));
             };
             document.head.appendChild(script);
@@ -136,40 +151,78 @@
 
     function guard(action, requestFn) {
         if (!config.enabled) {
-            return Promise.resolve(requestFn({ v3: '', v2: '' }));
+            return Promise.resolve(requestFn({ v3: '', v2: '', fallback: '' }));
         }
 
         if (config.mode === 'v2_only') {
-            return waitForV2(false)
+            return loadScript()
+                .then(function () { return waitForV2(false); })
                 .then(function (v2) {
-                    return requestFn({ v3: '', v2: v2 });
+                    return requestFn({ v3: '', v2: v2, fallback: '' });
                 })
                 .then(function (result) {
-                    if (result && result.data && result.data.status === 'captcha_required') resetV2();
+                    if (result && result.data && result.data.status === 'captcha_required') {
+                        resetV2();
+                        return fallbackRequest(requestFn);
+                    }
                     return result;
+                })
+                .catch(function () {
+                    return fallbackRequest(requestFn);
                 });
         }
 
-        return executeV3(action).then(function (v3) {
-            return requestFn({ v3: v3, v2: '' }).then(function (result) {
-                if (
-                    result &&
-                    result.data &&
-                    result.data.status === 'captcha_required' &&
-                    result.data.require_v2
-                ) {
-                    return waitForV2(true).then(function (v2) {
-                        return requestFn({ v3: v3, v2: v2 });
-                    }).then(function (second) {
-                        if (second && second.data && second.data.status === 'captcha_required') {
-                            resetV2();
-                        }
-                        return second;
-                    });
+        return loadScript()
+            .then(function () {
+                return executeV3(action).catch(function () { return null; });
+            })
+            .then(function (v3) {
+                if (v3 === null) {
+                    // v3 не выполнился (блокировка, ключ, сеть) — показываем v2.
+                    return waitForV2(true)
+                        .then(function (v2) {
+                            return requestFn({ v3: '', v2: v2, fallback: '' });
+                        })
+                        .then(function (result) {
+                            if (result && result.data && result.data.status === 'captcha_required') {
+                                resetV2();
+                                return fallbackRequest(requestFn);
+                            }
+                            return result;
+                        })
+                        .catch(function () {
+                            return fallbackRequest(requestFn);
+                        });
                 }
-                return result;
+
+                return requestFn({ v3: v3, v2: '', fallback: '' }).then(function (result) {
+                    if (
+                        result &&
+                        result.data &&
+                        result.data.status === 'captcha_required' &&
+                        result.data.require_v2
+                    ) {
+                        return waitForV2(true)
+                            .then(function (v2) {
+                                return requestFn({ v3: v3, v2: v2, fallback: '' });
+                            })
+                            .then(function (second) {
+                                if (second && second.data && second.data.status === 'captcha_required') {
+                                    resetV2();
+                                    return fallbackRequest(requestFn);
+                                }
+                                return second;
+                            })
+                            .catch(function () {
+                                return fallbackRequest(requestFn);
+                            });
+                    }
+                    return result;
+                });
+            })
+            .catch(function () {
+                return fallbackRequest(requestFn);
             });
-        });
     }
 
     window.VARO_RECAPTCHA = {

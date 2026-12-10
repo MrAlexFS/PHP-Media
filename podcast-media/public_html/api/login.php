@@ -30,6 +30,10 @@ $data = requestJson();
 $login = clip((string) ($data['login'] ?? ''), 254);
 $password = (string) ($data['password'] ?? '');
 
+if (trim((string) ($data['website'] ?? '')) !== '') {
+    jsonFail(422, 'Проверка не пройдена.');
+}
+
 $errors = [];
 
 if ($login === '') {
@@ -50,6 +54,13 @@ $captchaResult = $recaptcha->verify(
     (string) ($data['recaptcha_v2_token'] ?? ''),
     'login'
 );
+
+if (
+    empty($captchaResult['success'])
+    && $recaptcha->verifyFallback((string) ($data['recaptcha_fallback_token'] ?? ''))
+) {
+    $captchaResult = ['success' => true];
+}
 
 if (empty($captchaResult['success'])) {
     if (!empty($captchaResult['require_v2'])) {

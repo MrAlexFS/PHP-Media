@@ -48,7 +48,8 @@
             },
             body: JSON.stringify(Object.assign({}, payload, {
                 recaptcha_v3_token: tokens.v3,
-                recaptcha_v2_token: tokens.v2
+                recaptcha_v2_token: tokens.v2,
+                recaptcha_fallback_token: tokens.fallback || ''
             }))
         }).then(function (response) {
             return response.json().catch(function () { return {}; }).then(function (data) {
@@ -117,7 +118,11 @@
 
         var run = function () {
             if (!window.VARO_RECAPTCHA) {
-                return Promise.resolve({ ok: false, data: { error: 'Модуль проверки не загружен.' } });
+                return Promise.resolve(requestFeedback(payload, {
+                    v3: '',
+                    v2: '',
+                    fallback: (document.querySelector('[data-recaptcha-fallback]') || {}).value || ''
+                }));
             }
             return window.VARO_RECAPTCHA.guard('feedback', function (tokens) {
                 return requestFeedback(payload, tokens);
