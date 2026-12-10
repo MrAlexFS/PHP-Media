@@ -55,15 +55,15 @@ $topbarSource = 'all';
         <?php endif; ?>
 
         <div class="topbar-source-row" id="searchSources" role="tablist" aria-label="Источник поиска">
-            <button type="button" class="search-source active" data-search-source="all">Все</button>
-            <button type="button" class="search-source" data-search-source="spotify">Spotify</button>
-            <button type="button" class="search-source" data-search-source="yandex">Яндекс</button>
-            <button type="button" class="search-source" data-search-source="vk">VK</button>
+            <button type="button" role="tab" aria-selected="true" class="search-source active" data-search-source="all">Все</button>
+            <button type="button" role="tab" aria-selected="false" class="search-source" data-search-source="spotify">Spotify</button>
+            <button type="button" role="tab" aria-selected="false" class="search-source" data-search-source="yandex">Яндекс</button>
+            <button type="button" role="tab" aria-selected="false" class="search-source" data-search-source="vk">VK</button>
         </div>
 
         <?php if (!$isGuest): ?>
             <div class="search-history-panel hidden" id="searchHistoryPanel">
-                <h3>История поиска</h3>
+                <h2>История поиска</h2>
                 <div class="search-history-list" id="searchHistoryList"></div>
                 <button type="button" class="search-history-clear" id="searchHistoryClear">
                     Очистить историю поиска
@@ -91,7 +91,7 @@ $topbarSource = 'all';
             <div class="topbar-profile">
                 <button class="topbar-avatar" type="button" id="topbarProfileBtn"
                         aria-label="Профиль" aria-expanded="false">
-                    <img id="topbarAvatarImage" src="<?= e($userAvatar) ?>" alt="<?= e($userName) ?>"
+                    <img id="topbarAvatarImage" src="<?= e($userAvatar !== '' ? $userAvatar : 'assets/img/cover-default.svg') ?>" alt="<?= e($userName !== '' ? $userName : 'Профиль') ?>"
                          loading="lazy" decoding="async" <?= $userAvatar === '' ? 'hidden' : '' ?>>
                     <span id="topbarAvatarInitial" <?= $userAvatar !== '' ? 'hidden' : '' ?>>
                         <?= e($userInitial !== '' ? $userInitial : 'V') ?>

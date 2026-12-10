@@ -375,7 +375,8 @@
     max-width: 600px;
 }
 
-.guest-hero h1 {
+.guest-hero h1,
+.guest-hero .guest-hero-title {
     margin: 8px 0 12px;
     color: #fff;
     font-size: clamp(32px, 4vw, 54px);

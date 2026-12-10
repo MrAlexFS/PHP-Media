@@ -506,6 +506,7 @@
         img.alt = 'Обложка';
         img.loading = 'lazy';
         img.decoding = 'async';
+        img.src = 'assets/img/cover-default.svg';
         return img;
     }
 
@@ -888,7 +889,9 @@
             if (homeHint) homeHint.classList.remove('hidden');
 
             document.querySelectorAll('[data-home-filter]').forEach(function (chip) {
-                chip.classList.toggle('active', chip.dataset.homeFilter === 'all');
+                const selected = chip.dataset.homeFilter === 'all';
+                chip.classList.toggle('active', selected);
+                chip.setAttribute('aria-selected', selected ? 'true' : 'false');
             });
             document.querySelectorAll('.home-section').forEach(function (section) {
                 section.classList.remove('is-hidden');
@@ -896,7 +899,9 @@
 
             state.searchType = 'all';
             document.querySelectorAll('[data-search-type]').forEach(function (chip) {
-                chip.classList.toggle('active', chip.dataset.searchType === 'all');
+                const selected = chip.dataset.searchType === 'all';
+                chip.classList.toggle('active', selected);
+                chip.setAttribute('aria-selected', selected ? 'true' : 'false');
             });
 
             document.querySelector('.main-content')?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -997,7 +1002,7 @@
             hero.style.backgroundPosition = 'center';
         }
         meta.appendChild(el('span', 'detail-kicker', type));
-        meta.appendChild(el('h1', 'detail-title', title || 'Без названия'));
+        meta.appendChild(el('h2', 'detail-title', title || 'Без названия'));
         meta.appendChild(el('span', 'detail-subtitle', subtitle || 'VARO SOUND'));
         if (round) {
             meta.appendChild(el('span', 'detail-verified', '✓ Проверенный исполнитель'));
@@ -1251,7 +1256,7 @@
         hero.appendChild(avatar);
         const meta = el('div', 'detail-meta');
         meta.appendChild(el('span', 'detail-kicker', 'Профиль'));
-        meta.appendChild(el('h1', 'detail-title', user.display_name || user.username || 'Профиль'));
+        meta.appendChild(el('h2', 'detail-title', user.display_name || user.username || 'Профиль'));
         meta.appendChild(el('span', 'detail-subtitle', 'Слушатель VARO SOUND'));
         hero.appendChild(meta);
         container.appendChild(hero);
@@ -5080,7 +5085,9 @@
             button.addEventListener('click', function () {
                 state.searchType = button.dataset.searchType || 'all';
                 document.querySelectorAll('[data-search-type]').forEach(function (item) {
-                    item.classList.toggle('active', item === button);
+                    const selected = item === button;
+                    item.classList.toggle('active', selected);
+                    item.setAttribute('aria-selected', selected ? 'true' : 'false');
                 });
 
                 if (state.searchSource === 'vk' && state.lastSearchQuery) {
@@ -5359,7 +5366,9 @@
             document.querySelectorAll('[data-home-filter]').forEach(function (chip) {
                 chip.addEventListener('click', function () {
                     document.querySelectorAll('[data-home-filter]').forEach(function (item) {
-                        item.classList.toggle('active', item === chip);
+                        const selected = item === chip;
+                        item.classList.toggle('active', selected);
+                        item.setAttribute('aria-selected', selected ? 'true' : 'false');
                     });
 
                     const filter = chip.dataset.homeFilter || 'all';
@@ -5401,7 +5410,9 @@
                 }
 
                 document.querySelectorAll('[data-podcast-filter]').forEach(function (item) {
-                    item.classList.toggle('active', item === chip);
+                    const selected = item === chip;
+                    item.classList.toggle('active', selected);
+                    item.setAttribute('aria-selected', selected ? 'true' : 'false');
                 });
                 document.querySelectorAll('#view-podcasts [data-podcast-section]').forEach(function (section) {
                     section.classList.remove('is-hidden');
@@ -5423,6 +5434,13 @@
             } else {
                 appLayout.classList.toggle('sidebar-collapsed');
             }
+
+            const collapsed = appLayout.classList.contains('sidebar-collapsed');
+            this.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            this.setAttribute(
+                'aria-label',
+                collapsed ? 'Развернуть медиатеку' : 'Свернуть медиатеку'
+            );
         });
 
         document.getElementById('topbarMenuBtn')?.addEventListener('click', function () {

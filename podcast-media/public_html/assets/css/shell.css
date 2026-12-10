@@ -1843,7 +1843,8 @@ body:not(.guest-mode) .app-layout {
     padding-top: 15px;
 }
 
-.now-playing-about h3 {
+.now-playing-about h3,
+.now-playing-about h2 {
     margin: 0 0 8px;
     color: #fff;
     font-size: 13px;
@@ -2268,7 +2269,8 @@ body:not(.guest-mode) .app-layout {
     box-shadow: 0 35px 90px rgba(0, 0, 0, 0.65);
 }
 
-.fs-track-info h1 {
+.fs-track-info h1,
+.fs-track-info h2 {
     margin: 0;
     font-size: clamp(24px, 4vw, 46px);
     font-weight: 800;
@@ -2549,7 +2551,7 @@ body.fs-open {
     display: none;
 }
 
-.search-history-panel h3 {
+.search-history-panel h2 {
     margin: 0 0 12px;
     color: #fff;
     font-size: 15px;

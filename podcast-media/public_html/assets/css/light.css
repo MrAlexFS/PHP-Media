@@ -71,7 +71,7 @@ html[data-theme="light"] .search-history-panel {
     box-shadow: 0 16px 28px rgba(0, 0, 0, 0.14);
 }
 
-html[data-theme="light"] .search-history-panel h3,
+html[data-theme="light"] .search-history-panel h2,
 html[data-theme="light"] .search-history-copy strong {
     color: #17171f;
 }
@@ -177,6 +177,7 @@ html[data-theme="light"] .now-playing-panel {
 
 html[data-theme="light"] .now-playing-head strong,
 html[data-theme="light"] .now-playing-info h2,
+html[data-theme="light"] .now-playing-about h2,
 html[data-theme="light"] .now-playing-about h3 {
     color: #17171f;
 }

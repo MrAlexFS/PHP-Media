@@ -233,6 +233,8 @@ function assetUrl(string $path): string
 </head>
 <body<?= $isGuest ? ' class="guest-mode"' : '' ?>>
 
+<h1 class="sr-only">VARO SOUND — музыка и подкасты</h1>
+
 <div class="app-loader" id="appLoader" role="status" aria-live="polite" aria-label="Загрузка VARO SOUND">
     <div class="app-loader-inner">
         <div class="app-loader-logo">VARO <span>SOUND</span></div>
@@ -312,14 +314,12 @@ function assetUrl(string $path): string
 
     <!-- ПРАВАЯ ЧАСТЬ -->
     <main class="main-content">
-        <h1 class="sr-only">VARO SOUND — музыка и подкасты</h1>
-
         <!-- ГЛАВНАЯ: ВИТРИНА -->
         <div id="view-home" class="view-container home-view">
             <div class="home-chips" role="tablist" aria-label="Фильтр главной">
-                <button class="home-chip active" type="button" data-home-filter="all">Все</button>
-                <button class="home-chip" type="button" data-home-filter="music">Музыка</button>
-                <button class="home-chip" type="button" data-home-filter="podcasts">Подкасты</button>
+                <button class="home-chip active" type="button" role="tab" aria-selected="true" data-home-filter="all">Все</button>
+                <button class="home-chip" type="button" role="tab" aria-selected="false" data-home-filter="music">Музыка</button>
+                <button class="home-chip" type="button" role="tab" aria-selected="false" data-home-filter="podcasts">Подкасты</button>
             </div>
 
             <div class="home-quick-row" id="homeQuickTiles"></div>
@@ -474,19 +474,19 @@ function assetUrl(string $path): string
         <div id="view-search" class="view-container hidden">
             <div class="search-source-inline" id="searchSourceInline" role="tablist"
                  aria-label="Площадка поиска" hidden>
-                <span>Площадка</span>
-                <button type="button" class="search-source active" data-search-source="all">Все</button>
-                <button type="button" class="search-source" data-search-source="spotify">Spotify</button>
-                <button type="button" class="search-source" data-search-source="yandex">Яндекс</button>
-                <button type="button" class="search-source" data-search-source="vk">VK</button>
+                <span role="presentation" aria-hidden="true">Площадка</span>
+                <button type="button" role="tab" aria-selected="true" class="search-source active" data-search-source="all">Все</button>
+                <button type="button" role="tab" aria-selected="false" class="search-source" data-search-source="spotify">Spotify</button>
+                <button type="button" role="tab" aria-selected="false" class="search-source" data-search-source="yandex">Яндекс</button>
+                <button type="button" role="tab" aria-selected="false" class="search-source" data-search-source="vk">VK</button>
             </div>
 
             <div class="search-type-filters" id="searchTypeFilters" role="tablist" aria-label="Тип результата">
-                <button class="search-type-chip active" type="button" data-search-type="all">Все</button>
-                <button class="search-type-chip" type="button" data-search-type="tracks">Треки</button>
-                <button class="search-type-chip" type="button" data-search-type="artists">Исполнители</button>
-                <button class="search-type-chip" type="button" data-search-type="albums">Альбомы</button>
-                <button class="search-type-chip" type="button" data-search-type="playlists">Плейлисты</button>
+                <button class="search-type-chip active" type="button" role="tab" aria-selected="true" data-search-type="all">Все</button>
+                <button class="search-type-chip" type="button" role="tab" aria-selected="false" data-search-type="tracks">Треки</button>
+                <button class="search-type-chip" type="button" role="tab" aria-selected="false" data-search-type="artists">Исполнители</button>
+                <button class="search-type-chip" type="button" role="tab" aria-selected="false" data-search-type="albums">Альбомы</button>
+                <button class="search-type-chip" type="button" role="tab" aria-selected="false" data-search-type="playlists">Плейлисты</button>
             </div>
 
             <div id="yandexSearchPane">
@@ -518,6 +518,7 @@ function assetUrl(string $path): string
                 <h2 class="huge-wave-title">Моя волна</h2>
 
                 <button class="wave-track-chip hidden" id="waveTrackReset" type="button"
+                        aria-label="Вернуться к общей персональной волне"
                         title="Вернуться к общей персональной волне">
                     <span class="wave-track-chip-text">
                         По треку «<span id="waveTrackName"></span>»
@@ -525,7 +526,7 @@ function assetUrl(string $path): string
                     <span class="wave-track-chip-close" aria-hidden="true">×</span>
                 </button>
 
-                <img src="" alt="Обложка текущего трека" class="wave-cover" id="waveCover"
+                <img src="assets/img/cover-default.svg" alt="Обложка текущего трека" class="wave-cover" id="waveCover"
                      loading="lazy" decoding="async">
 
                 <div class="wave-player-row">
@@ -536,7 +537,7 @@ function assetUrl(string $path): string
                             <input type="range" class="vertical-slider" id="waveVolSlider"
                                    min="0" max="100" value="100">
                         </div>
-                        <button class="circle-btn" id="waveVolIconBtn" type="button">
+                        <button class="circle-btn" id="waveVolIconBtn" type="button" aria-label="Громкость">
                             <svg id="icon-vol-on" viewBox="0 0 24 24" width="22" height="22"
                                  stroke="currentColor" stroke-width="2" fill="none"
                                  stroke-linecap="round" stroke-linejoin="round">
@@ -555,7 +556,7 @@ function assetUrl(string $path): string
                     </div>
 
                     <button class="circle-btn" id="waveDislikeBtn" type="button"
-                            title="Не нравится">
+                            aria-label="Не нравится" title="Не нравится">
                         <svg viewBox="0 0 24 24" width="22" height="22"
                              stroke="currentColor" stroke-width="2" fill="none"
                              stroke-linecap="round" stroke-linejoin="round">
@@ -574,6 +575,7 @@ function assetUrl(string $path): string
                     </div>
 
                     <button class="circle-btn wave-fav-btn" id="waveFavBtn" type="button"
+                            aria-label="Добавить в коллекцию"
                             title="В коллекцию" data-i18n-title="player.favorite">
                         <svg class="heart-icon heart-empty" viewBox="0 0 24 24" width="22"
                              height="22" stroke="currentColor" stroke-width="2" fill="none">
@@ -587,6 +589,7 @@ function assetUrl(string $path): string
                     </button>
 
                     <button class="circle-btn" id="waveAddBtn" type="button"
+                            aria-label="Добавить в плейлист"
                             title="В плейлист" data-i18n-title="player.add">＋</button>
                 </div>
 
@@ -631,9 +634,9 @@ function assetUrl(string $path): string
         <!-- ВКЛАДКА: ПОДКАСТЫ -->
         <div id="view-podcasts" class="view-container home-view podcast-view hidden">
             <div class="home-chips" role="tablist" aria-label="Фильтр подкастов">
-                <button class="home-chip active" type="button" data-podcast-filter="all">Все</button>
-                <button class="home-chip" type="button" data-podcast-filter="music">Музыка</button>
-                <button class="home-chip" type="button" data-podcast-filter="podcasts">Подкасты</button>
+                <button class="home-chip active" type="button" role="tab" aria-selected="true" data-podcast-filter="all">Все</button>
+                <button class="home-chip" type="button" role="tab" aria-selected="false" data-podcast-filter="music">Музыка</button>
+                <button class="home-chip" type="button" role="tab" aria-selected="false" data-podcast-filter="podcasts">Подкасты</button>
             </div>
 
             <div id="yandexPodcastsPane" class="podcast-home-sections">
@@ -709,10 +712,10 @@ function assetUrl(string $path): string
                     <button class="btn btn-secondary" id="podcastBack" type="button">
                         ← К подкастам
                     </button>
-                    <img src="" alt="Обложка подкаста" class="podcast-detail-cover" id="podcastDetailCover"
+                    <img src="assets/img/cover-default.svg" alt="Обложка подкаста" class="podcast-detail-cover" id="podcastDetailCover"
                          loading="lazy" decoding="async">
                     <div>
-                        <h2 id="podcastDetailTitle"></h2>
+                        <h2 id="podcastDetailTitle">Подкаст</h2>
                         <p id="podcastDetailMeta" class="page-subtitle"></p>
                     </div>
                     <div class="playlist-detail-actions">
@@ -732,7 +735,7 @@ function assetUrl(string $path): string
                 <div class="collection-cover">♥</div>
                 <div class="detail-meta">
                     <span class="detail-kicker">Плейлист</span>
-                    <h1 class="detail-title">Любимые треки</h1>
+                    <h2 class="detail-title">Любимые треки</h2>
                     <span class="detail-subtitle">Сохранённые треки и выпуски · VARO SOUND</span>
                 </div>
             </div>
@@ -747,7 +750,7 @@ function assetUrl(string $path): string
             <div class="history-head">
                 <div>
                     <span class="detail-kicker">Моя медиатека</span>
-                    <h1 class="page-title">История прослушивания</h1>
+                    <h2 class="page-title">История прослушивания</h2>
                     <p class="page-subtitle">Треки и выпуски, которые вы слушали недавно.</p>
                 </div>
                 <button class="btn btn-secondary" id="historyClear" type="button">Очистить историю</button>
@@ -784,7 +787,7 @@ function assetUrl(string $path): string
                         ← Назад
                     </button>
                     <div>
-                        <h2 id="playlistDetailName"></h2>
+                        <h2 id="playlistDetailName">Плейлист</h2>
                         <p id="playlistDetailMeta" class="page-subtitle"></p>
                     </div>
                     <div class="playlist-detail-actions">
@@ -814,7 +817,7 @@ function assetUrl(string $path): string
             <button type="button" class="now-playing-add" id="nowPanelAdd" aria-label="Добавить в плейлист">＋</button>
         </div>
         <div class="now-playing-about">
-            <h3>Об исполнителе</h3>
+            <h2 class="now-playing-about-title">Об исполнителе</h2>
             <p id="nowPanelAbout">Информация появится при воспроизведении.</p>
         </div>
     </aside>
@@ -823,16 +826,16 @@ function assetUrl(string $path): string
 <!-- НИЖНИЙ ПЛЕЕР -->
 <div class="bottom-player hidden" id="bottomPlayer">
     <div class="bp-left">
-        <img src="" alt="Обложка текущего трека" class="bp-cover" id="bpCover"
+        <img src="assets/img/cover-default.svg" alt="Обложка текущего трека" class="bp-cover" id="bpCover"
              loading="lazy" decoding="async">
         <div class="bp-info">
             <div class="bp-title" id="bpTitle">Трек</div>
             <div class="bp-artist" id="bpArtist">Исполнитель</div>
         </div>
         <button class="bp-btn bp-small-btn" id="bpFav" type="button"
-                title="В коллекцию" data-i18n-title="player.favorite">♥</button>
+                aria-label="Добавить в коллекцию" title="В коллекцию" data-i18n-title="player.favorite">♥</button>
         <button class="bp-btn bp-small-btn" id="bpAddBtn" type="button"
-                title="В плейлист" data-i18n-title="player.add">＋</button>
+                aria-label="Добавить в плейлист" title="В плейлист" data-i18n-title="player.add">＋</button>
     </div>
 
     <div class="bp-center">
@@ -928,7 +931,7 @@ function assetUrl(string $path): string
     <div class="modal-card">
         <div class="modal-head">
             <h3 style="color: #fd70d7;">Добавить в плейлист</h3>
-            <button class="modal-close" id="playlistPickClose" type="button">×</button>
+            <button class="modal-close" id="playlistPickClose" type="button" aria-label="Закрыть">×</button>
         </div>
         <p class="modal-track-title" id="playlistPickTrack"></p>
         <div id="playlistPickList" class="playlist-pick-list"></div>
@@ -1217,6 +1220,7 @@ function assetUrl(string $path): string
                     <div class="settings-avatar-block">
                         <div class="settings-avatar-preview" id="settingsAvatarPreview">
                             <img id="settingsAvatarImage" class="settings-avatar-img"
+                                 src="assets/img/cover-default.svg"
                                  alt="Аватар пользователя" loading="lazy" decoding="async" hidden>
                             <span id="settingsAvatarInitial">—</span>
                         </div>
@@ -1368,7 +1372,7 @@ function assetUrl(string $path): string
 <!-- ПОЛНОЭКРАННЫЙ ВИЗУАЛЬНЫЙ ПЛЕЕР -->
 <div class="fs-player hidden" id="fsPlayer" aria-hidden="true">
     <canvas id="fullscreenVisualizer" class="fs-canvas" aria-hidden="true"></canvas>
-    <img class="fs-backdrop" id="fsBackdrop" src="" alt="" aria-hidden="true">
+    <img class="fs-backdrop" id="fsBackdrop" src="assets/img/cover-default.svg" alt="" aria-hidden="true">
     <header class="fs-topbar">
         <div class="fs-top-left">
             <strong>VARO SOUND</strong>
@@ -1383,9 +1387,9 @@ function assetUrl(string $path): string
         <button class="fs-close" id="fsClose" type="button" aria-label="Свернуть плеер">⌄</button>
     </header>
     <div class="fs-center">
-        <img class="fs-cover" id="fsCover" src="" alt="Обложка текущего трека">
+        <img class="fs-cover" id="fsCover" src="assets/img/cover-default.svg" alt="Обложка текущего трека">
         <div class="fs-track-info">
-            <h1 id="fsTitle">Трек</h1>
+            <h2 id="fsTitle">Трек</h2>
             <p id="fsArtist">Исполнитель</p>
         </div>
     </div>

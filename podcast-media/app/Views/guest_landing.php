@@ -62,7 +62,7 @@
             <section class="guest-hero">
                 <div class="guest-hero-copy">
                     <span class="guest-eyebrow">VARO SOUND</span>
-                    <h1>Музыка, которая<br>звучит как ты.</h1>
+                    <h2 class="guest-hero-title">Музыка, которая<br>звучит как ты.</h2>
                     <p>Треки, подкасты и персональная волна в одном пространстве.</p>
                     <div class="guest-hero-actions">
                         <button type="button" class="guest-primary-btn" data-auth-tab="register">
