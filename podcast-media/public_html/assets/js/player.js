@@ -5132,14 +5132,11 @@
             if (state.track) toggleFavorite(state.track);
         });
 
-        ['bpDownload', 'nowPanelDownload', 'fsDownload'].forEach(function (id) {
+        ['bpDownload', 'nowPanelDownload'].forEach(function (id) {
             prepareDownloadButton(document.getElementById(id));
         });
 
         document.getElementById('bpDownload')?.addEventListener('click', function () {
-            if (state.track) downloadTrack(state.track, this);
-        });
-        document.getElementById('fsDownload')?.addEventListener('click', function () {
             if (state.track) downloadTrack(state.track, this);
         });
 
