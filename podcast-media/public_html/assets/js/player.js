@@ -5949,12 +5949,6 @@
         const topbarProfileBtn = document.getElementById('topbarProfileBtn');
         const topbarProfileMenu = document.getElementById('topbarProfileMenu');
 
-        document.getElementById('historyBackBtn')?.addEventListener('click', function () {
-            window.history.back();
-        });
-        document.getElementById('historyForwardBtn')?.addEventListener('click', function () {
-            window.history.forward();
-        });
         document.getElementById('topbarLogo')?.addEventListener('click', function (event) {
             event.preventDefault();
             navigateView('home');

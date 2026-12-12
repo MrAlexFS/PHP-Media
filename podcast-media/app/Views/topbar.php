@@ -17,10 +17,6 @@ $topbarSource = 'all';
         <button class="topbar-mobile-menu" type="button" id="topbarMenuBtn"
                 aria-label="Открыть медиатеку">☰</button>
         <a class="topbar-logo" href="./" id="topbarLogo">VARO SOUND</a>
-        <div class="topbar-history">
-            <button type="button" id="historyBackBtn" aria-label="Назад">‹</button>
-            <button type="button" id="historyForwardBtn" aria-label="Вперёд">›</button>
-        </div>
     </div>
 
     <div class="topbar-search-zone">
