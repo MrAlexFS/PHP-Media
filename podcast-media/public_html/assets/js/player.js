@@ -1285,7 +1285,7 @@
                 'Плейлист',
                 playlist.name || 'Плейлист',
                 playlist.description || ((tracks.length) + ' треков'),
-                'assets/img/cover-default.svg',
+                playlist.cover || 'assets/img/cover-default.svg',
                 false
             );
             container.appendChild(block.hero);
@@ -1299,26 +1299,11 @@
             const list = el('div', 'detail-track-list');
 
             tracks.forEach(function (track, index) {
-                const row = el('div', 'detail-track-row');
-                row.appendChild(el('span', 'num', String(index + 1)));
-                const image = coverImage();
-                image.src = safeMediaUrl(track.coverSmall || track.cover, 'assets/img/cover-default.svg');
-                row.appendChild(image);
-                const titleNode = el('span', 'name', track.title || 'Без названия');
-                if (track.explicit) titleNode.appendChild(el('span', 'explicit-badge', 'E'));
-                row.appendChild(titleNode);
-                row.appendChild(el('span', 'album', track.album || ''));
-                row.appendChild(el('span', 'time', formatDuration(track.duration || 0)));
-                const add = el('button', '', '＋');
-                add.type = 'button';
-                add.addEventListener('click', function () { openPlaylistPicker(track); });
-                row.appendChild(add);
-                row.addEventListener('click', function (event) {
-                    if (event.target.closest('button')) return;
-                    playQueue(tracks, index);
-                });
-                list.appendChild(row);
+                track.author = track.author || track.artist || 'VARO SOUND';
+                track.artist = track.artist || track.author;
             });
+
+            renderTrackRows(list, tracks);
 
             if (tracks.length === 0) {
                 list.appendChild(el('p', 'detail-empty', 'В плейлисте пока нет треков.'));
