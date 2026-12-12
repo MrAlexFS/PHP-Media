@@ -21,6 +21,9 @@ $topbarSource = 'all';
             <button type="button" id="historyBackBtn" aria-label="Назад">‹</button>
             <button type="button" id="historyForwardBtn" aria-label="Вперёд">›</button>
         </div>
+    </div>
+
+    <div class="topbar-search-zone">
         <button class="topbar-home" type="button"
                 id="<?= $isGuest ? 'guestHomeBtn' : 'navHomeBtn' ?>"
                 <?= $isGuest ? '' : 'data-view="home"' ?>
@@ -31,9 +34,6 @@ $topbarSource = 'all';
                 <path d="M5 9.5V21h14V9.5"></path>
             </svg>
         </button>
-    </div>
-
-    <div class="topbar-search-zone">
         <?php if ($isGuest): ?>
             <form class="topbar-search" id="guestSearchForm">
                 <span class="topbar-search-icon" aria-hidden="true">⌕</span>
