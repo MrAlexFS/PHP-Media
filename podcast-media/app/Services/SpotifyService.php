@@ -634,16 +634,30 @@ class SpotifyService
         return '/api/image_proxy.php?url=' . urlencode($url);
     }
 
+    private function clearTokenCache(): void
+    {
+        $this->token = null;
+        $this->tokenExpiresAt = 0;
+
+        $tokenFile = sourceCacheDir('spotify') . DIRECTORY_SEPARATOR . 'token.json';
+
+        if (is_file($tokenFile)) {
+            @unlink($tokenFile);
+        }
+    }
+
     private function accessToken(): ?string
     {
         if ($this->token !== null && $this->tokenExpiresAt > time() + 60) {
             return $this->token;
         }
 
-        $cached = sourceCacheRead('spotify', 'token.json', 3500);
+        $cached = sourceCacheRead('spotify', 'token.json', 1800);
 
         if (is_array($cached)
-            && !empty($cached['access_token'])
+            && isset($cached['access_token'])
+            && is_string($cached['access_token'])
+            && strlen($cached['access_token']) > 20
             && (int) ($cached['expires_at'] ?? 0) > time() + 60) {
             $this->token = (string) $cached['access_token'];
             $this->tokenExpiresAt = (int) $cached['expires_at'];
@@ -661,19 +675,20 @@ class SpotifyService
         }
 
         $embed = $this->fetchEmbedToken();
+        $accessToken = is_array($embed) ? (string) ($embed['accessToken'] ?? '') : '';
 
-        if ($embed !== null && !empty($embed['accessToken'])) {
+        if (strlen($accessToken) > 20) {
             $expiresAt = (int) floor(
                 ((int) ($embed['accessTokenExpirationTimestampMs'] ?? 0)) / 1000
             );
 
             if ($expiresAt > time() + 60) {
-                $expiresAt = min($expiresAt, time() + 3000);
+                $expiresAt = min($expiresAt, time() + 1800);
             } else {
-                $expiresAt = time() + 3000;
+                $expiresAt = time() + 1800;
             }
 
-            $this->token = (string) $embed['accessToken'];
+            $this->token = $accessToken;
             $this->tokenExpiresAt = $expiresAt;
             $this->lastError = '';
 
@@ -748,8 +763,8 @@ class SpotifyService
             $expiresMs = (int) $expiresMatch[1];
         }
 
-        if ($token === '') {
-            $this->lastError = 'Spotify embed: accessToken не найден.';
+        if (strlen($token) <= 20) {
+            $this->lastError = 'Spotify embed: accessToken пустой или слишком короткий.';
             return null;
         }
 
@@ -782,8 +797,7 @@ class SpotifyService
 
         if ($data === null) {
             // Токен мог истечь раньше расчётного времени — один повтор.
-            sourceCacheWrite('spotify', 'token.json', ['access_token' => '', 'expires_at' => 0]);
-            $this->token = null;
+            $this->clearTokenCache();
             $token = $this->accessToken();
 
             if ($token !== null) {
@@ -842,45 +856,77 @@ class SpotifyService
             return null;
         }
 
-        $handle = curl_init($url);
+        $postBody = $body;
+        $hasBearer = false;
 
-        $options = [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_MAXREDIRS => 4,
-            CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_TIMEOUT => 25,
-            CURLOPT_SSL_VERIFYPEER => true,
-            CURLOPT_CUSTOMREQUEST => strtoupper($method),
-            CURLOPT_HTTPHEADER => array_merge([
-                'User-Agent: ' . $this->userAgent,
-                'Accept-Language: ru-RU,ru;q=0.9,en;q=0.8',
-            ], $headers),
-        ];
-
-        if ($body !== null) {
-            $options[CURLOPT_POSTFIELDS] = $body;
+        foreach ($headers as $header) {
+            if (stripos((string) $header, 'Authorization: Bearer ') === 0) {
+                $hasBearer = true;
+                break;
+            }
         }
 
-        // Строгое правило: Spotify — только через прокси.
-        $options[CURLOPT_PROXY] = $this->proxy;
-        $options[CURLOPT_PROXYTYPE] = CURLPROXY_SOCKS5_HOSTNAME;
-        $options[CURLOPT_PROXYAUTH] = CURLAUTH_NONE;
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            $handle = curl_init($url);
 
-        curl_setopt_array($handle, $options);
-        $body = curl_exec($handle);
-        $status = (int) curl_getinfo($handle, CURLINFO_HTTP_CODE);
-        $error = curl_error($handle);
-        curl_close($handle);
+            $options = [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_MAXREDIRS => 4,
+                CURLOPT_CONNECTTIMEOUT => 10,
+                CURLOPT_TIMEOUT => 25,
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_CUSTOMREQUEST => strtoupper($method),
+                CURLOPT_HTTPHEADER => array_merge([
+                    'User-Agent: ' . $this->userAgent,
+                    'Accept-Language: ru-RU,ru;q=0.9,en;q=0.8',
+                ], $headers),
+            ];
 
-        if ($body === false || $status >= 400) {
-            $raw = is_string($body) ? substr(trim($body), 0, 200) : '';
-            $this->lastError = $error !== ''
-                ? 'Spotify: ' . $error . ($raw !== '' ? ' | ' . $raw : '')
-                : 'Spotify HTTP ' . $status . ($raw !== '' ? ': ' . $raw : '');
-            return null;
+            if ($postBody !== null) {
+                $options[CURLOPT_POSTFIELDS] = $postBody;
+            }
+
+            // Строгое правило: Spotify — только через прокси.
+            $options[CURLOPT_PROXY] = $this->proxy;
+            $options[CURLOPT_PROXYTYPE] = CURLPROXY_SOCKS5_HOSTNAME;
+            $options[CURLOPT_PROXYAUTH] = CURLAUTH_NONE;
+
+            curl_setopt_array($handle, $options);
+            $response = curl_exec($handle);
+            $status = (int) curl_getinfo($handle, CURLINFO_HTTP_CODE);
+            $error = curl_error($handle);
+            curl_close($handle);
+
+            if ($status === 401 && $attempt === 0 && $hasBearer) {
+                $this->clearTokenCache();
+                $freshToken = $this->accessToken();
+
+                if ($freshToken === null || strlen($freshToken) <= 20) {
+                    $this->lastError = 'Spotify HTTP 401: не удалось обновить access token.';
+                    return null;
+                }
+
+                foreach ($headers as $key => $header) {
+                    if (stripos((string) $header, 'Authorization: Bearer ') === 0) {
+                        $headers[$key] = 'Authorization: Bearer ' . $freshToken;
+                    }
+                }
+
+                continue;
+            }
+
+            if ($response === false || $status >= 400) {
+                $raw = is_string($response) ? substr(trim($response), 0, 200) : '';
+                $this->lastError = $error !== ''
+                    ? 'Spotify: ' . $error . ($raw !== '' ? ' | ' . $raw : '')
+                    : 'Spotify HTTP ' . $status . ($raw !== '' ? ': ' . $raw : '');
+                return null;
+            }
+
+            return is_string($response) ? $response : null;
         }
 
-        return is_string($body) ? $body : null;
+        return null;
     }
 }
