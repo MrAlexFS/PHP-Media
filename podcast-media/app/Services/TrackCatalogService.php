@@ -33,6 +33,29 @@ final class TrackCatalogService
         ];
     }
 
+    /**
+     * Разбирает внешний идентификатор, если клиент прислал его в track_id
+     * вместо объекта source/external_id (например, spotify:track:...).
+     */
+    public function externalFromTrackId(string $raw): ?array
+    {
+        $raw = trim($raw);
+
+        if (preg_match('/\A(?:spotify:track:|spotify:|sp_)([A-Za-z0-9]{10,40})\z/', $raw, $m)) {
+            return ['source' => 'spotify', 'external_id' => $m[1]];
+        }
+
+        if (preg_match('/\A(?:yandex:|ya_)(\d+)\z/', $raw, $m)) {
+            return ['source' => 'yandex', 'external_id' => $m[1]];
+        }
+
+        if (preg_match('/\A(?:vk:|vk_)(-?\d+_\d+)\z/', $raw, $m)) {
+            return ['source' => 'vk', 'external_id' => $m[1]];
+        }
+
+        return null;
+    }
+
     public function streamUrl(string $source, string $externalId, string $title, string $artist, int $duration): string
     {
         $query = ['source' => $source];

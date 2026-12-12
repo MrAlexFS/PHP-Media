@@ -24,6 +24,21 @@ $trackId = intParam($data, 'track_id', 1);
 $source = strtolower(trim((string) ($data['source'] ?? 'yandex')));
 $catalog = new TrackCatalogService();
 $external = $catalog->externalPayload($data);
+
+if ($external === null && $trackId === null) {
+    $external = $catalog->externalFromTrackId((string) ($data['track_id'] ?? ''));
+
+    if ($external !== null) {
+        $external += [
+            'title' => mb_substr(trim((string) ($data['title'] ?? '')), 0, 200),
+            'artist' => mb_substr(trim((string) ($data['artist'] ?? $data['author'] ?? '')), 0, 200),
+            'album' => mb_substr(trim((string) ($data['album'] ?? '')), 0, 200),
+            'duration' => max(0, (int) ($data['duration'] ?? 0)),
+            'cover' => mb_substr(trim((string) ($data['cover'] ?? $data['cover_url'] ?? '')), 0, 500),
+        ];
+    }
+}
+
 $isExternal = $external !== null;
 $externalId = $isExternal ? (string) $external['external_id'] : '';
 $source = $isExternal ? (string) $external['source'] : $source;
