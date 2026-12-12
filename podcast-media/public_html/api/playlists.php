@@ -148,6 +148,10 @@ if ($method === 'GET') {
             ];
         }
 
+        usort($tracks, static function (array $a, array $b): int {
+            return ($a['sort_order'] ?? 0) <=> ($b['sort_order'] ?? 0);
+        });
+
         jsonOut([
             'status' => 'ok',
             'playlist' => [

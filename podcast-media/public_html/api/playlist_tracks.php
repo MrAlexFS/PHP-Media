@@ -81,13 +81,19 @@ if ($isExternal) {
         $cover = $external['cover'];
         $duration = $external['duration'];
 
-        $stmt = $pdo->prepare(
-            'SELECT COALESCE(MAX(sort_order), 0) AS max_order
-             FROM playlist_external_tracks
+        $shiftTracks = $pdo->prepare(
+            'UPDATE playlist_tracks
+             SET sort_order = sort_order + 1
              WHERE playlist_id = :playlist_id'
         );
-        $stmt->execute(['playlist_id' => $playlistId]);
-        $nextOrder = (int) $stmt->fetchColumn() + 1;
+        $shiftTracks->execute(['playlist_id' => $playlistId]);
+
+        $shiftExternal = $pdo->prepare(
+            'UPDATE playlist_external_tracks
+             SET sort_order = sort_order + 1
+             WHERE playlist_id = :playlist_id'
+        );
+        $shiftExternal->execute(['playlist_id' => $playlistId]);
 
         $insert = $pdo->prepare(
             'INSERT INTO playlist_external_tracks
@@ -102,7 +108,7 @@ if ($isExternal) {
                  album = VALUES(album),
                  duration_seconds = VALUES(duration_seconds),
                  cover = VALUES(cover),
-                 sort_order = sort_order'
+                 sort_order = VALUES(sort_order)'
         );
 
         $insert->execute([
@@ -114,7 +120,7 @@ if ($isExternal) {
             'album' => $album !== '' ? $album : null,
             'duration' => $duration > 0 ? $duration : null,
             'cover' => $cover !== '' ? $cover : null,
-            'sort_order' => $nextOrder,
+            'sort_order' => 1,
         ]);
 
         jsonOut([
@@ -219,25 +225,30 @@ if (
 }
 
 if ($action === 'add') {
-    $stmt = $pdo->prepare(
-        'SELECT COALESCE(MAX(sort_order), 0) AS max_order
-         FROM playlist_tracks
+    $shiftTracks = $pdo->prepare(
+        'UPDATE playlist_tracks
+         SET sort_order = sort_order + 1
          WHERE playlist_id = :playlist_id'
     );
+    $shiftTracks->execute(['playlist_id' => $playlistId]);
 
-    $stmt->execute(['playlist_id' => $playlistId]);
-    $nextOrder = (int) $stmt->fetchColumn() + 1;
+    $shiftExternal = $pdo->prepare(
+        'UPDATE playlist_external_tracks
+         SET sort_order = sort_order + 1
+         WHERE playlist_id = :playlist_id'
+    );
+    $shiftExternal->execute(['playlist_id' => $playlistId]);
 
     $stmt = $pdo->prepare(
         'INSERT INTO playlist_tracks (playlist_id, track_id, sort_order)
          VALUES (:playlist_id, :track_id, :sort_order)
-         ON DUPLICATE KEY UPDATE sort_order = sort_order'
+         ON DUPLICATE KEY UPDATE sort_order = VALUES(sort_order)'
     );
 
     $stmt->execute([
         'playlist_id' => $playlistId,
         'track_id' => $trackId,
-        'sort_order' => $nextOrder,
+        'sort_order' => 1,
     ]);
 
     jsonOut([
