@@ -430,6 +430,21 @@
         return node;
     }
 
+    let appToastTimer = 0;
+
+    function showToast(message) {
+        const toast = document.getElementById('appToast');
+
+        if (!toast) return;
+
+        toast.textContent = message;
+        toast.classList.remove('hidden');
+        window.clearTimeout(appToastTimer);
+        appToastTimer = window.setTimeout(function () {
+            toast.classList.add('hidden');
+        }, 2600);
+    }
+
     /**
      * Динамические SEO/Open Graph метаданные для SPA-экранов.
      */
@@ -4244,6 +4259,7 @@
                 body: body
             });
             closePlaylistPicker();
+            showToast('Трек добавлен в плейлист');
             window.dispatchEvent(new CustomEvent('varo:playlists-changed'));
 
             const playlistRoute = /^\/playlist\/(\d+)\/?$/.exec(window.location.pathname);
@@ -5373,6 +5389,7 @@
                 const data = await api('api/playlists.php', { method: 'POST', body: body });
                 const pending = state.pickerTrack;
 
+                showToast(editing ? 'Плейлист обновлён' : 'Плейлист создан');
                 closePlaylistEditor();
                 await loadPlaylists();
 
@@ -5611,7 +5628,7 @@
                 }
             }
 
-            items.slice(0, 8).forEach(function (playlist, index) {
+            items.forEach(function (playlist, index) {
                 const button = el('button', 'library-playlist-item');
                 button.type = 'button';
                 const cover = el('span', 'library-playlist-cover', '♫');

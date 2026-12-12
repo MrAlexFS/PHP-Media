@@ -922,6 +922,8 @@ function assetUrl(string $path): string
 
 <audio id="audioPlayer" preload="auto" crossorigin="anonymous"></audio>
 
+<div class="app-toast hidden" id="appToast" role="status" aria-live="polite"></div>
+
 <!-- МОДАЛЬНОЕ ОКНО: ВЫБОР ПЛЕЙЛИСТА -->
 <div class="modal-overlay hidden" id="playlistPickOverlay">
     <div class="modal-card">

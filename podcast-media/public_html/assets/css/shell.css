@@ -3976,3 +3976,23 @@ body:not(.guest-mode) .app-layout.has-bottom-player {
     object-fit: cover;
     background: #181818;
 }
+.app-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 118px;
+    z-index: 12000;
+    transform: translateX(-50%);
+    max-width: min(420px, calc(100vw - 32px));
+    padding: 11px 18px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    background: #2a2a2a;
+    color: #fff;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    font-size: 13px;
+    text-align: center;
+}
+
+.app-toast.hidden {
+    display: none;
+}
