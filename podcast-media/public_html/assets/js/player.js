@@ -92,7 +92,6 @@
         wave: document.getElementById('view-wave'),
         favorites: document.getElementById('view-favorites'),
         history: document.getElementById('view-history'),
-        playlists: document.getElementById('view-playlists'),
         detail: document.getElementById('view-detail')
     };
 
@@ -993,7 +992,6 @@
         }
         if (name === 'favorites') loadFavorites();
         if (name === 'history') loadHistory(1);
-        if (name === 'playlists') loadPlaylists();
     }
 
     function pushRoute(path, state) {
@@ -1010,7 +1008,6 @@
             search: '/search',
             favorites: '/collection/tracks',
             history: '/history',
-            playlists: '/playlists',
             wave: '/wave',
             podcasts: '/podcasts'
         };
@@ -1452,7 +1449,7 @@
         }
 
         if (clean === '/playlists') {
-            switchView('playlists');
+            switchView('home');
             return;
         }
 
@@ -3982,7 +3979,11 @@
 
     async function loadPlaylists() {
         const container = document.getElementById('playlistsList');
-        if (!container) return;
+
+        if (!container) {
+            window.dispatchEvent(new CustomEvent('varo:playlists-changed'));
+            return;
+        }
 
         container.textContent = '';
         const detail = document.getElementById('playlistDetail');
@@ -4243,6 +4244,10 @@
                 body: body
             });
             closePlaylistPicker();
+            window.dispatchEvent(new CustomEvent('varo:playlists-changed'));
+
+            const playlistRoute = /^\/playlist\/(\d+)\/?$/.exec(window.location.pathname);
+            if (playlistRoute) renderPlaylistRoute(playlistRoute[1]);
             if (state.view === 'playlists') loadPlaylists();
         } catch (error) {
             errorBox.textContent = error.message;
@@ -5391,28 +5396,6 @@
             if (event.target.id === 'playlistEditOverlay') closePlaylistEditor();
         });
 
-        document.getElementById('playlistBack').addEventListener('click', function () {
-            document.getElementById('playlistDetail').classList.add('hidden');
-        });
-
-        document.getElementById('playlistDelete').addEventListener('click', async function () {
-            if (!state.currentPlaylist) return;
-            if (!confirm('Удалить плейлист «' + state.currentPlaylist.name + '»?')) return;
-
-            try {
-                await api('api/playlists.php', {
-                    method: 'POST',
-                    body: {
-                        action: 'delete',
-                        playlist_id: state.currentPlaylist.id
-                    }
-                });
-                loadPlaylists();
-            } catch (error) {
-                alert(error.message);
-            }
-        });
-
         document.getElementById('playlistPickClose').addEventListener('click', closePlaylistPicker);
         document.getElementById('playlistPickOverlay').addEventListener('click', function (event) {
             if (event.target.id === 'playlistPickOverlay') closePlaylistPicker();
@@ -5580,8 +5563,6 @@
         });
 
         document.getElementById('libraryCreateBtn')?.addEventListener('click', function () {
-            pushRoute('/playlists', { view: 'playlists' });
-            switchView('playlists');
             openPlaylistEditor(null);
         });
 
@@ -5643,7 +5624,7 @@
                 cover.style.background = gradients[index % gradients.length];
                 const copy = el('span', '');
                 copy.appendChild(el('strong', '', playlist.name));
-                copy.appendChild(el('small', '', 'Плейлист • VARO'));
+                copy.appendChild(el('small', '', playlist.tracks_count + ' треков'));
                 button.appendChild(cover);
                 button.appendChild(copy);
                 button.addEventListener('click', function () {
@@ -5655,6 +5636,10 @@
         }
 
         renderSidebarPlaylists();
+
+        window.addEventListener('varo:playlists-changed', function () {
+            renderSidebarPlaylists();
+        });
 
         async function loadHomeExternal() {
             const artistsTrack = document.getElementById('homeArtistsTrack');

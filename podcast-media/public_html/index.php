@@ -791,36 +791,6 @@ function assetUrl(string $path): string
             <button class="btn btn-secondary history-more hidden" id="historyMore" type="button">Показать ещё</button>
         </div>
 
-        <!-- ВКЛАДКА: ПЛЕЙЛИСТЫ -->
-        <div id="view-playlists" class="view-container hidden">
-            <div class="playlist-page-head">
-                <h2 class="page-title">Плейлисты</h2>
-                <button class="btn" id="playlistCreateBtn" type="button">Создать плейлист</button>
-            </div>
-
-            <div id="playlistsList" class="playlists-grid"></div>
-
-            <section id="playlistDetail" class="hidden">
-                <div class="playlist-detail-head">
-                    <button class="btn btn-secondary" id="playlistBack" type="button">
-                        ← Назад
-                    </button>
-                    <div>
-                        <h2 id="playlistDetailName">Плейлист</h2>
-                        <p id="playlistDetailMeta" class="page-subtitle"></p>
-                    </div>
-                    <div class="playlist-detail-actions">
-                        <button class="btn" id="playlistPlayAll" type="button">Слушать</button>
-                        <button class="btn btn-secondary" id="playlistEditBtn" type="button">Изменить</button>
-                        <button class="btn btn-danger" id="playlistDelete" type="button">
-                            Удалить
-                        </button>
-                    </div>
-                </div>
-                <div id="playlistTracksList" class="track-list-view"></div>
-            </section>
-        </div>
-
     </main>
 
     <aside class="now-playing-panel" id="nowPlayingPanel" aria-label="Сейчас играет">
