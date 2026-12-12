@@ -3862,3 +3862,13 @@ body:not(.guest-mode) .app-layout.has-bottom-player {
 .queue-download:hover {
     color: #fff;
 }
+.fs-download {
+    width: 42px;
+    height: 42px;
+    margin: 16px auto 0;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.fs-download:hover {
+    color: #fff;
+}

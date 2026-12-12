@@ -1428,6 +1428,8 @@ function assetUrl(string $path): string
         <div class="fs-track-info">
             <h2 id="fsTitle">Трек</h2>
             <p id="fsArtist">Исполнитель</p>
+            <button class="fs-download list-dl-btn" id="fsDownload" type="button"
+                    aria-label="Скачать текущий трек" title="Скачать">↓</button>
         </div>
     </div>
 </div>

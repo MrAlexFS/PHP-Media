@@ -370,7 +370,7 @@
             download.className = 'queue-download';
             download.setAttribute('aria-label', 'Скачать трек');
             download.title = 'Скачать';
-            download.textContent = '↓';
+            prepareDownloadButton(download);
             download.addEventListener('click', function (event) {
                 event.stopPropagation();
                 downloadTrack(track, download);
@@ -806,6 +806,22 @@
         if (audio === '') return '';
 
         return audio + (audio.includes('?') ? '&' : '?') + 'dl=1';
+    }
+
+    function prepareDownloadButton(button) {
+        if (!button) return button;
+
+        button.classList.add('list-dl-btn');
+        button.innerHTML = '<span class="dl-spinner" aria-hidden="true"></span>'
+            + '<svg class="dl-icon" viewBox="0 0 24 24" width="18" height="18" fill="none"'
+            + ' stroke="currentColor" stroke-width="2" stroke-linecap="round"'
+            + ' stroke-linejoin="round" aria-hidden="true">'
+            + '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>'
+            + '<polyline points="7 10 12 15 17 10"/>'
+            + '<line x1="12" y1="15" x2="12" y2="3"/>'
+            + '</svg>';
+
+        return button;
     }
 
     /**
@@ -5085,7 +5101,14 @@
             if (state.track) toggleFavorite(state.track);
         });
 
+        ['bpDownload', 'nowPanelDownload', 'fsDownload'].forEach(function (id) {
+            prepareDownloadButton(document.getElementById(id));
+        });
+
         document.getElementById('bpDownload')?.addEventListener('click', function () {
+            if (state.track) downloadTrack(state.track, this);
+        });
+        document.getElementById('fsDownload')?.addEventListener('click', function () {
             if (state.track) downloadTrack(state.track, this);
         });
 
