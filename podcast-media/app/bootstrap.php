@@ -61,13 +61,28 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_cache_limiter('private_no_expire');
     session_name('PODCASTSESSID');
 
+    $sessionDir = STORAGE_ROOT . DIRECTORY_SEPARATOR . 'sessions';
+
+    if (!is_dir($sessionDir)) {
+        @mkdir($sessionDir, 0775, true);
+    }
+
+    if (is_dir($sessionDir) && is_writable($sessionDir)) {
+        ini_set('session.save_path', $sessionDir);
+    }
+
+    ini_set('session.gc_maxlifetime', '2592000');
+    ini_set('session.cookie_lifetime', '2592000');
+    ini_set('session.gc_probability', '1');
+    ini_set('session.gc_divisor', '100');
+
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+
     session_set_cookie_params([
-        'lifetime' => 0,
+        'lifetime' => 2592000,
         'path' => '/',
-        'secure' => (
-            isset($_SERVER['HTTPS'])
-            && $_SERVER['HTTPS'] !== 'off'
-        ),
+        'secure' => $isHttps,
         'httponly' => true,
         'samesite' => 'Lax',
     ]);

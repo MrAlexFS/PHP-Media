@@ -845,7 +845,11 @@ function assetUrl(string $path): string
         <div class="now-playing-info">
             <h2 id="nowPanelTitle">Ничего не играет</h2>
             <p id="nowPanelArtist">Выберите трек</p>
-            <button type="button" class="now-playing-add" id="nowPanelAdd" aria-label="Добавить в плейлист">＋</button>
+            <div class="now-playing-actions">
+                <button type="button" class="now-playing-add" id="nowPanelFav" aria-label="Добавить в коллекцию">♡</button>
+                <button type="button" class="now-playing-add" id="nowPanelDownload" aria-label="Скачать трек">↓</button>
+                <button type="button" class="now-playing-add" id="nowPanelAdd" aria-label="Добавить в плейлист">＋</button>
+            </div>
         </div>
         <div class="now-playing-about">
             <h2 class="now-playing-about-title">Об исполнителе</h2>
@@ -924,6 +928,8 @@ function assetUrl(string $path): string
                 <path d="M19 7v9a2 2 0 1 1-2-2"></path>
             </svg>
         </button>
+        <button class="bp-btn bp-small-btn" id="bpDownload" type="button"
+                aria-label="Скачать текущий трек" title="Скачать">↓</button>
         <button class="bp-expand" id="bpExpand" type="button"
                 aria-label="Развернуть плеер" title="Развернуть плеер">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none"

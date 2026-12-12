@@ -187,12 +187,12 @@
             }
 
             if (mode === 'login') {
-                window.location.assign(safeRedirect());
+                window.location.replace(payload.redirect || safeRedirect());
                 return;
             }
 
             if (payload.status === 'registered') {
-                window.location.assign(safeRedirect());
+                window.location.replace(payload.redirect || safeRedirect());
                 return;
             }
 
@@ -249,9 +249,15 @@
 
     document.addEventListener('varo:captcha-v2', function () {
         var button = document.getElementById('authSubmit');
-        if (button && button.disabled) {
+        var token = window.VARO_RECAPTCHA && typeof window.VARO_RECAPTCHA.getResponse === 'function'
+            ? window.VARO_RECAPTCHA.getResponse()
+            : '';
+
+        if (!token && button && button.disabled) {
             setBusy(button, false);
             setError('captcha', 'Отметьте «Я не робот», чтобы продолжить.');
+        } else if (token) {
+            setError('captcha', '');
         }
     });
 
@@ -291,7 +297,7 @@
                     return;
                 }
                 if (data.status === 'registered' || data.status === 'email_verified') {
-                    window.location.assign(safeRedirect());
+                    window.location.replace(data.redirect || safeRedirect());
                     return;
                 }
                 setError('code', data.error || 'Не удалось подтвердить код.');

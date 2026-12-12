@@ -87,7 +87,17 @@ if ($method === 'POST') {
     $stmt = $pdo->prepare(
         'INSERT INTO listening_history
          (user_id, track_key, source, title, artist, album, cover_url, duration, audio_url, played_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())'
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+         ON DUPLICATE KEY UPDATE
+             id = LAST_INSERT_ID(id),
+             source = VALUES(source),
+             title = VALUES(title),
+             artist = VALUES(artist),
+             album = VALUES(album),
+             cover_url = VALUES(cover_url),
+             duration = VALUES(duration),
+             audio_url = VALUES(audio_url),
+             played_at = NOW()'
     );
     $stmt->execute([
         $userId,

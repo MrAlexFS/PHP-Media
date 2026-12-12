@@ -126,12 +126,16 @@ unset($_SESSION['login_attempts']);
 $_SESSION['user_id'] = (int) $user['id'];
 $_SESSION['session_version'] = (int) ($user['session_version'] ?? 0);
 $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+$csrf = (string) $_SESSION['csrf_token'];
+
+session_write_close();
 
 jsonOut([
     'status' => 'logged_in',
     'message' => 'Добро пожаловать!',
     'authenticated' => true,
-    'csrf' => $_SESSION['csrf_token'],
+    'redirect' => '/',
+    'csrf' => $csrf,
     'user' => [
         'id' => (int) $user['id'],
         'username' => (string) $user['username'],

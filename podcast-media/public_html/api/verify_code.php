@@ -157,14 +157,17 @@ if ($type === 'email_reg') {
             $_SESSION['user_id'] = $userId;
             $_SESSION['session_version'] = 0;
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+            $csrf = (string) $_SESSION['csrf_token'];
             unset($_SESSION['pending_registration']);
+            session_write_close();
 
             echo json_encode([
                 'status' => 'registered',
                 'message' => 'Регистрация завершена!',
                 'user_id' => $userId,
                 'authenticated' => true,
-                'csrf' => $_SESSION['csrf_token'],
+                'redirect' => '/',
+                'csrf' => $csrf,
                 'user' => [
                     'id' => $userId,
                     'username' => $username,
@@ -238,13 +241,16 @@ if ($type === 'phone_reg') {
 
         // Очищаем pending
         unset($_SESSION['pending_registration']);
+        $csrf = (string) $_SESSION['csrf_token'];
+        session_write_close();
 
         echo json_encode([
             'status' => 'registered',
             'message' => 'Регистрация завершена!',
             'user_id' => $userId,
             'authenticated' => true,
-            'csrf' => $_SESSION['csrf_token'],
+            'redirect' => '/',
+            'csrf' => $csrf,
             'user' => [
                 'id' => $userId,
                 'username' => (string) $pending['username'],

@@ -27,3 +27,5 @@ podcast-media/public_html/uploads/
 *.log
 db2.sql
 
+
+podcast-media/storage/sessions/

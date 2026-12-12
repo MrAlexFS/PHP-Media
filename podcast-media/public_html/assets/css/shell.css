@@ -3736,3 +3736,22 @@ body:not(.guest-mode) .app-layout.has-bottom-player {
     background: #181818;
     color: #b3b3b3;
 }
+.track-row-played {
+    flex: 0 0 auto;
+    color: #8f8f99;
+    font-size: 10px;
+    white-space: nowrap;
+}
+.now-playing-actions {
+    position: absolute;
+    right: 0;
+    bottom: 8px;
+    display: flex;
+    gap: 4px;
+}
+
+.now-playing-actions .now-playing-add {
+    position: static;
+    right: auto;
+    bottom: auto;
+}

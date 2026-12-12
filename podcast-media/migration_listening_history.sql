@@ -13,5 +13,6 @@ CREATE TABLE IF NOT EXISTS listening_history (
     played_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_history_user_time (user_id, played_at),
+    UNIQUE KEY uq_history_user_track (user_id, track_key),
     KEY idx_history_track (user_id, track_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

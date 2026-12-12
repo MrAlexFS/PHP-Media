@@ -9,6 +9,7 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
+require_once dirname(__DIR__, 2) . '/app/Services/TrackCatalogService.php';
 
 requireMethod('POST');
 $user = requireAuth($pdo);
@@ -21,10 +22,11 @@ $playlistId = intParam($data, 'playlist_id', 1);
 $trackId = intParam($data, 'track_id', 1);
 
 $source = strtolower(trim((string) ($data['source'] ?? 'yandex')));
-$externalId = trim((string) ($data['external_id'] ?? ''));
-$isExternal = $externalId !== ''
-    && preg_match('/\A\d+\z/', $externalId) === 1
-    && $source === 'yandex';
+$catalog = new TrackCatalogService();
+$external = $catalog->externalPayload($data);
+$isExternal = $external !== null;
+$externalId = $isExternal ? (string) $external['external_id'] : '';
+$source = $isExternal ? (string) $external['source'] : $source;
 
 if ($playlistId === null || (!$isExternal && $trackId === null)) {
     jsonFail(422, 'Не указан плейлист или трек.');
@@ -53,16 +55,16 @@ if (
 
 if ($isExternal) {
     if ($action === 'add') {
-        $title = clip((string) ($data['title'] ?? ''), 200);
-        $artist = clip((string) ($data['artist'] ?? ''), 200);
+        $title = $external['title'];
+        $artist = $external['artist'];
 
         if ($title === '' || $artist === '') {
             jsonFail(422, 'Недостаточно данных о треке.');
         }
 
-        $album = clip((string) ($data['album'] ?? ''), 200);
-        $cover = clip((string) ($data['cover'] ?? ''), 500);
-        $duration = intParam($data, 'duration', 0) ?? 0;
+        $album = $external['album'];
+        $cover = $external['cover'];
+        $duration = $external['duration'];
 
         $stmt = $pdo->prepare(
             'SELECT COALESCE(MAX(sort_order), 0) AS max_order

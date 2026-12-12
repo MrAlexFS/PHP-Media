@@ -109,8 +109,12 @@
     function waitForV2(reset) {
         return loadScript().then(function (grecaptcha) {
             return renderV2().then(function (id) {
-                if (reset && id !== null) {
-                    v2Token = '';
+                if (id !== null && typeof grecaptcha.getResponse === 'function') {
+                    var current = grecaptcha.getResponse(id) || '';
+                    if (current) v2Token = current;
+                }
+
+                if (reset && id !== null && !v2Token) {
                     grecaptcha.reset(id);
                 }
 
@@ -226,10 +230,24 @@
             });
     }
 
+    function getResponse() {
+        if (widgetId !== null && window.grecaptcha
+            && typeof window.grecaptcha.getResponse === 'function') {
+            try {
+                return window.grecaptcha.getResponse(widgetId) || v2Token;
+            } catch (error) {
+                // ignore
+            }
+        }
+
+        return v2Token;
+    }
+
     window.VARO_RECAPTCHA = {
         config: config,
         ensure: ensure,
         guard: guard,
+        getResponse: getResponse,
         showV2: function () {
             return waitForV2(true).catch(function () { return ''; });
         }

@@ -110,20 +110,36 @@ if ($method === 'GET') {
 
         foreach ($externalStmt->fetchAll() as $row) {
             $externalId = (string) $row['external_id'];
+            $externalSource = strtolower((string) $row['source']);
+            $query = ['source' => $externalSource];
+
+            if ($externalSource === 'vk' && str_contains($externalId, '_')) {
+                [$ownerId, $audioId] = explode('_', $externalId, 2);
+                $query['id'] = $audioId;
+                $query['owner_id'] = $ownerId;
+            } else {
+                $query['id'] = $externalId;
+            }
+
+            $query['title'] = (string) $row['title'];
+            $query['artist'] = (string) $row['artist'];
+            $query['duration'] = (int) ($row['duration_seconds'] ?? 0);
+            $streamUrl = 'stream_remote.php?' . http_build_query($query);
 
             $tracks[] = [
-                'id' => 'ya_' . $externalId,
-                'uid' => 'ya_' . $externalId,
-                'trackId' => $externalId,
-                'source' => (string) $row['source'],
+                'id' => $externalSource . '_' . $externalId,
+                'uid' => $externalSource . '_' . $externalId,
+                'trackId' => $query['id'],
+                'ownerId' => $query['owner_id'] ?? '',
+                'source' => $externalSource,
                 'title' => (string) $row['title'],
                 'author' => (string) $row['artist'],
                 'artist' => (string) $row['artist'],
                 'album' => (string) ($row['album'] ?? ''),
                 'duration' => (int) ($row['duration_seconds'] ?? 0),
                 'cover' => (string) ($row['cover'] ?? ''),
-                'audio' => 'stream_remote.php?id=' . rawurlencode($externalId),
-                'download' => 'stream_remote.php?id=' . rawurlencode($externalId) . '&dl=1',
+                'audio' => $streamUrl,
+                'download' => $streamUrl . '&dl=1',
                 'sort_order' => (int) $row['sort_order'],
                 'plays' => 0,
             ];

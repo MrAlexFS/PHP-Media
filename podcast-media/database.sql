@@ -392,6 +392,7 @@ audio_url VARCHAR(2000) NOT NULL DEFAULT '',
 played_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 PRIMARY KEY (id),
 KEY idx_history_user_time (user_id, played_at),
+UNIQUE KEY uq_history_user_track (user_id, track_key),
 KEY idx_history_track (user_id, track_key),
 CONSTRAINT fk_history_user FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB

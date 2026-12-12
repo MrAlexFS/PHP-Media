@@ -735,6 +735,35 @@
         return Number.isInteger(numeric) && numeric > 0 ? numeric : null;
     }
 
+    function externalTrackPayload(track) {
+        if (!track) return null;
+
+        const source = String(track.source || (isYandexTrack(track) ? 'yandex' : '')).toLowerCase();
+        const rawUid = String(track.uid || track.id || '');
+
+        if (source === 'yandex') {
+            const id = yandexTrackId(track);
+            return id !== '' ? { source: 'yandex', external_id: id } : null;
+        }
+
+        if (source === 'spotify') {
+            const id = String(track.trackId || rawUid)
+                .replace(/^sp_(track_)?/, '');
+            return /^[A-Za-z0-9]{10,30}$/.test(id)
+                ? { source: 'spotify', external_id: id }
+                : null;
+        }
+
+        if (source === 'vk') {
+            const ownerId = String(track.ownerId || '');
+            const audioId = String(track.trackId || rawUid.replace(/^vk_-?\d+_/, ''));
+            const id = ownerId !== '' ? ownerId + '_' + audioId : rawUid.replace(/^vk_/, '');
+            return /^-?\d+_\d+$/.test(id) ? { source: 'vk', external_id: id } : null;
+        }
+
+        return null;
+    }
+
     /** Безопасное имя файла для скачивания. */
     function safeFileName(value) {
         return String(value || '')
@@ -1443,13 +1472,13 @@
 
     // ==================== ОТРИСОВКА СПИСКА ====================
 
-    function renderTrackRows(container, tracks) {
+    function renderTrackRows(container, tracks, options) {
         container.textContent = '';
 
         const fragment = document.createDocumentFragment();
 
         tracks.forEach(function (track, index) {
-            const row = renderTrackRow(track, index, tracks);
+            const row = renderTrackRow(track, index, tracks, options);
             row._trackData = track;
             row._queueData = tracks;
             row._queueIndex = index;
@@ -1459,7 +1488,7 @@
         container.appendChild(fragment);
     }
 
-    function renderTrackRow(track, index, queue) {
+    function renderTrackRow(track, index, queue, options) {
         const isYa = isYandexTrack(track);
         const row = el('div', 'track-row');
         const rowUid = String(track.uid || track.id);
@@ -1572,6 +1601,13 @@
         }
 
         row.appendChild(info);
+
+        const playedAt = track.played_at
+            || (options && options.playedAt ? options.playedAt[track.uid || track.id] : '');
+
+        if (playedAt) {
+            row.appendChild(el('div', 'track-row-played', historyDateLabel(playedAt)));
+        }
 
         row.appendChild(el(
             'div',
@@ -3880,6 +3916,14 @@
             const uid = state.track.uid || ('db_' + state.track.id);
             bpFav.classList.toggle('is-fav', state.favorites.has(uid));
         }
+
+        const nowPanelFav = document.getElementById('nowPanelFav');
+        if (nowPanelFav && state.track) {
+            const uid = state.track.uid || ('db_' + state.track.id);
+            const active = state.favorites.has(uid);
+            nowPanelFav.classList.toggle('is-fav', active);
+            nowPanelFav.textContent = active ? '♥' : '♡';
+        }
     }
 
     // ==================== ПЛЕЙЛИСТЫ ====================
@@ -4100,18 +4144,10 @@
         errorBox.textContent = '';
 
         const body = { action: 'add', playlist_id: playlistId };
+        const external = externalTrackPayload(track);
 
-        if (isYandexTrack(track)) {
-            const trackId = yandexTrackId(track);
-
-            if (trackId === '') {
-                errorBox.textContent = 'Не удалось определить трек Яндекс.Музыки.';
-                return;
-            }
-
-            Object.assign(body, {
-                source: 'yandex',
-                external_id: trackId,
+        if (external) {
+            Object.assign(body, external, {
                 title: track.title || '',
                 artist: track.artist || track.author || '',
                 album: track.album || track.podcast || '',
@@ -4120,6 +4156,11 @@
             });
         } else {
             body.track_id = trackNumericId(track);
+        }
+
+        if (!body.track_id && !body.external_id) {
+            errorBox.textContent = 'Не удалось определить трек для добавления.';
+            return;
         }
 
         try {
@@ -4502,66 +4543,24 @@
         const list = document.getElementById('historyList');
         if (!list) return;
 
-        const queue = items
-            .filter(function (item) { return item.audio; })
-            .map(function (item) {
-                return {
-                    uid: 'history_' + item.id,
-                    id: item.id,
-                    source: item.source,
-                    title: item.title,
-                    artist: item.artist,
-                    author: item.artist,
-                    album: item.album,
-                    cover: item.cover,
-                    duration: item.duration,
-                    audio: item.audio,
-                    isPodcast: Number(item.duration) > 1200
-                };
-            });
-
-        list.textContent = '';
-
-        items.forEach(function (item) {
-            const row = el('div', 'history-row');
-            row.tabIndex = 0;
-
-            const coverWrap = el('div', 'history-cover-wrap');
-            const cover = coverImage();
-            cover.src = safeMediaUrl(item.cover, 'assets/img/cover-default.svg');
-            cover.alt = '';
-            cover.addEventListener('error', function () {
-                cover.src = 'assets/img/cover-default.svg';
-            });
-            coverWrap.appendChild(cover);
-
-            const quickPlay = el('span', 'history-cover-play', '▶');
-            quickPlay.setAttribute('role', 'button');
-            quickPlay.setAttribute('tabindex', '0');
-            quickPlay.setAttribute('aria-label', 'Воспроизвести трек');
-            quickPlay.addEventListener('click', function (event) {
-                event.stopPropagation();
-                const index = queue.findIndex(function (track) { return track.uid === 'history_' + item.id; });
-                if (index >= 0) playQueue(queue, index);
-            });
-            coverWrap.appendChild(quickPlay);
-            row.appendChild(coverWrap);
-
-            const copy = el('div', 'history-copy');
-            copy.appendChild(el('strong', '', item.title || 'Без названия'));
-            copy.appendChild(el('small', '', item.artist || 'Неизвестный исполнитель'));
-            row.appendChild(copy);
-
-            const when = el('span', 'history-time', historyDateLabel(item.played_at));
-            row.appendChild(when);
-
-            row.addEventListener('click', function () {
-                const index = queue.findIndex(function (track) { return track.uid === 'history_' + item.id; });
-                if (index >= 0) playQueue(queue, index);
-            });
-
-            list.appendChild(row);
+        const tracks = items.map(function (item) {
+            return {
+                uid: item.track_key || ('history_' + item.id),
+                id: item.track_key || item.id,
+                source: item.source,
+                title: item.title,
+                artist: item.artist,
+                author: item.artist,
+                album: item.album,
+                cover: item.cover,
+                duration: item.duration,
+                audio: item.audio,
+                played_at: item.played_at,
+                isPodcast: Number(item.duration) > 1200
+            };
         });
+
+        renderTrackRows(list, tracks, { history: true });
     }
 
     function initHistoryControls() {
@@ -4836,6 +4835,12 @@
         document.getElementById('nowPanelAdd')?.addEventListener('click', function () {
             if (state.track) openPlaylistPicker(state.track);
         });
+        document.getElementById('nowPanelFav')?.addEventListener('click', function () {
+            if (state.track) toggleFavorite(state.track);
+        });
+        document.getElementById('nowPanelDownload')?.addEventListener('click', function () {
+            if (state.track) downloadTrack(state.track, this);
+        });
 
         document.querySelectorAll('#fsVisControls .vis-btn[data-vis]').forEach(function (button) {
             button.addEventListener('click', function () {
@@ -5030,6 +5035,10 @@
         });
         document.getElementById('bpFav').addEventListener('click', function () {
             if (state.track) toggleFavorite(state.track);
+        });
+
+        document.getElementById('bpDownload')?.addEventListener('click', function () {
+            if (state.track) downloadTrack(state.track, this);
         });
 
         // Добавление в плейлист из панелей.
