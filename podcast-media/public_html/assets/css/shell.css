@@ -3755,3 +3755,110 @@ body:not(.guest-mode) .app-layout.has-bottom-player {
     right: auto;
     bottom: auto;
 }
+.track-row-album {
+    margin-top: 0;
+    color: #b3b3b3;
+    font-size: 13px;
+    opacity: 1;
+}
+.detail-skeleton {
+    padding: 8px 0 24px;
+}
+
+.detail-skeleton-hero {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    margin: 12px 0 28px;
+}
+
+.detail-skeleton-cover {
+    width: 180px;
+    height: 180px;
+    flex: 0 0 180px;
+    border-radius: 8px;
+}
+
+.detail-skeleton-copy {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.detail-skeleton-line {
+    width: 100%;
+    height: 13px;
+    border-radius: 4px;
+}
+
+.detail-skeleton-line--wide {
+    width: 46%;
+    height: 30px;
+}
+
+.detail-skeleton-line--short {
+    width: 27%;
+}
+
+.detail-skeleton-line--time {
+    width: 34px;
+    flex: 0 0 34px;
+}
+
+.detail-skeleton-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 8px;
+}
+
+.detail-skeleton-dot {
+    width: 16px;
+    height: 12px;
+    flex: 0 0 16px;
+    border-radius: 3px;
+}
+
+.detail-skeleton-cover-sm {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    border-radius: 5px;
+}
+
+.detail-skeleton-row-copy {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+@media (max-width: 700px) {
+    .detail-skeleton-cover {
+        width: 120px;
+        height: 120px;
+        flex-basis: 120px;
+    }
+}
+@media (min-width: 861px) {
+    .bp-left {
+        width: 330px;
+    }
+}
+
+.queue-download {
+    flex: 0 0 auto;
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: #b3b3b3;
+    cursor: pointer;
+    font-size: 17px;
+}
+
+.queue-download:hover {
+    color: #fff;
+}

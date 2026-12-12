@@ -846,9 +846,9 @@ function assetUrl(string $path): string
             <h2 id="nowPanelTitle">Ничего не играет</h2>
             <p id="nowPanelArtist">Выберите трек</p>
             <div class="now-playing-actions">
-                <button type="button" class="now-playing-add" id="nowPanelFav" aria-label="Добавить в коллекцию">♡</button>
-                <button type="button" class="now-playing-add" id="nowPanelDownload" aria-label="Скачать трек">↓</button>
                 <button type="button" class="now-playing-add" id="nowPanelAdd" aria-label="Добавить в плейлист">＋</button>
+                <button type="button" class="now-playing-add" id="nowPanelDownload" aria-label="Скачать трек">↓</button>
+                <button type="button" class="now-playing-add" id="nowPanelFav" aria-label="Добавить в коллекцию">♡</button>
             </div>
         </div>
         <div class="now-playing-about">
@@ -867,10 +867,12 @@ function assetUrl(string $path): string
             <div class="bp-title" id="bpTitle">Трек</div>
             <div class="bp-artist" id="bpArtist">Исполнитель</div>
         </div>
-        <button class="bp-btn bp-small-btn" id="bpFav" type="button"
-                aria-label="Добавить в коллекцию" title="В коллекцию" data-i18n-title="player.favorite">♥</button>
         <button class="bp-btn bp-small-btn" id="bpAddBtn" type="button"
                 aria-label="Добавить в плейлист" title="В плейлист" data-i18n-title="player.add">＋</button>
+        <button class="bp-btn bp-small-btn" id="bpDownload" type="button"
+                aria-label="Скачать текущий трек" title="Скачать">↓</button>
+        <button class="bp-btn bp-small-btn" id="bpFav" type="button"
+                aria-label="Добавить в коллекцию" title="В коллекцию" data-i18n-title="player.favorite">♥</button>
     </div>
 
     <div class="bp-center">
@@ -928,8 +930,6 @@ function assetUrl(string $path): string
                 <path d="M19 7v9a2 2 0 1 1-2-2"></path>
             </svg>
         </button>
-        <button class="bp-btn bp-small-btn" id="bpDownload" type="button"
-                aria-label="Скачать текущий трек" title="Скачать">↓</button>
         <button class="bp-expand" id="bpExpand" type="button"
                 aria-label="Развернуть плеер" title="Развернуть плеер">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none"

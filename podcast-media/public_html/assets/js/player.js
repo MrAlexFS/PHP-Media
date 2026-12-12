@@ -364,6 +364,19 @@
 
             item.appendChild(number);
             item.appendChild(title);
+
+            const download = document.createElement('button');
+            download.type = 'button';
+            download.className = 'queue-download';
+            download.setAttribute('aria-label', 'Скачать трек');
+            download.title = 'Скачать';
+            download.textContent = '↓';
+            download.addEventListener('click', function (event) {
+                event.stopPropagation();
+                downloadTrack(track, download);
+            });
+            item.appendChild(download);
+
             list.appendChild(item);
         });
     }
@@ -589,9 +602,18 @@
         return safeMediaUrl(track.cover, 'assets/img/cover-default.svg');
     }
 
+    function normalizeTrackDuration(value) {
+        let duration = Math.max(0, Math.round(Number(value) || 0));
+
+        if (duration > 36000) {
+            duration = Math.round(duration / 1000);
+        }
+
+        return duration;
+    }
+
     function formatDuration(seconds) {
         const total = Math.max(0, Math.floor(Number(seconds) || 0));
-
         if (total >= 3600) {
             const hours = Math.floor(total / 3600);
             const minutes = Math.floor((total % 3600) / 60);
@@ -1051,6 +1073,32 @@
             : 'linear-gradient(90deg, rgba(12,12,16,.88), rgba(12,12,16,.55))';
     }
 
+    function detailSkeleton() {
+        const wrap = el('div', 'detail-skeleton');
+        const hero = el('div', 'detail-skeleton-hero');
+        hero.appendChild(el('div', 'skeleton-block detail-skeleton-cover'));
+        const copy = el('div', 'detail-skeleton-copy');
+        copy.appendChild(el('div', 'skeleton-block detail-skeleton-line detail-skeleton-line--wide'));
+        copy.appendChild(el('div', 'skeleton-block detail-skeleton-line'));
+        copy.appendChild(el('div', 'skeleton-block detail-skeleton-line detail-skeleton-line--short'));
+        hero.appendChild(copy);
+        wrap.appendChild(hero);
+
+        for (let i = 0; i < 8; i += 1) {
+            const row = el('div', 'detail-skeleton-row');
+            row.appendChild(el('div', 'skeleton-block detail-skeleton-dot'));
+            row.appendChild(el('div', 'skeleton-block detail-skeleton-cover-sm'));
+            const titles = el('div', 'detail-skeleton-row-copy');
+            titles.appendChild(el('div', 'skeleton-block detail-skeleton-line'));
+            titles.appendChild(el('div', 'skeleton-block detail-skeleton-line detail-skeleton-line--short'));
+            row.appendChild(titles);
+            row.appendChild(el('div', 'skeleton-block detail-skeleton-line detail-skeleton-line--time'));
+            wrap.appendChild(row);
+        }
+
+        return wrap;
+    }
+
     async function renderDetailPage(type, source, id, fallback) {
         const container = document.getElementById('view-detail');
         if (!container) return;
@@ -1058,6 +1106,9 @@
         switchView('detail');
         container.textContent = '';
         document.querySelector('.main-content')?.scrollTo({ top: 0 });
+
+        const skeleton = detailSkeleton();
+        container.appendChild(skeleton);
 
         const params = new URLSearchParams(window.location.search);
         const name = params.get('name') || '';
@@ -1110,6 +1161,8 @@
         const detailSubtitleNode = block.hero.querySelector('.detail-subtitle');
         const detailCoverNode = block.hero.querySelector('img');
 
+        skeleton.remove();
+
         if (detailTitleNode) detailTitleNode.textContent = title;
         if (detailSubtitleNode) detailSubtitleNode.textContent = subtitle || 'VARO SOUND';
         if (detailCoverNode && cover) detailCoverNode.src = safeMediaUrl(cover, 'assets/img/cover-default.svg');
@@ -1130,27 +1183,7 @@
 
         const trackLimit = type === 'artist' ? 10 : 20;
 
-        tracks.slice(0, trackLimit).forEach(function (track, index) {
-            const row = el('div', 'detail-track-row');
-            row.appendChild(el('span', 'num', String(index + 1)));
-            const image = coverImage();
-            image.src = safeMediaUrl(track.coverSmall || track.cover, 'assets/img/cover-default.svg');
-            row.appendChild(image);
-            const titleNode = el('span', 'name', track.title || 'Без названия');
-            if (track.explicit) titleNode.appendChild(el('span', 'explicit-badge', 'E'));
-            row.appendChild(titleNode);
-            row.appendChild(el('span', 'album', track.album || ''));
-            row.appendChild(el('span', 'time', formatDuration(track.duration || 0)));
-            const add = el('button', '', '＋');
-            add.type = 'button';
-            add.addEventListener('click', function () { openPlaylistPicker(track); });
-            row.appendChild(add);
-            row.addEventListener('click', function (event) {
-                if (event.target.closest('button')) return;
-                playQueue(tracks, index);
-            });
-            list.appendChild(row);
-        });
+        renderTrackRows(list, tracks.slice(0, trackLimit));
 
         if (tracks.length === 0) {
             list.appendChild(el('p', 'detail-empty', 'Треки не найдены.'));
@@ -1540,6 +1573,12 @@
 
         info.appendChild(titleLine);
 
+        const albumLine = track.album || track.podcast;
+
+        if (albumLine && albumLine !== track.title) {
+            info.appendChild(el('div', 'track-row-album', albumLine));
+        }
+
         const artistName = track.author || track.artist || 'VARO SOUND';
         const artistLine = el('div', 'track-row-artist', artistName);
 
@@ -1552,12 +1591,6 @@
         }
 
         info.appendChild(artistLine);
-
-        const albumLine = track.album || track.podcast;
-
-        if (isYa && albumLine && albumLine !== track.title) {
-            info.appendChild(el('div', 'track-row-album', albumLine));
-        }
 
         if (isYa && track.description) {
             const description = String(track.description).trim();
@@ -3788,21 +3821,23 @@
             if (empty) empty.classList.add('hidden');
 
             const tracks = rows.map(function (row) {
-                const match = /^db_(\d+)$/.exec(String(row.track_id));
-                const yaMatch = /^ya_(\d+)$/.exec(String(row.track_id));
-                const numericId = match ? Number(match[1]) : row.track_id;
+                const rawId = String(row.track_id || '');
+                const match = /^db_(\d+)$/.exec(rawId);
+                const externalMatch = /^(ya|sp|vk)_(.+)$/.exec(rawId);
+                const sourceMap = { ya: 'yandex', sp: 'spotify', vk: 'vk' };
+                const numericId = match ? Number(match[1]) : rawId;
 
                 return {
                     id: numericId,
-                    uid: row.track_id,
-                    trackId: yaMatch ? yaMatch[1] : '',
-                    source: yaMatch ? 'yandex' : 'local',
+                    uid: rawId,
+                    trackId: externalMatch ? externalMatch[2] : '',
+                    source: externalMatch ? sourceMap[externalMatch[1]] : 'local',
                     title: row.track_title,
                     author: row.track_artist,
                     artist: row.track_artist,
                     audio: row.track_audio,
                     cover: row.track_cover,
-                    duration: 0
+                    duration: normalizeTrackDuration(row.duration)
                 };
             });
 
@@ -3827,7 +3862,8 @@
                     track_title: track.title || '',
                     track_artist: artist,
                     track_audio: track.audio || '',
-                    track_cover: track.cover || ''
+                    track_cover: track.cover || '',
+                    duration: normalizeTrackDuration(track.duration)
                 }
             });
 
@@ -3977,6 +4013,15 @@
     }
 
     async function openPlaylist(playlistId) {
+        const detail = document.getElementById('playlistDetail');
+        const list = document.getElementById('playlistTracksList');
+
+        if (detail) detail.classList.remove('hidden');
+        if (list) {
+            list.textContent = '';
+            list.appendChild(detailSkeleton());
+        }
+
         try {
             const data = await api('api/playlists.php?id=' + encodeURIComponent(playlistId));
             const playlist = data.playlist;
@@ -3987,13 +4032,11 @@
                 (playlist.description || 'Без описания')
                 + (playlist.is_public ? ' · публичный' : ' · приватный');
 
-            const detail = document.getElementById('playlistDetail');
             detail.classList.remove('hidden');
 
             const deleteBtn = document.getElementById('playlistDelete');
             deleteBtn.classList.toggle('hidden', !playlist.is_owner);
 
-            const list = document.getElementById('playlistTracksList');
             list.textContent = '';
 
             const tracks = (data.tracks || []).map(function (track) {
@@ -4047,16 +4090,21 @@
                 if (tracks.length > 0) playQueue(tracks, 0);
             };
         } catch (error) {
+            if (list) {
+                list.textContent = '';
+                list.appendChild(el('p', 'form-error', error.message));
+            }
             console.warn(error.message);
         }
     }
 
     function playlistTrackBody(action, playlistId, track) {
         const body = { action: action, playlist_id: playlistId };
+        const external = externalTrackPayload(track);
 
-        if (isYandexTrack(track)) {
-            body.source = 'yandex';
-            body.external_id = yandexTrackId(track);
+        if (external) {
+            body.source = external.source;
+            body.external_id = external.external_id;
         } else {
             body.track_id = trackNumericId(track);
         }
