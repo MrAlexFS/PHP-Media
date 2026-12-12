@@ -1280,7 +1280,7 @@
         try {
             const data = await api('api/playlists.php?id=' + encodeURIComponent(id));
             const playlist = data.playlist || {};
-            const tracks = playlist.tracks || [];
+            const tracks = data.tracks || playlist.tracks || [];
             const block = detailHeader(
                 'Плейлист',
                 playlist.name || 'Плейлист',
