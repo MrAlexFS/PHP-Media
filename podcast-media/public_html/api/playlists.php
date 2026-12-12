@@ -11,6 +11,9 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
+require_once dirname(__DIR__, 2) . '/app/Services/PlaylistCoverService.php';
+
+$coverService = new PlaylistCoverService();
 
 $user = requireAuth($pdo);
 $method = requireMethod('GET', 'POST');
@@ -21,7 +24,7 @@ $method = requireMethod('GET', 'POST');
 function assertPlaylistOwner(PDO $pdo, int $playlistId, array $user): array
 {
     $stmt = $pdo->prepare(
-        'SELECT id, user_id, name, description, is_public
+        'SELECT id, user_id, name, description, cover_path, is_public
          FROM playlists
          WHERE id = :id
          LIMIT 1'
@@ -151,6 +154,7 @@ if ($method === 'GET') {
                 'id' => (int) $playlist['id'],
                 'name' => (string) $playlist['name'],
                 'description' => (string) ($playlist['description'] ?? ''),
+                'cover' => $coverService->url($playlist['cover_path'] ?? null, (int) $playlist['id']),
                 'is_public' => (int) $playlist['is_public'],
                 'is_owner' => (int) $playlist['user_id'] === (int) $user['id'],
             ],
@@ -166,6 +170,7 @@ if ($method === 'GET') {
                  p.id,
                  p.name,
                  p.description,
+                 p.cover_path,
                  p.is_public,
                  p.created_at,
                  u.username,
@@ -192,6 +197,7 @@ if ($method === 'GET') {
                  p.id,
                  p.name,
                  p.description,
+                 p.cover_path,
                  p.is_public,
                  p.created_at,
                  NULL AS username,
@@ -225,6 +231,7 @@ if ($method === 'GET') {
             'id' => (int) $row['id'],
             'name' => (string) $row['name'],
             'description' => (string) ($row['description'] ?? ''),
+            'cover' => $coverService->url($row['cover_path'] ?? null, (int) $row['id']),
             'is_public' => (int) $row['is_public'],
             'tracks_count' => (int) $row['tracks_count'],
             'owner' => $owner,
@@ -277,6 +284,18 @@ if ($action === 'create') {
     ]);
 
     $newId = (int) $pdo->lastInsertId();
+    $coverName = null;
+
+    if (!empty($data['cover_data'])) {
+        $coverName = $coverService->saveDataUri((string) $data['cover_data'], $newId);
+
+        if ($coverName !== null) {
+            $coverStmt = $pdo->prepare(
+                'UPDATE playlists SET cover_path = :cover WHERE id = :id'
+            );
+            $coverStmt->execute(['cover' => $coverName, 'id' => $newId]);
+        }
+    }
 
     jsonOut([
         'status' => 'ok',
@@ -284,6 +303,7 @@ if ($action === 'create') {
             'id' => $newId,
             'name' => $name,
             'description' => $description,
+            'cover' => $coverService->url($coverName, $newId),
             'is_public' => $isPublic,
         ],
     ], 201);
@@ -303,6 +323,12 @@ if ($action === 'update' || $action === 'delete') {
     }
 
     if ($action === 'delete') {
+        $coverService->delete(
+            isset($playlist['cover_path']) && is_string($playlist['cover_path'])
+                ? $playlist['cover_path']
+                : null
+        );
+
         $stmt = $pdo->prepare(
             'DELETE FROM playlists WHERE id = :id AND user_id = :user_id'
         );
@@ -328,15 +354,31 @@ if ($action === 'update' || $action === 'delete') {
         jsonFail(422, 'Название плейлиста обязательно.');
     }
 
+    $coverName = $playlist['cover_path'] ?? null;
+
+    if (!empty($data['remove_cover'])) {
+        $coverService->delete(is_string($coverName) ? $coverName : null);
+        $coverName = null;
+    } elseif (!empty($data['cover_data'])) {
+        $newCover = $coverService->saveDataUri((string) $data['cover_data'], $playlistId);
+
+        if ($newCover !== null) {
+            $coverService->delete(is_string($coverName) ? $coverName : null);
+            $coverName = $newCover;
+        }
+    }
+
     $stmt = $pdo->prepare(
         'UPDATE playlists
-         SET name = :name, description = :description, is_public = :is_public
+         SET name = :name, description = :description, cover_path = :cover,
+             is_public = :is_public
          WHERE id = :id AND user_id = :user_id'
     );
 
     $stmt->execute([
         'name' => $name,
         'description' => $description !== '' ? $description : null,
+        'cover' => $coverName,
         'is_public' => $isPublic,
         'id' => $playlistId,
         'user_id' => (int) $user['id'],
@@ -346,6 +388,7 @@ if ($action === 'update' || $action === 'delete') {
         'id' => $playlistId,
         'name' => $name,
         'description' => $description,
+        'cover' => $coverService->url(is_string($coverName) ? $coverName : null, $playlistId),
         'is_public' => $isPublic,
     ]]);
 }

@@ -793,22 +793,10 @@ function assetUrl(string $path): string
 
         <!-- ВКЛАДКА: ПЛЕЙЛИСТЫ -->
         <div id="view-playlists" class="view-container hidden">
-            <h2 class="page-title">Плейлисты</h2>
-
-            <section class="panel-inline">
-                <form id="playlistForm" class="inline-playlist-form">
-                    <input id="playlistName" type="text" maxlength="100" required aria-label="Название плейлиста"
-                           placeholder="Название плейлиста">
-                    <input id="playlistDescription" type="text" maxlength="500" aria-label="Описание плейлиста"
-                           placeholder="Описание (необязательно)">
-                    <label class="checkbox-label">
-                        <input id="playlistPublic" type="checkbox">
-                        Публичный
-                    </label>
-                    <button class="btn" type="submit">Создать</button>
-                </form>
-                <div id="playlistError" class="form-error"></div>
-            </section>
+            <div class="playlist-page-head">
+                <h2 class="page-title">Плейлисты</h2>
+                <button class="btn" id="playlistCreateBtn" type="button">Создать плейлист</button>
+            </div>
 
             <div id="playlistsList" class="playlists-grid"></div>
 
@@ -823,6 +811,7 @@ function assetUrl(string $path): string
                     </div>
                     <div class="playlist-detail-actions">
                         <button class="btn" id="playlistPlayAll" type="button">Слушать</button>
+                        <button class="btn btn-secondary" id="playlistEditBtn" type="button">Изменить</button>
                         <button class="btn btn-danger" id="playlistDelete" type="button">
                             Удалить
                         </button>
@@ -976,6 +965,44 @@ function assetUrl(string $path): string
         <button class="btn btn-secondary" id="playlistPickCreate" type="button">
             Создать новый плейлист
         </button>
+    </div>
+</div>
+
+<div class="modal-overlay hidden" id="playlistEditOverlay">
+    <div class="modal-card playlist-edit-modal">
+        <div class="modal-head">
+            <h3 id="playlistEditTitle" style="color: #fd70d7;">Создать плейлист</h3>
+            <button class="modal-close" id="playlistEditClose" type="button" aria-label="Закрыть">×</button>
+        </div>
+        <form id="playlistEditForm">
+            <div class="playlist-cover-editor">
+                <label class="playlist-cover-preview" for="playlistCoverInput">
+                    <img id="playlistCoverPreview" src="assets/img/cover-default.svg" alt="Обложка плейлиста">
+                    <span>Изменить обложку</span>
+                </label>
+                <input id="playlistCoverInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+                <p class="playlist-cover-hint">JPG, PNG или WEBP до 3 МБ</p>
+            </div>
+            <label class="playlist-field">
+                <span>Название *</span>
+                <input id="playlistEditName" type="text" maxlength="100" required
+                       placeholder="Название плейлиста" autocomplete="off">
+            </label>
+            <label class="playlist-field">
+                <span>Описание</span>
+                <textarea id="playlistEditDescription" maxlength="500" rows="3"
+                          placeholder="Описание (необязательно)"></textarea>
+            </label>
+            <label class="checkbox-label playlist-public-label">
+                <input id="playlistEditPublic" type="checkbox">
+                Публичный плейлист
+            </label>
+            <div id="playlistEditError" class="form-error"></div>
+            <div class="playlist-edit-actions">
+                <button class="btn" id="playlistEditSubmit" type="submit">Создать</button>
+                <button class="btn btn-secondary" id="playlistEditCancel" type="button">Отмена</button>
+            </div>
+        </form>
     </div>
 </div>
 

@@ -4007,7 +4007,17 @@
             playlists.forEach(function (playlist) {
                 const card = el('button', 'playlist-card');
                 card.type = 'button';
-                card.appendChild(el('span', 'playlist-card-icon', '🗂️'));
+
+                if (playlist.cover) {
+                    const cover = el('img', 'playlist-card-cover');
+                    cover.src = safeMediaUrl(playlist.cover, 'assets/img/cover-default.svg');
+                    cover.alt = '';
+                    cover.loading = 'lazy';
+                    card.appendChild(cover);
+                } else {
+                    card.appendChild(el('span', 'playlist-card-icon', '🗂️'));
+                }
+
                 card.appendChild(el('span', 'playlist-card-name', playlist.name));
                 card.appendChild(el(
                     'span',
@@ -5271,40 +5281,114 @@
             }
         });
 
-        // Плейлисты.
-        document.getElementById('playlistForm').addEventListener('submit', async function (event) {
+        // Плейлисты: единое модальное окно создания/редактирования.
+        function openPlaylistEditor(playlist) {
+            const overlay = document.getElementById('playlistEditOverlay');
+            const preview = document.getElementById('playlistCoverPreview');
+
+            if (!overlay) return;
+
+            state.editingPlaylist = playlist || null;
+            state.playlistCoverData = '';
+            document.getElementById('playlistEditTitle').textContent = playlist
+                ? 'Изменить плейлист'
+                : 'Создать плейлист';
+            document.getElementById('playlistEditSubmit').textContent = playlist
+                ? 'Сохранить'
+                : 'Создать';
+            document.getElementById('playlistEditName').value = playlist ? playlist.name : '';
+            document.getElementById('playlistEditDescription').value = playlist
+                ? (playlist.description || '')
+                : '';
+            document.getElementById('playlistEditPublic').checked = Boolean(playlist && playlist.is_public);
+            document.getElementById('playlistEditError').textContent = '';
+            preview.src = playlist && playlist.cover
+                ? safeMediaUrl(playlist.cover, 'assets/img/cover-default.svg')
+                : 'assets/img/cover-default.svg';
+            document.getElementById('playlistCoverInput').value = '';
+            overlay.classList.remove('hidden');
+            window.setTimeout(function () {
+                document.getElementById('playlistEditName')?.focus();
+            }, 50);
+        }
+
+        function closePlaylistEditor() {
+            document.getElementById('playlistEditOverlay')?.classList.add('hidden');
+            state.editingPlaylist = null;
+            state.playlistCoverData = '';
+            state.pickerTrack = null;
+        }
+
+        document.getElementById('playlistCoverInput')?.addEventListener('change', function () {
+            const file = this.files && this.files[0];
+            const errorBox = document.getElementById('playlistEditError');
+
+            if (!file) return;
+
+            if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 3 * 1024 * 1024) {
+                errorBox.textContent = 'Выберите JPG, PNG или WEBP до 3 МБ.';
+                this.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function () {
+                state.playlistCoverData = String(reader.result || '');
+                document.getElementById('playlistCoverPreview').src = state.playlistCoverData;
+                errorBox.textContent = '';
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('playlistEditForm')?.addEventListener('submit', async function (event) {
             event.preventDefault();
-            const errorBox = document.getElementById('playlistError');
+
+            const errorBox = document.getElementById('playlistEditError');
+            const name = document.getElementById('playlistEditName').value.trim();
+            const editing = state.editingPlaylist;
+
             errorBox.textContent = '';
 
-            const name = document.getElementById('playlistName').value.trim();
             if (name === '') {
                 errorBox.textContent = 'Введите название плейлиста.';
                 return;
             }
 
-            try {
-                const data = await api('api/playlists.php', {
-                    method: 'POST',
-                    body: {
-                        action: 'create',
-                        name: name,
-                        description: document.getElementById('playlistDescription').value.trim(),
-                        is_public: document.getElementById('playlistPublic').checked ? 1 : 0
-                    }
-                });
+            const body = {
+                action: editing ? 'update' : 'create',
+                name: name,
+                description: document.getElementById('playlistEditDescription').value.trim(),
+                is_public: document.getElementById('playlistEditPublic').checked ? 1 : 0
+            };
 
-                document.getElementById('playlistForm').reset();
+            if (editing) body.playlist_id = editing.id;
+            if (state.playlistCoverData) body.cover_data = state.playlistCoverData;
+
+            try {
+                const data = await api('api/playlists.php', { method: 'POST', body: body });
+                const pending = state.pickerTrack;
+
+                closePlaylistEditor();
                 await loadPlaylists();
 
-                if (state.pickerTrack) {
-                    const pending = state.pickerTrack;
-                    state.pickerTrack = null;
+                if (pending) {
                     await addTrackToPlaylist(data.playlist.id, pending);
                 }
             } catch (error) {
                 errorBox.textContent = error.message;
             }
+        });
+
+        document.getElementById('playlistCreateBtn')?.addEventListener('click', function () {
+            openPlaylistEditor(null);
+        });
+        document.getElementById('playlistEditBtn')?.addEventListener('click', function () {
+            if (state.currentPlaylist) openPlaylistEditor(state.currentPlaylist);
+        });
+        document.getElementById('playlistEditClose')?.addEventListener('click', closePlaylistEditor);
+        document.getElementById('playlistEditCancel')?.addEventListener('click', closePlaylistEditor);
+        document.getElementById('playlistEditOverlay')?.addEventListener('click', function (event) {
+            if (event.target.id === 'playlistEditOverlay') closePlaylistEditor();
         });
 
         document.getElementById('playlistBack').addEventListener('click', function () {
@@ -5335,8 +5419,7 @@
         });
         document.getElementById('playlistPickCreate').addEventListener('click', function () {
             hidePlaylistPicker();
-            switchView('playlists');
-            document.getElementById('playlistName').focus();
+            openPlaylistEditor(null);
         });
 
         // Управление позицией в «волне» (работает для любых треков).
@@ -5499,9 +5582,7 @@
         document.getElementById('libraryCreateBtn')?.addEventListener('click', function () {
             pushRoute('/playlists', { view: 'playlists' });
             switchView('playlists');
-            window.setTimeout(function () {
-                document.getElementById('playlistName')?.focus();
-            }, 60);
+            openPlaylistEditor(null);
         });
 
         document.getElementById('libraryToggleBtn')?.addEventListener('click', function () {
