@@ -4292,3 +4292,12 @@ img.library-playlist-cover {
     margin-bottom: 10px;
 }.app-layout > .sidebar { margin-right: 0; }
 .app-layout > .now-playing-panel { margin-left: 0; }
+/* Внутренние страницы не рисуют вторую рамку внутри центральной панели. */
+#view-search,
+#view-detail,
+#view-podcasts {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
