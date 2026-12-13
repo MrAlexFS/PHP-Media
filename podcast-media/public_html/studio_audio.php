@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/app/bootstrap.php';
 
 requireMethod('GET');
-$user = requireAuth($pdo);
+$user = currentUser($pdo);
 $id = intParam($_GET, 'id', 1);
 
 if ($id === null) {
@@ -18,13 +18,13 @@ $stmt = $pdo->prepare(
 $stmt->execute(['id' => $id]);
 $row = $stmt->fetch();
 
-$isEditor = in_array($user['role'], ['editor', 'admin'], true);
+$isEditor = $user !== null && in_array($user['role'], ['editor', 'admin'], true);
 
 if ($row === false
     || (
         $row['status'] !== 'approved'
         && ! $isEditor
-        && (int) $row['user_id'] !== (int) $user['id']
+        && ($user === null || (int) $row['user_id'] !== (int) $user['id'])
     )) {
     jsonFail(404, 'Аудио не найдено.');
 }

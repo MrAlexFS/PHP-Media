@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/app/bootstrap.php';
 
 requireMethod('GET');
-$user = requireAuth($pdo);
+$user = currentUser($pdo);
 $type = (string) ($_GET['type'] ?? 'avatar');
 $id = intParam($_GET, 'id', 1);
 
@@ -12,13 +12,13 @@ if ($id === null || !in_array($type, ['avatar', 'banner', 'cover'], true)) {
     jsonFail(404, 'Файл не найден.');
 }
 
-$isEditor = in_array($user['role'], ['editor', 'admin'], true);
+$isEditor = $user !== null && in_array($user['role'], ['editor', 'admin'], true);
 $path = null;
 $collectionBanner = $type === 'banner' && !empty($_GET['collection']);
 
 if ($collectionBanner) {
     $stmt = $pdo->prepare(
-        'SELECT banner_path AS file, user_id
+        'SELECT banner_path AS file, user_id, status
          FROM studio_submissions WHERE id = :id LIMIT 1'
     );
 } elseif ($type === 'cover') {
@@ -42,7 +42,7 @@ $row = $stmt->fetch();
 if ($row === false || empty($row['file'])
     || (
         ! $isEditor
-        && (int) $row['user_id'] !== (int) $user['id']
+        && ($user === null || (int) $row['user_id'] !== (int) $user['id'])
         && (($row['status'] ?? '') !== 'approved')
     )) {
     jsonFail(404, 'Файл не найден.');
