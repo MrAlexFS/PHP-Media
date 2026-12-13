@@ -1466,7 +1466,19 @@
         switchView('detail');
         container.textContent = '';
 
-        const user = window.APP_USER || {};
+        let user = window.APP_USER || {};
+
+        try {
+            const auth = await api('api/check_auth.php');
+
+            if (auth && auth.user) {
+                user = auth.user;
+                window.APP_USER = user;
+            }
+        } catch (error) {
+            // Профиль отрисуем из уже загруженной сессии.
+        }
+
         const hero = el('section', 'detail-hero profile-hero');
         const avatar = coverImage();
         avatar.className = 'detail-avatar';

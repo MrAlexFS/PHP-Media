@@ -333,7 +333,8 @@ function findUser(PDO $pdo, int $userId): ?array
 {
     $stmt = $pdo->prepare(
         'SELECT id, username, email, phone, role, is_verified, is_active,
-                session_version, display_name, avatar_path, created_at
+                session_version, display_name, bio, avatar_path, banner_path,
+                created_at
          FROM users
          WHERE id = :id
          LIMIT 1'
