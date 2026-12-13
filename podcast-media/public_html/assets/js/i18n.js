@@ -325,6 +325,7 @@
         const parent = node.parentElement;
         if (!parent) return true;
         if (parent.closest('[contenteditable="true"]')) return true;
+        if (parent.closest('.studio-status, .badge')) return false;
         return Boolean(parent.closest(EXCLUDE));
     }
 
