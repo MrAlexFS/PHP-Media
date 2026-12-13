@@ -6021,6 +6021,7 @@
         let studioCoverData = '';
         let studioUploadKind = 'music';
         let studioUploadBannerData = '';
+        let studioAudioDuration = 0;
 
         function openStudioEditor(studio) {
             const data = studio || {};
@@ -6110,6 +6111,7 @@
         function openStudioUpload(studio, kind) {
             studioCoverData = '';
             studioUploadBannerData = '';
+            studioAudioDuration = 0;
             studioUploadKind = kind || 'music';
             const isCollection = studioUploadKind !== 'music';
             document.getElementById('studioCoverPreview').src = 'assets/img/cover-default.svg';
@@ -6165,6 +6167,7 @@
             form.append('description', document.getElementById('studioTrackDescription').value.trim());
             form.append('lyrics', lyrics);
             form.append('kind', studioUploadKind);
+            form.append('duration', String(studioAudioDuration || 0));
             if (audio) form.append('audio', audio);
             if (studioCoverData) form.append('cover_data', studioCoverData);
             if (isCollection && studioUploadBannerData) form.append('banner_data', studioUploadBannerData);

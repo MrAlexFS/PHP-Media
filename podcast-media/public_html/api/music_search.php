@@ -30,7 +30,7 @@ $studioTracks = [];
 
 if ($query !== '' && ($source === 'all' || $source === 'varo')) {
     $studioStmt = $pdo->prepare(
-        "SELECT s.id, s.title, s.artist, s.album, s.description, s.cover_path
+        "SELECT s.id, s.title, s.artist, s.album, s.description, s.cover_path, s.duration_seconds
          FROM studio_submissions s
          WHERE s.kind = 'music' AND s.status = 'approved'
            AND (
@@ -67,7 +67,7 @@ if ($query !== '' && ($source === 'all' || $source === 'varo')) {
                 ? 'studio_media.php?type=cover&id=' . (int) $studioTrack['id'] : '',
             'audio' => 'studio_audio.php?id=' . (int) $studioTrack['id'],
             'download' => 'studio_audio.php?id=' . (int) $studioTrack['id'] . '&dl=1',
-            'duration' => 0,
+            'duration' => (int) ($studioTrack['duration_seconds'] ?? 0),
             'isPodcast' => false,
         ];
     }

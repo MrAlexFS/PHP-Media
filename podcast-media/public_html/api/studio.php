@@ -18,7 +18,8 @@ if ($method === 'GET') {
 
     if ($studio !== false) {
         $stmt = $pdo->prepare(
-            'SELECT id, title, artist, album, kind, description, lyrics, status, review_note, created_at, reviewed_at, cover_path, banner_path
+            'SELECT id, title, artist, album, kind, description, lyrics, status, review_note,
+                    created_at, reviewed_at, cover_path, banner_path, duration_seconds
              FROM studio_submissions
              WHERE studio_id = :studio_id
              ORDER BY created_at DESC, id DESC'
@@ -47,6 +48,7 @@ if ($method === 'GET') {
         $submission['banner_url'] = $submission['banner_path']
             ? 'studio_media.php?type=banner&id=' . (int) $submission['id'] . '&collection=1' : '';
         $submission['audio_url'] = 'studio_audio.php?id=' . (int) $submission['id'];
+        $submission['duration'] = (int) ($submission['duration_seconds'] ?? 0);
     }
     unset($submission);
 
@@ -79,7 +81,7 @@ if ($method === 'GET') {
             ];
 
             $stmt = $pdo->prepare(
-                'SELECT s.id, s.title, s.artist, s.album, s.description, s.cover_path
+                'SELECT s.id, s.title, s.artist, s.album, s.description, s.cover_path, s.duration_seconds
                  FROM studio_collection_tracks ct
                  JOIN studio_submissions s ON s.id = ct.submission_id
                  WHERE ct.collection_id = :collection_id
@@ -97,6 +99,7 @@ if ($method === 'GET') {
                     'cover_url' => $trackRow['cover_path']
                         ? 'studio_media.php?type=cover&id=' . (int) $trackRow['id'] : '',
                     'audio_url' => 'studio_audio.php?id=' . (int) $trackRow['id'],
+                    'duration' => (int) ($trackRow['duration_seconds'] ?? 0),
                 ];
             }
 
@@ -220,6 +223,11 @@ if ($action === 'submit') {
     $description = mb_substr(trim((string) ($_POST['description'] ?? $data['description'] ?? '')), 0, 5000);
     $lyrics = mb_substr(trim((string) ($_POST['lyrics'] ?? $data['lyrics'] ?? '')), 0, 50000);
     $kind = (string) ($_POST['kind'] ?? $data['kind'] ?? 'music');
+    $duration = max(0, (int) ($_POST['duration'] ?? $data['duration'] ?? 0));
+
+    if ($duration > 36000) {
+        $duration = (int) round($duration / 1000);
+    }
 
     if (!in_array($kind, ['music', 'album', 'playlist'], true)) {
         $kind = 'music';
@@ -256,6 +264,10 @@ if ($action === 'submit') {
         if ($audioName === null) {
             jsonFail(422, $error ?: 'Не удалось сохранить аудио.');
         }
+
+        if ($duration <= 0) {
+            $duration = $media->durationSeconds($audioName);
+        }
     }
 
     $coverName = null;
@@ -271,8 +283,8 @@ if ($action === 'submit') {
 
     $stmt = $pdo->prepare(
         'INSERT INTO studio_submissions
-         (studio_id, user_id, title, artist, album, kind, description, lyrics, cover_path, banner_path, audio_path, mime_type, file_size_bytes)
-         VALUES (:studio_id, :user_id, :title, :artist, :album, :kind, :description, :lyrics, :cover, :banner, :audio, :mime, :size)'
+         (studio_id, user_id, title, artist, album, kind, description, lyrics, cover_path, banner_path, audio_path, mime_type, file_size_bytes, duration_seconds)
+         VALUES (:studio_id, :user_id, :title, :artist, :album, :kind, :description, :lyrics, :cover, :banner, :audio, :mime, :size, :duration)'
     );
     $stmt->execute([
         'studio_id' => (int) $studio['id'], 'user_id' => $userId,
@@ -282,6 +294,7 @@ if ($action === 'submit') {
         'lyrics' => $isCollection ? null : ($lyrics !== '' ? $lyrics : null),
         'cover' => $coverName, 'banner' => $bannerName,
         'audio' => $audioName, 'mime' => $mime, 'size' => $size,
+        'duration' => $isCollection ? 0 : $duration,
     ]);
 
     $submissionId = (int) $pdo->lastInsertId();

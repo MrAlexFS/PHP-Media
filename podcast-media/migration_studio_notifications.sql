@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS studio_submissions (
     audio_path VARCHAR(300) NOT NULL,
     mime_type VARCHAR(100) NOT NULL,
     file_size_bytes BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    duration_seconds INT UNSIGNED NOT NULL DEFAULT 0,
     status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
     review_note VARCHAR(500) NULL,
     reviewer_id BIGINT UNSIGNED NULL,
@@ -54,6 +55,7 @@ CREATE TABLE IF NOT EXISTS studio_submissions (
     CONSTRAINT fk_submissions_studio FOREIGN KEY (studio_id) REFERENCES artist_studios(id) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_submissions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 
 
 

@@ -85,4 +85,30 @@ final class StudioMediaService
         $path = $this->dir($type) . DIRECTORY_SEPARATOR . basename($fileName);
         if (is_file($path)) @unlink($path);
     }
+
+    /**
+     * Длительность аудио в секундах через ffprobe (если доступен).
+     */
+    public function durationSeconds(string $fileName): int
+    {
+        $path = $this->dir('audio') . DIRECTORY_SEPARATOR . basename($fileName);
+
+        if (!is_file($path) || !function_exists('exec')) return 0;
+
+        $disabled = array_map('trim', explode(',', (string) ini_get('disable_functions')));
+        if (in_array('exec', $disabled, true)) return 0;
+
+        $probe = (string) (getenv('FFPROBE_PATH') ?: 'ffprobe');
+        $command = escapeshellarg($probe)
+            . ' -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 '
+            . escapeshellarg($path) . ' 2>&1';
+
+        $output = [];
+        $code = 0;
+        @exec($command, $output, $code);
+
+        if ($code !== 0 || $output === []) return 0;
+
+        return max(0, (int) round((float) trim((string) $output[0])));
+    }
 }
