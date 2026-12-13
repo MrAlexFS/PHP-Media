@@ -4803,3 +4803,59 @@ img.library-playlist-cover {
 .studio-collection-delete {
     margin-left: 6px;
 }
+/* ---------- Планшет: не перегружать верхнюю панель ---------- */
+@media (max-width: 1100px) {
+    .app-topbar {
+        grid-template-columns: auto minmax(180px, 1fr) auto;
+        gap: 10px;
+        padding: 0 12px;
+    }
+
+    .topbar-nav {
+        display: none;
+    }
+}
+/* ---------- Узкие экраны: строка трека не должна сжимать название ---------- */
+@media (max-width: 520px) {
+    .track-row {
+        gap: 8px;
+        padding: 9px 10px;
+    }
+
+    .track-row-cover {
+        width: 42px;
+        height: 42px;
+        flex-basis: 42px;
+    }
+
+    .track-row-title {
+        font-size: 13px;
+    }
+
+    .track-row-artist,
+    .track-row-album {
+        font-size: 11px;
+    }
+
+    .track-row-duration {
+        display: none;
+    }
+
+    .track-row .list-fav-btn,
+    .track-row .list-add-btn,
+    .track-row .list-dl-btn {
+        flex: 0 0 auto;
+        padding: 3px 4px;
+        font-size: 16px;
+    }
+}
+/* На очень узком экране гостю оставляем одну основную кнопку входа. */
+@media (max-width: 380px) {
+    .guest-mode .topbar-register {
+        display: none;
+    }
+
+    .guest-mode .topbar-search input {
+        font-size: 10px;
+    }
+}

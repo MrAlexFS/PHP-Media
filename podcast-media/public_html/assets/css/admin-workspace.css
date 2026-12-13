@@ -981,3 +981,174 @@ body.admin-workspace-body {
     font: inherit;
     font-size: 10px;
 }
+/* ---------- Мобильная и планшетная рабочая область ---------- */
+@media (max-width: 900px) {
+    .admin-sidebar-bottom {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--workspace-border);
+    }
+
+    .admin-user {
+        flex: 1 1 180px;
+        min-width: 0;
+    }
+
+    .admin-site-link {
+        display: none;
+    }
+
+    .admin-language {
+        flex: 0 0 auto;
+        margin-left: auto;
+        padding: 0;
+    }
+
+    .admin-logout {
+        flex: 0 0 auto;
+    }
+
+    .admin-logout button {
+        width: auto;
+        padding: 7px 12px;
+    }
+
+    .admin-content {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .admin-content .panel {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .admin-content .data-table {
+        min-width: 620px;
+    }
+
+    .admin-content .filter-bar {
+        flex-wrap: wrap;
+    }
+
+    .admin-content .filter-bar > * {
+        min-width: 0;
+    }
+
+    .admin-nav-item {
+        min-width: 0;
+    }
+}
+
+@media (max-width: 520px) {
+    .admin-sidebar {
+        padding: 12px 10px;
+    }
+
+    .admin-nav {
+        gap: 3px;
+    }
+
+    .admin-nav-item {
+        padding: 8px 10px;
+        font-size: 12px;
+    }
+
+    .admin-main-head {
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .admin-head-note {
+        display: none;
+    }
+
+    .admin-content {
+        padding: 10px;
+        border-radius: 9px;
+    }
+
+    .admin-content .data-table {
+        min-width: 560px;
+    }
+
+    .admin-content .stat-card {
+        padding: 12px;
+    }
+
+    .admin-content .stat-value {
+        font-size: 24px;
+    }
+}
+/* Тёмные поля формы и компактные карточки на узком экране */
+html[data-theme="dark"] .admin-content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+html[data-theme="dark"] .admin-content select,
+html[data-theme="dark"] .admin-content textarea {
+    border: 1px solid var(--workspace-border);
+    background: #101014;
+    color: var(--workspace-text);
+}
+
+html[data-theme="dark"] .admin-content input::placeholder,
+html[data-theme="dark"] .admin-content textarea::placeholder {
+    color: #777782;
+}
+
+@media (max-width: 520px) {
+    .admin-content .stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+    }
+
+    .admin-content .filter-bar > input,
+    .admin-content .filter-bar > select {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+
+    .admin-content .filter-bar > button {
+        flex: 1 1 auto;
+    }
+
+    .admin-content .filter-bar {
+        gap: 7px;
+    }
+}
+@media (max-width: 520px) {
+    .admin-content .panel-head {
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .admin-content .panel-head .btn {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    .admin-content .panel-head h2 {
+        overflow-wrap: anywhere;
+    }
+}
+@media (max-width: 520px) {
+    .admin-content .stat-label {
+        font-size: 10px;
+        letter-spacing: 0.02em;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+}
+@media (max-width: 520px) {
+    html[data-theme="dark"] .admin-content .filter-bar input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+    html[data-theme="dark"] .admin-content .filter-bar select {
+        min-height: 38px;
+        border: 1px solid rgba(255, 255, 255, 0.2) !important;
+        background: #101014 !important;
+        color: var(--workspace-text) !important;
+    }
+}
