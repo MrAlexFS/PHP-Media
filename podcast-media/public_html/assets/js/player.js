@@ -1541,6 +1541,8 @@
         }
     }
 
+    let studioInitialTab = 'music';
+
     async function renderStudioRoute() {
         const container = document.getElementById('view-detail');
         if (!container) return;
@@ -1604,9 +1606,11 @@
         container.appendChild(hero);
 
         const tabs = el('div', 'studio-tabs');
+        const initialStudioTab = studioInitialTab;
+        studioInitialTab = 'music';
         ['music', 'albums', 'playlists'].forEach(function (key) {
             const label = key === 'music' ? 'Музыка' : (key === 'albums' ? 'Альбомы' : 'Плейлисты');
-            const button = el('button', 'studio-tab' + (key === 'music' ? ' active' : ''), label);
+            const button = el('button', 'studio-tab' + (key === initialStudioTab ? ' active' : ''), label);
             button.type = 'button';
             button.dataset.studioTab = key;
             button.addEventListener('click', function () {
@@ -1741,7 +1745,7 @@
             content.appendChild(list);
         }
 
-        renderTab('music');
+        renderTab(initialStudioTab);
     }
 
     async function renderStudioCollection(id) {
@@ -6189,6 +6193,9 @@
             try {
                 await api('api/studio.php', { method: 'POST', body: form });
                 closeStudioUpload();
+                studioInitialTab = studioUploadKind === 'album'
+                    ? 'albums'
+                    : (studioUploadKind === 'playlist' ? 'playlists' : 'music');
                 document.getElementById('studioPendingOverlay')?.classList.remove('hidden');
             } catch (error) {
                 errorBox.textContent = error.message;
