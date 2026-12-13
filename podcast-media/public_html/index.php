@@ -292,8 +292,25 @@ function assetUrl(string $path): string
         <div class="library-toolbar">
             <span class="library-search-icon" aria-hidden="true">⌕</span>
             <input type="search" id="librarySearch" aria-label="Поиск в медиатеке" placeholder="Поиск в медиатеке" autocomplete="off">
-            <span class="library-sort">Недавно</span>
-            <button class="library-sort-icon" type="button" aria-label="Сортировка">☷</button>
+            <span class="library-sort" id="librarySortLabel">Недавно</span>
+            <button class="library-sort-icon" type="button" id="librarySortBtn"
+                    aria-label="Сортировка и формат библиотеки" aria-expanded="false">☷</button>
+
+            <div class="library-sort-menu hidden" id="librarySortMenu">
+                <div class="library-sort-section">Сортировка</div>
+                <button type="button" data-library-sort="recent" class="active">Недавние <span>✓</span></button>
+                <button type="button" data-library-sort="added">Недавно добавленные <span></span></button>
+                <button type="button" data-library-sort="alpha">По алфавиту <span></span></button>
+                <button type="button" data-library-sort="author">По автору <span></span></button>
+                <div class="library-sort-divider"></div>
+                <div class="library-sort-section">Формат библиотеки</div>
+                <div class="library-format-row">
+                    <button type="button" data-library-format="list" class="active" aria-label="Списком">☰</button>
+                    <button type="button" data-library-format="compact" aria-label="Компактно">≣</button>
+                    <button type="button" data-library-format="grid" aria-label="Сеткой">▦</button>
+                    <button type="button" data-library-format="tiles" aria-label="Плиткой">⣿</button>
+                </div>
+            </div>
         </div>
 
         <button class="library-favorite" type="button" data-view="favorites" id="libraryFavoriteBtn">

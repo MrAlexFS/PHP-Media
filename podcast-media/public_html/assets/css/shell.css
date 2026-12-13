@@ -4134,3 +4134,118 @@ img.library-playlist-cover {
 .library-head h2 {
     cursor: pointer;
 }
+.library-toolbar {
+    position: relative;
+}
+
+.library-sort-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 50;
+    width: 244px;
+    padding: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    background: #282828;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+
+.library-sort-menu.hidden {
+    display: none;
+}
+
+.library-sort-section {
+    margin: 4px 4px 7px;
+    color: #d6d6d6;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.library-sort-menu > button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 8px 6px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: #f4f4f4;
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.library-sort-menu > button:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.library-sort-menu > button.active {
+    color: #1ed760;
+}
+
+.library-sort-menu > button span {
+    color: #1ed760;
+    font-size: 14px;
+}
+
+.library-sort-divider {
+    height: 1px;
+    margin: 9px 4px;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.library-format-row {
+    display: flex;
+    gap: 7px;
+    padding: 0 4px;
+}
+
+.library-format-row button {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 34px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: #b3b3b3;
+    font-size: 19px;
+    cursor: pointer;
+}
+
+.library-format-row button:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+}
+
+.library-format-row button.active {
+    background: #3e3e3e;
+    color: #1ed760;
+}
+
+.library-list.library-format-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+}
+
+.library-list.library-format-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 8px;
+}
+
+.library-list.library-format-compact .library-playlist-cover {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+}
+
+.library-list.library-format-compact .library-playlist-item {
+    padding-top: 3px;
+    padding-bottom: 3px;
+}

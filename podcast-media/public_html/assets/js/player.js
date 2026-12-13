@@ -5821,6 +5821,50 @@
             });
         });
 
+        let sidebarSort = 'recent';
+        let sidebarFormat = 'list';
+
+        try {
+            sidebarSort = localStorage.getItem('varo.sidebarSort') || 'recent';
+            sidebarFormat = localStorage.getItem('varo.sidebarFormat') || 'list';
+        } catch (error) {
+            // localStorage может быть недоступен.
+        }
+
+        function syncSidebarView() {
+            const list = document.getElementById('sidebarPlaylists');
+            const label = document.getElementById('librarySortLabel');
+
+            if (list) {
+                list.className = 'library-list'
+                    + (sidebarFormat !== 'list' ? ' library-format-' + sidebarFormat : '');
+            }
+
+            if (label) {
+                const labels = {
+                    recent: 'Недавно',
+                    added: 'Добавленные',
+                    alpha: 'А-Я',
+                    author: 'По автору'
+                };
+                label.textContent = labels[sidebarSort] || 'Недавно';
+            }
+
+            document.querySelectorAll('[data-library-sort]').forEach(function (button) {
+                const active = button.dataset.librarySort === sidebarSort;
+                button.classList.toggle('active', active);
+                const check = button.querySelector('span');
+                if (check) check.textContent = active ? '✓' : '';
+            });
+
+            document.querySelectorAll('[data-library-format]').forEach(function (button) {
+                button.classList.toggle(
+                    'active',
+                    button.dataset.libraryFormat === sidebarFormat
+                );
+            });
+        }
+
         async function renderSidebarPlaylists(playlists) {
             const list = document.getElementById('sidebarPlaylists');
 
@@ -5837,7 +5881,27 @@
                 }
             }
 
+            items = items.slice();
+
+            if (sidebarSort === 'alpha') {
+                items.sort(function (a, b) {
+                    return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
+                });
+            } else if (sidebarSort === 'author') {
+                items.sort(function (a, b) {
+                    const owner = String(a.owner || '').localeCompare(String(b.owner || ''), 'ru');
+                    return owner !== 0
+                        ? owner
+                        : String(a.name || '').localeCompare(String(b.name || ''), 'ru');
+                });
+            } else if (sidebarSort === 'added') {
+                items.sort(function (a, b) {
+                    return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+                });
+            }
+
             list.textContent = '';
+            syncSidebarView();
 
             if (items.length === 0) {
                 list.appendChild(el('p', 'library-empty', 'Плейлистов пока нет'));
@@ -5879,6 +5943,45 @@
             });
         }
 
+        document.getElementById('librarySortBtn')?.addEventListener('click', function (event) {
+            event.stopPropagation();
+            const menu = document.getElementById('librarySortMenu');
+            const open = menu?.classList.contains('hidden');
+            menu?.classList.toggle('hidden', !open);
+            this.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+
+        document.querySelectorAll('[data-library-sort]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                sidebarSort = button.dataset.librarySort || 'recent';
+                try {
+                    localStorage.setItem('varo.sidebarSort', sidebarSort);
+                } catch (error) {
+                    // ignore
+                }
+                renderSidebarPlaylists();
+            });
+        });
+
+        document.querySelectorAll('[data-library-format]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                sidebarFormat = button.dataset.libraryFormat || 'list';
+                try {
+                    localStorage.setItem('varo.sidebarFormat', sidebarFormat);
+                } catch (error) {
+                    // ignore
+                }
+                syncSidebarView();
+            });
+        });
+
+        document.addEventListener('click', function (event) {
+            if (event.target.closest('.library-toolbar')) return;
+            document.getElementById('librarySortMenu')?.classList.add('hidden');
+            document.getElementById('librarySortBtn')?.setAttribute('aria-expanded', 'false');
+        });
+
+        syncSidebarView();
         renderSidebarPlaylists();
 
         window.addEventListener('varo:playlists-changed', function () {
