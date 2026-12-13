@@ -10,6 +10,8 @@ require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 require_once dirname(__DIR__, 2) . '/app/source_settings.php';
 require_once dirname(__DIR__, 2) . '/app/Views/layout.php';
 
+redirectLegacyAdminPage('sources');
+
 $user = requireAuthenticatedUser($pdo);
 requireAdminRole($user);
 

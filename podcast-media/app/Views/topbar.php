@@ -118,7 +118,7 @@ $topbarSource = 'all';
                         <span>◯</span> Профиль
                     </button>
                     <?php if ($isEditor): ?>
-                        <a class="popover-item" href="<?= $isAdmin ? 'admin/index.php' : 'admin/studio-reviews.php' ?>">
+                        <a class="popover-item" href="<?= $isAdmin ? 'admin/workspace.php?section=overview' : 'admin/workspace.php?section=review' ?>">
                             <span>▦</span> <?= $isAdmin ? 'Админ-панель' : 'Редакция' ?>
                             <span class="topbar-external">↗</span>
                         </a>

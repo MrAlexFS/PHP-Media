@@ -9,6 +9,8 @@ require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 require_once dirname(__DIR__, 2) . '/app/reports.php';
 require_once dirname(__DIR__, 2) . '/app/Views/layout.php';
 
+redirectLegacyAdminPage('reports');
+
 $user = requireAuthenticatedUser($pdo);
 requireAdminRole($user);
 

@@ -5,6 +5,8 @@ require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 require_once dirname(__DIR__, 2) . '/app/Services/RecaptchaService.php';
 require_once dirname(__DIR__, 2) . '/app/Views/layout.php';
 
+redirectLegacyAdminPage('captcha');
+
 $user = requireAuthenticatedUser($pdo);
 requireAdminRole($user);
 

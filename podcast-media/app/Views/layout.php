@@ -2,6 +2,42 @@
 declare(strict_types=1);
 
 /**
+ * Служебное исключение для SPA-переходов внутри рабочей области.
+ */
+final class AdminFragmentRedirect extends RuntimeException
+{
+    public function __construct(private string $redirectPath)
+    {
+        parent::__construct('admin-fragment-redirect');
+    }
+
+    public function path(): string
+    {
+        return $this->redirectPath;
+    }
+}
+
+/**
+ * Старые адреса разделов ведут в единую рабочую область.
+ */
+function redirectLegacyAdminPage(string $section): void
+{
+    if (defined('ADMIN_FRAGMENT')) {
+        return;
+    }
+
+    $query = trim((string) ($_SERVER['QUERY_STRING'] ?? ''));
+    $target = 'workspace.php?section=' . rawurlencode($section);
+
+    if ($query !== '') {
+        $target .= '&' . $query;
+    }
+
+    header('Location: ' . $target);
+    exit;
+}
+
+/**
  * Общий каркас страниц студии (admin/editor).
  * Все динамические значения выводятся через e().
  */
@@ -9,24 +45,24 @@ declare(strict_types=1);
 function adminNavItems(array $user): array
 {
     $items = [
-        ['href' => '../index.php', 'label' => 'Каталог', 'icon' => '🎧', 'key' => 'catalog'],
-        ['href' => 'upload-form.php', 'label' => 'Загрузить аудио', 'icon' => '⬆️', 'key' => 'upload'],
-        ['href' => 'podcasts.php', 'label' => 'Подкасты', 'icon' => '🎙️', 'key' => 'podcasts'],
-        ['href' => 'tracks.php', 'label' => 'Материалы', 'icon' => '🎚️', 'key' => 'tracks'],
-        ['href' => 'tags.php', 'label' => 'Теги', 'icon' => '🏷️', 'key' => 'tags'],
-        ['href' => 'feedback.php', 'label' => 'Обратная связь', 'icon' => '✉️', 'key' => 'feedback'],
-        ['href' => 'users.php', 'label' => 'Пользователи', 'icon' => '👥', 'key' => 'users'],
+        ['href' => '../index.php', 'label' => 'Каталог', 'icon' => '', 'key' => 'catalog'],
+        ['href' => 'upload-form.php', 'label' => 'Загрузить аудио', 'icon' => '', 'key' => 'upload'],
+        ['href' => 'podcasts.php', 'label' => 'Подкасты', 'icon' => '', 'key' => 'podcasts'],
+        ['href' => 'tracks.php', 'label' => 'Материалы', 'icon' => '', 'key' => 'tracks'],
+        ['href' => 'tags.php', 'label' => 'Теги', 'icon' => '', 'key' => 'tags'],
+        ['href' => 'feedback.php', 'label' => 'Обратная связь', 'icon' => '', 'key' => 'feedback'],
+        ['href' => 'users.php', 'label' => 'Пользователи', 'icon' => '', 'key' => 'users'],
     ];
 
     if ($user['role'] === 'editor') {
-        $items[] = ['href' => 'studio-reviews.php', 'label' => 'Проверка студий', 'icon' => '🎧', 'key' => 'studio-reviews'];
+        $items[] = ['href' => 'studio-reviews.php', 'label' => 'Проверка студий', 'icon' => '', 'key' => 'studio-reviews'];
     }
 
     if ($user['role'] === 'admin') {
-        $items[] = ['href' => 'sources.php', 'label' => 'Источники', 'icon' => '🌐', 'key' => 'sources'];
-        $items[] = ['href' => 'captcha.php', 'label' => 'Защита / CAPTCHA', 'icon' => '🛡️', 'key' => 'captcha'];
-        $items[] = ['href' => 'yandex.php', 'label' => 'Яндекс.Музыка', 'icon' => '🎵', 'key' => 'yandex'];
-        $items[] = ['href' => 'reports.php', 'label' => 'Отчёты', 'icon' => '📊', 'key' => 'reports'];
+        $items[] = ['href' => 'sources.php', 'label' => 'Источники', 'icon' => '', 'key' => 'sources'];
+        $items[] = ['href' => 'captcha.php', 'label' => 'Защита / CAPTCHA', 'icon' => '', 'key' => 'captcha'];
+        $items[] = ['href' => 'yandex.php', 'label' => 'Яндекс.Музыка', 'icon' => '', 'key' => 'yandex'];
+        $items[] = ['href' => 'reports.php', 'label' => 'Отчёты', 'icon' => '', 'key' => 'reports'];
     }
 
     return $items;
@@ -34,6 +70,19 @@ function adminNavItems(array $user): array
 
 function renderAdminHeader(string $title, array $user, string $active = ''): void
 {
+    if (defined('ADMIN_FRAGMENT')) {
+        $flash = $_SESSION['flash'] ?? null;
+        unset($_SESSION['flash']);
+
+        if (is_array($flash) && isset($flash['message'])) {
+            $flashType = ($flash['type'] ?? 'info') === 'error' ? 'error' : 'ok';
+            echo '<div class="workspace-flash workspace-flash--' . e($flashType) . '" role="status">'
+                . e((string) $flash['message']) . '</div>';
+        }
+
+        return;
+    }
+
     $roleLabels = [
         'listener' => 'Слушатель',
         'editor' => 'Редактор',
@@ -132,6 +181,10 @@ function renderAdminHeader(string $title, array $user, string $active = ''): voi
 
 function renderAdminFooter(): void
 {
+    if (defined('ADMIN_FRAGMENT')) {
+        return;
+    }
+
     ?>
     </main>
 </div>
@@ -148,5 +201,10 @@ function adminRedirect(string $path, string $message, string $type = 'ok'): neve
 {
     $_SESSION['flash'] = ['message' => $message, 'type' => $type];
 
+    if (defined('ADMIN_FRAGMENT')) {
+        throw new AdminFragmentRedirect($path);
+    }
+
     redirect($path);
 }
+

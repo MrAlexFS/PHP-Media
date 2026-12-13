@@ -10,6 +10,8 @@ require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 require_once dirname(__DIR__, 2) . '/app/cover_service.php';
 require_once dirname(__DIR__, 2) . '/app/Views/layout.php';
 
+redirectLegacyAdminPage('podcasts');
+
 $user = requireAuthenticatedUser($pdo);
 requireEditorOrAdmin($user);
 

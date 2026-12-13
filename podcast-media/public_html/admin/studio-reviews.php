@@ -4,6 +4,8 @@ declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 require_once dirname(__DIR__, 2) . '/app/Views/layout.php';
 
+redirectLegacyAdminPage('review');
+
 $user = requireAuthenticatedUser($pdo);
 requireEditorRole($user);
 
@@ -176,7 +178,7 @@ renderAdminHeader('Редакция', $user, 'studio-reviews');
                 <?php if (!empty($detail['cover_path'])): ?>
                     <img src="../studio_media.php?type=cover&id=<?= (int) $detail['id'] ?>" alt="">
                 <?php else: ?>
-                    <span class="studio-review-cover--empty">♫</span>
+                    <span class="studio-review-cover--empty">—</span>
                 <?php endif; ?>
                 <div>
                     <span class="studio-review-type"><?= e($tabs[$detail['kind']] ?? 'Материал') ?></span>
@@ -235,7 +237,7 @@ renderAdminHeader('Редакция', $user, 'studio-reviews');
             <?php if (!empty($studio['avatar_path'])): ?>
                 <img src="../studio_media.php?type=avatar&id=<?= (int) $studio['id'] ?>" alt="">
             <?php else: ?>
-                <span class="studio-review-cover--empty">♫</span>
+                <span class="studio-review-cover--empty">—</span>
             <?php endif; ?>
             <div>
                 <h3><?= e($studio['name']) ?></h3>
@@ -245,7 +247,7 @@ renderAdminHeader('Редакция', $user, 'studio-reviews');
 
         <?php if ($studioSubmissions === []): ?>
             <div class="studio-review-empty">
-                <span>🎧</span>
+                <span class="studio-review-empty-mark">—</span>
                 <h3>В этой вкладке пока пусто</h3>
                 <p>Материалы этого исполнителя появятся здесь.</p>
             </div>
@@ -258,7 +260,7 @@ renderAdminHeader('Редакция', $user, 'studio-reviews');
                     <span class="studio-review-cover<?= empty($item['cover_path']) ? ' studio-review-cover--empty' : '' ?>">
                         <?php if (!empty($item['cover_path'])): ?>
                             <img src="../studio_media.php?type=cover&id=<?= (int) $item['id'] ?>" alt="">
-                        <?php else: ?>♫<?php endif; ?>
+                        <?php else: ?>—<?php endif; ?>
                     </span>
                     <span class="studio-review-list-copy">
                         <strong><?= e($item['title']) ?></strong>
@@ -275,7 +277,7 @@ renderAdminHeader('Редакция', $user, 'studio-reviews');
     <?php else: ?>
         <?php if ($artists === []): ?>
             <div class="studio-review-empty">
-                <span>🎧</span>
+                <span class="studio-review-empty-mark">—</span>
                 <h3>Здесь пока пусто</h3>
                 <p>Новые материалы этой категории появятся здесь автоматически.</p>
             </div>
@@ -288,7 +290,7 @@ renderAdminHeader('Редакция', $user, 'studio-reviews');
                     <?php if (!empty($artist['avatar_path'])): ?>
                         <img src="../studio_media.php?type=avatar&id=<?= (int) $artist['id'] ?>" alt="">
                     <?php else: ?>
-                        <span class="studio-artist-avatar-empty">♫</span>
+                        <span class="studio-artist-avatar-empty">—</span>
                     <?php endif; ?>
                     <span>
                         <strong><?= e($artist['name']) ?></strong>
@@ -301,3 +303,4 @@ renderAdminHeader('Редакция', $user, 'studio-reviews');
     <?php endif; ?>
 </section>
 <?php renderAdminFooter(); ?>
+

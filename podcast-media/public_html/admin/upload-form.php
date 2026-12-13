@@ -9,6 +9,8 @@ require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 require_once dirname(__DIR__, 2) . '/app/tags_service.php';
 require_once dirname(__DIR__, 2) . '/app/Views/layout.php';
 
+redirectLegacyAdminPage('upload');
+
 $user = requireAuthenticatedUser($pdo);
 requireEditorOrAdmin($user);
 $tagSuggestions = allTagNames($pdo);

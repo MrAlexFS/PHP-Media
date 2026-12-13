@@ -13,6 +13,8 @@ require_once dirname(__DIR__, 2) . '/app/stream_service.php';
 require_once dirname(__DIR__, 2) . '/app/cover_service.php';
 require_once dirname(__DIR__, 2) . '/app/Views/layout.php';
 
+redirectLegacyAdminPage('tracks');
+
 $user = requireAuthenticatedUser($pdo);
 requireEditorOrAdmin($user);
 

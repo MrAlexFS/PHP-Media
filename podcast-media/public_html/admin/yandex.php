@@ -13,6 +13,8 @@ require_once dirname(__DIR__, 2) . '/app/yandex_settings.php';
 require_once dirname(__DIR__, 2) . '/app/Services/YandexMusicService.php';
 require_once dirname(__DIR__, 2) . '/app/Views/layout.php';
 
+redirectLegacyAdminPage('yandex');
+
 $user = requireAuthenticatedUser($pdo);
 requireAdminRole($user);
 
