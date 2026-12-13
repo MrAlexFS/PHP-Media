@@ -1622,35 +1622,33 @@
         function renderTab(tab) {
             content.textContent = '';
 
-            if (tab !== 'music') {
-                const empty = el('div', 'studio-section-empty');
-                empty.appendChild(el('h3', '', tab === 'albums' ? 'Альбомов пока нет' : 'Плейлистов пока нет'));
-                empty.appendChild(el('p', 'muted', 'Раздел появится после добавления материалов.'));
-                content.appendChild(empty);
-                return;
-            }
+            const kindKey = tab === 'albums' ? 'album' : (tab === 'playlists' ? 'playlist' : 'music');
+            const tabItems = submissions.filter(function (submission) {
+                return (submission.kind || 'music') === kindKey;
+            });
+            const tabLabel = tab === 'albums' ? 'Альбомы' : (tab === 'playlists' ? 'Плейлисты' : 'Музыка');
 
             const head = el('div', 'studio-content-head');
-            head.appendChild(el('h3', '', 'Музыка'));
-            const add = el('button', 'btn studio-add-btn', '+ Добавить трек');
+            head.appendChild(el('h3', '', tabLabel));
+            const add = el('button', 'btn studio-add-btn', '+ Добавить');
             add.type = 'button';
             add.addEventListener('click', function () {
                 if (typeof window.openStudioUpload === 'function') {
-                    window.openStudioUpload(studio);
+                    window.openStudioUpload(studio, kindKey);
                 }
             });
             head.appendChild(add);
             content.appendChild(head);
 
-            if (submissions.length === 0) {
+            if (tabItems.length === 0) {
                 const empty = el('div', 'studio-empty studio-empty--music');
                 empty.appendChild(el('h2', '', 'Создать'));
                 const plus = el('button', 'studio-plus', '＋');
                 plus.type = 'button';
-                plus.setAttribute('aria-label', 'Добавить трек');
+                plus.setAttribute('aria-label', 'Добавить материал');
                 plus.addEventListener('click', function () {
                     if (typeof window.openStudioUpload === 'function') {
-                        window.openStudioUpload(studio);
+                        window.openStudioUpload(studio, kindKey);
                     }
                 });
                 empty.appendChild(plus);
@@ -1659,7 +1657,7 @@
             }
 
             const list = el('div', 'studio-submissions');
-            submissions.forEach(function (submission) {
+            tabItems.forEach(function (submission) {
                 const row = el('article', 'studio-submission');
                 const cover = coverImage();
                 cover.src = safeMediaUrl(submission.cover_url, 'assets/img/cover-default.svg');
@@ -5861,6 +5859,7 @@
         let studioAvatarData = '';
         let studioBannerData = '';
         let studioCoverData = '';
+        let studioUploadKind = 'music';
 
         function openStudioEditor(studio) {
             const data = studio || {};
@@ -5945,12 +5944,14 @@
             }
         });
 
-        function openStudioUpload(studio) {
+        function openStudioUpload(studio, kind) {
             studioCoverData = '';
+            studioUploadKind = kind || 'music';
             document.getElementById('studioCoverPreview').src = 'assets/img/cover-default.svg';
             document.getElementById('studioTrackTitle').value = '';
             document.getElementById('studioTrackArtist').value = studio ? studio.name : '';
             document.getElementById('studioTrackAlbum').value = '';
+            document.getElementById('studioTrackDescription').value = '';
             document.getElementById('studioTrackAudio').value = '';
             document.getElementById('studioUploadError').textContent = '';
             document.getElementById('studioUploadOverlay')?.classList.remove('hidden');
@@ -5985,6 +5986,8 @@
             form.append('title', title);
             form.append('artist', artist);
             form.append('album', document.getElementById('studioTrackAlbum').value.trim());
+            form.append('description', document.getElementById('studioTrackDescription').value.trim());
+            form.append('kind', studioUploadKind);
             form.append('audio', audio);
             if (studioCoverData) form.append('cover_data', studioCoverData);
 

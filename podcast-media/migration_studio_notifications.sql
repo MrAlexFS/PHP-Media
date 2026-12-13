@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS studio_submissions (
     artist VARCHAR(200) NOT NULL DEFAULT '',
     album VARCHAR(200) NOT NULL DEFAULT '',
     kind ENUM('music', 'album', 'playlist') NOT NULL DEFAULT 'music',
+    description TEXT NULL,
     cover_path VARCHAR(300) NULL,
     audio_path VARCHAR(300) NOT NULL,
     mime_type VARCHAR(100) NOT NULL,
@@ -51,4 +52,5 @@ CREATE TABLE IF NOT EXISTS studio_submissions (
     CONSTRAINT fk_submissions_studio FOREIGN KEY (studio_id) REFERENCES artist_studios(id) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_submissions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 

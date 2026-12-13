@@ -1037,3 +1037,241 @@
     margin: 10px 0 4px;
     color: #fff;
 }
+.studio-review-back {
+    margin-bottom: 14px;
+}
+
+.studio-review-back a {
+    color: #b3b3b3;
+    font-size: 12px;
+    text-decoration: none;
+}
+
+.studio-review-back a:hover {
+    color: #fff;
+}
+
+.studio-artists-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+}
+
+.studio-artist-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 10px;
+    background: #181818;
+    color: #fff;
+    text-decoration: none;
+    transition: background 0.18s, border-color 0.18s;
+}
+
+.studio-artist-card:hover {
+    background: #242424;
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.studio-artist-card > img,
+.studio-artist-avatar-empty {
+    width: 52px;
+    height: 52px;
+    flex: 0 0 52px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #282828;
+}
+
+.studio-artist-avatar-empty {
+    display: grid;
+    place-items: center;
+    color: #b3b3b3;
+    font-size: 20px;
+}
+
+.studio-artist-card > span:nth-child(2) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.studio-artist-card strong {
+    overflow: hidden;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.studio-artist-card small {
+    color: #b3b3b3;
+    font-size: 10px;
+}
+
+.studio-review-arrow {
+    color: #8f8f99;
+    font-size: 24px;
+}
+
+.studio-review-artist-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.studio-review-artist-head > img,
+.studio-review-artist-head > span {
+    width: 72px;
+    height: 72px;
+    flex: 0 0 72px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #282828;
+}
+
+.studio-review-artist-head > span {
+    display: grid;
+    place-items: center;
+    color: #b3b3b3;
+    font-size: 26px;
+}
+
+.studio-review-artist-head h3 {
+    margin: 0 0 5px;
+    color: #fff;
+}
+
+.studio-review-artist-head p {
+    margin: 0;
+    color: #b3b3b3;
+    font-size: 12px;
+}
+
+.studio-review-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.studio-review-list-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.035);
+    color: #fff;
+    text-decoration: none;
+}
+
+.studio-review-list-item:hover {
+    background: rgba(255, 255, 255, 0.09);
+}
+
+.studio-review-list-item .studio-review-cover {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    overflow: hidden;
+    border-radius: 5px;
+    background: #282828;
+    color: #b3b3b3;
+    font-size: 18px;
+}
+
+.studio-review-list-item .studio-review-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.studio-review-list-copy {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.studio-review-list-copy strong,
+.studio-review-list-copy small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.studio-review-list-copy strong {
+    font-size: 13px;
+}
+
+.studio-review-list-copy small {
+    color: #b3b3b3;
+    font-size: 10px;
+}
+
+.studio-material-detail {
+    max-width: 780px;
+    padding: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    background: #181818;
+}
+
+.studio-material-hero {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 14px;
+}
+
+.studio-material-hero > img {
+    width: 132px;
+    height: 132px;
+    flex: 0 0 132px;
+    border-radius: 9px;
+    object-fit: cover;
+    background: #282828;
+}
+
+.studio-material-hero > span {
+    display: grid;
+    width: 132px;
+    height: 132px;
+    flex: 0 0 132px;
+    place-items: center;
+    border-radius: 9px;
+    background: #282828;
+    color: #b3b3b3;
+    font-size: 40px;
+}
+
+.studio-material-hero h3 {
+    margin: 3px 0 5px;
+    font-size: 24px;
+}
+
+.studio-material-artist {
+    margin: 0 0 5px;
+    color: #fff;
+    font-size: 13px;
+}
+
+.studio-material-description {
+    margin: 0 0 14px;
+    color: #cfcfd6;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.studio-material-detail audio {
+    width: 100%;
+    height: 38px;
+    margin-bottom: 14px;
+}
