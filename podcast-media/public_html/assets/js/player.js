@@ -5613,14 +5613,23 @@
             items.forEach(function (playlist, index) {
                 const button = el('button', 'library-playlist-item');
                 button.type = 'button';
-                const cover = el('span', 'library-playlist-cover', '♫');
-                const gradients = [
-                    'linear-gradient(145deg, #51438d, #221d38)',
-                    'linear-gradient(145deg, #3f4c55, #1a2024)',
-                    'linear-gradient(145deg, #6b3c4a, #29171c)',
-                    'linear-gradient(145deg, #2d5c4b, #12251e)'
-                ];
-                cover.style.background = gradients[index % gradients.length];
+                let cover;
+
+                if (playlist.cover) {
+                    cover = el('img', 'library-playlist-cover');
+                    cover.src = safeMediaUrl(playlist.cover, 'assets/img/cover-default.svg');
+                    cover.alt = '';
+                    cover.loading = 'lazy';
+                } else {
+                    cover = el('span', 'library-playlist-cover', '♫');
+                    const gradients = [
+                        'linear-gradient(145deg, #51438d, #221d38)',
+                        'linear-gradient(145deg, #3f4c55, #1a2024)',
+                        'linear-gradient(145deg, #6b3c4a, #29171c)',
+                        'linear-gradient(145deg, #2d5c4b, #12251e)'
+                    ];
+                    cover.style.background = gradients[index % gradients.length];
+                }
                 const copy = el('span', '');
                 copy.appendChild(el('strong', '', playlist.name));
                 copy.appendChild(el('small', '', playlist.tracks_count + ' треков'));

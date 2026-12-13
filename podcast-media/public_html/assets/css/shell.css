@@ -4003,3 +4003,8 @@ body:not(.guest-mode) .app-layout.has-bottom-player {
 .app-toast.hidden {
     display: none;
 }
+img.library-playlist-cover {
+    display: block;
+    object-fit: cover;
+    background: #181818;
+}
