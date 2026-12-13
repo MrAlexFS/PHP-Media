@@ -98,6 +98,7 @@
 
         try {
             const response = await fetch('section.php?' + params.toString(), {
+                cache: 'no-store',
                 headers: {
                     'Accept': 'text/html',
                     'X-Requested-With': 'XMLHttpRequest'
@@ -179,6 +180,17 @@
         return null;
     }
 
+    function formDataFor(form, event) {
+        const data = new FormData(form);
+        const submitter = event && event.submitter;
+
+        if (submitter && submitter.name) {
+            data.append(submitter.name, submitter.value || '');
+        }
+
+        return data;
+    }
+
     async function submitForm(form, event) {
         if (event) event.preventDefault();
 
@@ -207,7 +219,7 @@
         }
 
         if (method === 'GET') {
-            const params = new URLSearchParams(new FormData(form));
+            const params = new URLSearchParams(formDataFor(form, event));
             await loadSection(
                 targetSection === 'upload-submit' ? 'upload' : targetSection,
                 params.toString(),
@@ -228,7 +240,8 @@
             try {
                 const response = await fetch('section.php?' + params.toString(), {
                     method: 'POST',
-                    body: new FormData(form),
+                    cache: 'no-store',
+                    body: formDataFor(form, event),
                     headers: {
                         'Accept': 'application/json, text/html',
                         'X-Requested-With': 'XMLHttpRequest'
@@ -266,7 +279,8 @@
         try {
             const response = await fetch('section.php?' + params.toString(), {
                 method: 'POST',
-                body: new FormData(form),
+                cache: 'no-store',
+                body: formDataFor(form, event),
                 headers: {
                     'Accept': 'application/json, text/html',
                     'X-Requested-With': 'XMLHttpRequest'
