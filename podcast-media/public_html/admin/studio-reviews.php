@@ -192,6 +192,13 @@ renderAdminHeader('Редакция', $user, 'studio-reviews');
                 <p class="studio-material-description"><?= nl2br(e($detail['description'])) ?></p>
             <?php endif; ?>
 
+            <?php if (!empty($detail['lyrics'])): ?>
+                <div class="studio-material-lyrics">
+                    <strong>Текст песни</strong>
+                    <pre><?= e($detail['lyrics']) ?></pre>
+                </div>
+            <?php endif; ?>
+
             <audio controls preload="metadata" src="../studio_audio.php?id=<?= (int) $detail['id'] ?>"></audio>
 
             <?php if ($detail['status'] === 'pending'): ?>

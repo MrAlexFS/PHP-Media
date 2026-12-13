@@ -18,7 +18,7 @@ if ($method === 'GET') {
 
     if ($studio !== false) {
         $stmt = $pdo->prepare(
-            'SELECT id, title, artist, album, kind, description, status, review_note, created_at, reviewed_at, cover_path, banner_path
+            'SELECT id, title, artist, album, kind, description, lyrics, status, review_note, created_at, reviewed_at, cover_path, banner_path
              FROM studio_submissions
              WHERE studio_id = :studio_id
              ORDER BY created_at DESC, id DESC'
@@ -218,6 +218,7 @@ if ($action === 'submit') {
     $artist = mb_substr(trim((string) ($_POST['artist'] ?? $data['artist'] ?? $studio['name'])), 0, 200);
     $album = mb_substr(trim((string) ($_POST['album'] ?? $data['album'] ?? '')), 0, 200);
     $description = mb_substr(trim((string) ($_POST['description'] ?? $data['description'] ?? '')), 0, 5000);
+    $lyrics = mb_substr(trim((string) ($_POST['lyrics'] ?? $data['lyrics'] ?? '')), 0, 50000);
     $kind = (string) ($_POST['kind'] ?? $data['kind'] ?? 'music');
 
     if (!in_array($kind, ['music', 'album', 'playlist'], true)) {
@@ -230,8 +231,11 @@ if ($action === 'submit') {
         $artist = (string) $studio['name'];
     }
 
-    if ($title === '' || ($isCollection === false && $artist === '')) {
-        jsonFail(422, $isCollection ? 'Укажите название.' : 'Укажите название трека и исполнителя.');
+    if ($title === '' || ($isCollection === false && $artist === '')
+        || ($isCollection === false && $lyrics === '')) {
+        jsonFail(422, $isCollection
+            ? 'Укажите название.'
+            : 'Укажите название, исполнителя и полный текст песни.');
     }
 
     $hasAudio = isset($_FILES['audio'])
@@ -267,14 +271,15 @@ if ($action === 'submit') {
 
     $stmt = $pdo->prepare(
         'INSERT INTO studio_submissions
-         (studio_id, user_id, title, artist, album, kind, description, cover_path, banner_path, audio_path, mime_type, file_size_bytes)
-         VALUES (:studio_id, :user_id, :title, :artist, :album, :kind, :description, :cover, :banner, :audio, :mime, :size)'
+         (studio_id, user_id, title, artist, album, kind, description, lyrics, cover_path, banner_path, audio_path, mime_type, file_size_bytes)
+         VALUES (:studio_id, :user_id, :title, :artist, :album, :kind, :description, :lyrics, :cover, :banner, :audio, :mime, :size)'
     );
     $stmt->execute([
         'studio_id' => (int) $studio['id'], 'user_id' => $userId,
         'title' => $title, 'artist' => $artist, 'album' => $album,
         'kind' => $kind,
         'description' => $description !== '' ? $description : null,
+        'lyrics' => $isCollection ? null : ($lyrics !== '' ? $lyrics : null),
         'cover' => $coverName, 'banner' => $bannerName,
         'audio' => $audioName, 'mime' => $mime, 'size' => $size,
     ]);

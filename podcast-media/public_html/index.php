@@ -1049,13 +1049,14 @@ function assetUrl(string $path): string
                 <span>Исполнитель *</span>
                 <input id="studioTrackArtist" type="text" maxlength="200">
             </label>
-            <label class="playlist-field" id="studioAlbumField">
-                <span>Альбом</span>
-                <input id="studioTrackAlbum" type="text" maxlength="200">
-            </label>
             <label class="playlist-field" id="studioAudioField">
                 <span>Аудиофайл *</span>
                 <input id="studioTrackAudio" type="file" accept="audio/*">
+            </label>
+            <label class="playlist-field" id="studioLyricsField">
+                <span>Полный текст песни *</span>
+                <textarea id="studioTrackLyrics" maxlength="50000" rows="8"
+                          placeholder="Вставьте полный текст песни"></textarea>
             </label>
             <label class="playlist-field">
                 <span>Описание</span>

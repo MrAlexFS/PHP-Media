@@ -6111,15 +6111,16 @@
             document.getElementById('studioUploadBannerPreview').src = 'assets/img/cover-default.svg';
             document.getElementById('studioTrackTitle').value = '';
             document.getElementById('studioTrackArtist').value = studio ? studio.name : '';
-            document.getElementById('studioTrackAlbum').value = '';
             document.getElementById('studioTrackDescription').value = '';
+            document.getElementById('studioTrackLyrics').value = '';
             document.getElementById('studioTrackAudio').value = '';
             document.getElementById('studioTrackAudio').required = !isCollection;
             document.getElementById('studioTrackArtist').required = !isCollection;
+            document.getElementById('studioTrackLyrics').required = !isCollection;
             document.getElementById('studioUploadBannerWrap').classList.toggle('hidden', !isCollection);
             document.getElementById('studioArtistField').classList.toggle('hidden', isCollection);
-            document.getElementById('studioAlbumField').classList.toggle('hidden', isCollection);
             document.getElementById('studioAudioField').classList.toggle('hidden', isCollection);
+            document.getElementById('studioLyricsField').classList.toggle('hidden', isCollection);
             document.getElementById('studioUploadError').textContent = '';
             document.getElementById('studioUploadOverlay')?.classList.remove('hidden');
         }
@@ -6142,12 +6143,13 @@
             const title = document.getElementById('studioTrackTitle').value.trim();
             const artist = document.getElementById('studioTrackArtist').value.trim();
             const audio = document.getElementById('studioTrackAudio').files[0];
+            const lyrics = document.getElementById('studioTrackLyrics').value.trim();
             const isCollection = studioUploadKind !== 'music';
 
-            if (title === '' || (!isCollection && (artist === '' || !audio))) {
+            if (title === '' || (!isCollection && (artist === '' || !audio || lyrics === ''))) {
                 errorBox.textContent = isCollection
                     ? 'Введите название.'
-                    : 'Заполните название, исполнителя и выберите аудио.';
+                    : 'Заполните название, исполнителя, текст песни и выберите аудио.';
                 return;
             }
 
@@ -6155,8 +6157,8 @@
             form.append('action', 'submit');
             form.append('title', title);
             form.append('artist', artist || '');
-            form.append('album', document.getElementById('studioTrackAlbum').value.trim());
             form.append('description', document.getElementById('studioTrackDescription').value.trim());
+            form.append('lyrics', lyrics);
             form.append('kind', studioUploadKind);
             if (audio) form.append('audio', audio);
             if (studioCoverData) form.append('cover_data', studioCoverData);
