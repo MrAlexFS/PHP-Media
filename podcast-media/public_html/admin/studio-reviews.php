@@ -199,7 +199,9 @@ renderAdminHeader('Редакция', $user, 'studio-reviews');
                 </div>
             <?php endif; ?>
 
-            <audio controls preload="metadata" src="../studio_audio.php?id=<?= (int) $detail['id'] ?>"></audio>
+            <?php if ($detail['kind'] === 'music' && !empty($detail['audio_path'])): ?>
+                <audio controls preload="metadata" src="../studio_audio.php?id=<?= (int) $detail['id'] ?>"></audio>
+            <?php endif; ?>
 
             <?php if ($detail['status'] === 'pending'): ?>
                 <form method="post" action="studio-reviews.php" class="studio-review-form">

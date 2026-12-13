@@ -1678,6 +1678,9 @@
                 if (submission.review_note) {
                     copy.appendChild(el('p', 'studio-review-note', submission.review_note));
                 }
+                if (submission.kind === 'music' && submission.audio_available === false) {
+                    copy.appendChild(el('span', 'studio-status studio-status--rejected', 'Файл недоступен'));
+                }
                 row.appendChild(copy);
                 row.tabIndex = 0;
                 row.setAttribute('role', 'button');
@@ -1707,6 +1710,10 @@
                     }
 
                     if (isCollection) return;
+                    if (submission.audio_available === false) {
+                        showToast('Аудиофайл этого трека недоступен.');
+                        return;
+                    }
                     playTrack(studioTrack, { autoplay: true, resetPosition: true });
                 });
                 row.addEventListener('keydown', function (event) {
@@ -1720,6 +1727,10 @@
                         }
 
                         if (!isCollection) {
+                            if (submission.audio_available === false) {
+                                showToast('Аудиофайл этого трека недоступен.');
+                                return;
+                            }
                             playTrack(studioTrack, { autoplay: true, resetPosition: true });
                         }
                     }

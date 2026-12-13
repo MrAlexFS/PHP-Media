@@ -29,6 +29,10 @@ if ($row === false
     jsonFail(404, 'Аудио не найдено.');
 }
 
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
+
 $dir = STORAGE_ROOT . DIRECTORY_SEPARATOR . 'studio-audio';
 $real = realpath($dir . DIRECTORY_SEPARATOR . basename((string) $row['audio_path']));
 $root = realpath($dir);

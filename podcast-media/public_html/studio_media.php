@@ -48,6 +48,10 @@ if ($row === false || empty($row['file'])
     jsonFail(404, 'Файл не найден.');
 }
 
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
+
 $dir = STORAGE_ROOT . DIRECTORY_SEPARATOR . ($type === 'avatar' ? 'studio-avatars' : ($type === 'banner' ? 'studio-banners' : 'studio-covers'));
 $real = realpath($dir . DIRECTORY_SEPARATOR . basename((string) $row['file']));
 $root = realpath($dir);

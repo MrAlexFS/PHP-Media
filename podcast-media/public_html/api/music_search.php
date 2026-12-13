@@ -55,6 +55,15 @@ if ($query !== '' && ($source === 'all' || $source === 'varo')) {
     ]);
 
     foreach ($studioStmt->fetchAll() ?: [] as $studioTrack) {
+        $audioPath = (string) ($studioTrack['audio_path'] ?? '');
+        $audioFile = $audioPath !== ''
+            ? STORAGE_ROOT . DIRECTORY_SEPARATOR . 'studio-audio' . DIRECTORY_SEPARATOR . basename($audioPath)
+            : '';
+
+        if ($audioFile === '' || !is_file($audioFile)) {
+            continue;
+        }
+
         $studioDuration = (int) ($studioTrack['duration_seconds'] ?? 0);
 
         if ($studioDuration <= 0 && !empty($studioTrack['audio_path'])) {

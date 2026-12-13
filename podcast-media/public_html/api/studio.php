@@ -19,7 +19,7 @@ if ($method === 'GET') {
     if ($studio !== false) {
         $stmt = $pdo->prepare(
             'SELECT id, title, artist, album, kind, description, lyrics, status, review_note,
-                    created_at, reviewed_at, cover_path, banner_path, duration_seconds
+                    created_at, reviewed_at, cover_path, banner_path, audio_path, duration_seconds
              FROM studio_submissions
              WHERE studio_id = :studio_id
              ORDER BY created_at DESC, id DESC'
@@ -49,6 +49,11 @@ if ($method === 'GET') {
             ? 'studio_media.php?type=banner&id=' . (int) $submission['id'] . '&collection=1' : '';
         $submission['audio_url'] = 'studio_audio.php?id=' . (int) $submission['id'];
         $submission['duration'] = (int) ($submission['duration_seconds'] ?? 0);
+        $submission['audio_available'] = !empty($submission['audio_path'])
+            && is_file(
+                STORAGE_ROOT . DIRECTORY_SEPARATOR . 'studio-audio'
+                . DIRECTORY_SEPARATOR . basename((string) $submission['audio_path'])
+            );
     }
     unset($submission);
 
