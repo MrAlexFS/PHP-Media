@@ -1194,6 +1194,11 @@
                 return 'rgba(' + color[0] + ',' + color[1] + ',' + color[2] + ',' + alpha + ') ' + position + '%';
             });
 
+            const luminance = colors.reduce(function (sum, color) {
+                return sum + ((color[0] * 0.299) + (color[1] * 0.587) + (color[2] * 0.114));
+            }, 0) / (colors.length * 255);
+
+            hero.dataset.contrast = luminance > 0.58 ? 'light' : 'dark';
             hero.style.backgroundImage = 'linear-gradient(120deg, ' + stops.join(', ') + '), url("'
                 + safeMediaUrl(cover, '') + '")';
             hero.style.backgroundSize = 'cover';

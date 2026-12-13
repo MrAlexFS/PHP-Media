@@ -4013,3 +4013,14 @@ img.library-playlist-cover {
     color: #8f8f99;
     font-size: 11px;
 }
+.detail-hero[data-contrast="light"] .detail-kicker,
+.detail-hero[data-contrast="light"] .detail-title,
+.detail-hero[data-contrast="light"] .detail-subtitle,
+.detail-hero[data-contrast="light"] .detail-meta,
+.detail-hero[data-contrast="light"] .detail-verified {
+    color: #111111;
+}
+
+.detail-hero[data-contrast="light"] .detail-subtitle {
+    color: #2f2f2f;
+}
