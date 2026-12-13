@@ -1,14 +1,60 @@
 User-agent: *
+# Публичные разделы
 Allow: /
-Disallow: /api/
+Allow: /search
+Allow: /podcasts
+Allow: /artist/
+Allow: /album/
+Allow: /studio/collection/
+Allow: /sitemap.xml
+Allow: /robots.txt
+
+# Служебные каталоги и исходники
+Disallow: /app/
+Disallow: /storage/
+Disallow: /tools/
+Disallow: /vendor/
+Disallow: /.git/
 Disallow: /admin/
+Disallow: /api/
+Disallow: /api.php
+
+# Приватные разделы SPA
+Disallow: /login.php
+Disallow: /register.php
+Disallow: /settings
+Disallow: /profile
+Disallow: /studio
+Disallow: /history
+Disallow: /favorites
+Disallow: /collection/
+Disallow: /queue
+Disallow: /playlists
+Disallow: /playlist/
+Disallow: /notifications
+Disallow: /user/
+Disallow: /wave
+
+# Аудио, обложки и служебные обработчики
+Disallow: /download.php
 Disallow: /stream.php
+Disallow: /stream_local.php
 Disallow: /stream_remote.php
+Disallow: /studio_audio.php
+Disallow: /studio_media.php
 Disallow: /cover.php
 Disallow: /avatar.php
-Disallow: /download.php
-Disallow: /settings.php
-Disallow: /queue
-Disallow: /user/
+Disallow: /profile_banner.php
+Disallow: /playlist_cover.php
+Disallow: /audio.php
 
-Sitemap: https://deathly-proficient-mealworm.cloudpub.ru/sitemap.php
+# Не индексировать параметры аналитики и поисковые дубли
+Disallow: /*?utm_
+Disallow: /*?yclid=
+Disallow: /*?gclid=
+Disallow: /*?fbclid=
+
+# Яндекс: склеивать страницы с рекламными параметрами
+Clean-param: utm_source&utm_medium&utm_campaign&utm_term&utm_content&yclid&gclid&fbclid
+
+Sitemap: https://deathly-proficient-mealworm.cloudpub.ru/sitemap.xml
