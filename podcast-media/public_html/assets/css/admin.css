@@ -880,3 +880,160 @@
     color: #fff;
     font: inherit;
 }
+.studio-kicker {
+    display: inline-block;
+    margin-bottom: 4px;
+    color: #1ed760;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.studio-review-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 18px 0 22px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.studio-review-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    color: #b3b3b3;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.studio-review-tab:hover,
+.studio-review-tab.active {
+    background: #fff;
+    color: #08080c;
+}
+
+.studio-review-tab span {
+    display: inline-grid;
+    place-items: center;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #1ed760;
+    color: #07120b;
+    font-size: 9px;
+}
+
+.studio-review-card {
+    position: relative;
+    margin-bottom: 12px;
+    padding: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 12px;
+    background: #181818;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+}
+
+.studio-review-card:hover {
+    border-color: rgba(255, 255, 255, 0.18);
+}
+
+.studio-review-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.studio-review-cover {
+    width: 58px;
+    height: 58px;
+    flex: 0 0 58px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: #282828;
+}
+
+.studio-review-cover--empty {
+    display: grid;
+    place-items: center;
+    color: #8f8f99;
+    font-size: 24px;
+}
+
+.studio-review-title h3 {
+    margin: 2px 0 4px;
+    font-size: 16px;
+}
+
+.studio-review-title p {
+    margin: 0 0 6px;
+    color: #b3b3b3;
+    font-size: 12px;
+}
+
+.studio-review-type {
+    color: #1ed760;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.studio-review-card audio {
+    width: 100%;
+    height: 34px;
+    margin-bottom: 10px;
+}
+
+.studio-review-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 9px;
+    padding: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    background: #0f0f12;
+    color: #fff;
+    font: inherit;
+    resize: vertical;
+}
+
+.studio-review-form textarea:focus {
+    outline: none;
+    border-color: #1ed760;
+}
+
+.studio-approve {
+    background: #1ed760;
+    color: #07120b;
+}
+
+.studio-review-comment {
+    margin: 8px 0 0;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #c0c0c8;
+    font-size: 12px;
+}
+
+.studio-review-empty {
+    padding: 56px 20px;
+    text-align: center;
+    color: #9a9aa5;
+}
+
+.studio-review-empty > span {
+    font-size: 34px;
+}
+
+.studio-review-empty h3 {
+    margin: 10px 0 4px;
+    color: #fff;
+}

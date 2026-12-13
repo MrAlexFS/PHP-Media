@@ -65,62 +65,101 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     adminRedirect('studio-reviews.php', 'Решение сохранено, пользователь уведомлён.');
 }
 
-$stmt = $pdo->query(
-    'SELECT s.id, s.title, s.artist, s.album, s.status, s.review_note,
+$tabs = [
+    'music' => 'Музыка',
+    'album' => 'Альбомы',
+    'playlist' => 'Плейлисты',
+];
+$tab = (string) ($_GET['tab'] ?? 'music');
+if (!isset($tabs[$tab])) $tab = 'music';
+
+$countsStmt = $pdo->query(
+    "SELECT kind, COUNT(*) AS pending_count
+     FROM studio_submissions WHERE status = 'pending' GROUP BY kind"
+);
+$pendingCounts = ['music' => 0, 'album' => 0, 'playlist' => 0];
+foreach ($countsStmt->fetchAll() ?: [] as $countRow) {
+    $pendingCounts[(string) $countRow['kind']] = (int) $countRow['pending_count'];
+}
+
+$stmt = $pdo->prepare(
+    'SELECT s.id, s.title, s.artist, s.album, s.kind, s.status, s.review_note,
             s.created_at, s.cover_path, st.name AS studio_name, u.username
      FROM studio_submissions s
      JOIN artist_studios st ON st.id = s.studio_id
      JOIN users u ON u.id = s.user_id
+     WHERE s.kind = :kind
      ORDER BY CASE WHEN s.status = "pending" THEN 0 ELSE 1 END, s.created_at DESC
      LIMIT 100'
 );
+$stmt->execute(['kind' => $tab]);
 $submissions = $stmt->fetchAll() ?: [];
 
-renderAdminHeader('Проверка студий', $user, 'studio-reviews');
+renderAdminHeader('Редакция', $user, 'studio-reviews');
 ?>
-<section class="panel">
+<section class="panel studio-review-panel">
     <div class="panel-head">
         <div>
+            <span class="studio-kicker">Центр проверки</span>
             <h2>Материалы исполнителей</h2>
-            <p class="muted">Прослушайте трек и подтвердите или отклоните публикацию с комментарием.</p>
+            <p class="muted">Прослушайте материал, посмотрите данные и примите решение. Пользователь получит уведомление с вашим комментарием.</p>
         </div>
     </div>
 
+    <nav class="studio-review-tabs" aria-label="Тип материалов">
+        <?php foreach ($tabs as $key => $label): ?>
+            <a class="studio-review-tab<?= $tab === $key ? ' active' : '' ?>"
+               href="studio-reviews.php?tab=<?= e($key) ?>">
+                <?= e($label) ?>
+                <?php if ($pendingCounts[$key] > 0): ?>
+                    <span><?= (int) $pendingCounts[$key] ?></span>
+                <?php endif; ?>
+            </a>
+        <?php endforeach; ?>
+    </nav>
+
     <?php if ($submissions === []): ?>
-        <p class="muted">Материалов пока нет.</p>
+        <div class="studio-review-empty">
+            <span>🎧</span>
+            <h3>Здесь пока пусто</h3>
+            <p>Новые материалы этой категории появятся здесь автоматически.</p>
+        </div>
     <?php endif; ?>
 
     <?php foreach ($submissions as $submission): ?>
-        <article class="studio-review-card">
+        <article class="studio-review-card studio-review-card--<?= e($submission['kind']) ?>">
             <div class="studio-review-head">
                 <?php if (!empty($submission['cover_path'])): ?>
                     <img src="../studio_media.php?type=cover&id=<?= (int) $submission['id'] ?>"
                          alt="" class="studio-review-cover">
+                <?php else: ?>
+                    <span class="studio-review-cover studio-review-cover--empty">♫</span>
                 <?php endif; ?>
-                <div>
+                <div class="studio-review-title">
+                    <span class="studio-review-type"><?= e($tabs[$submission['kind']] ?? 'Материал') ?></span>
                     <h3><?= e($submission['title']) ?></h3>
                     <p><?= e($submission['artist']) ?>
                         <?= $submission['album'] !== '' ? ' · ' . e($submission['album']) : '' ?>
                         · <?= e($submission['studio_name']) ?></p>
                     <span class="badge badge-<?= e($submission['status']) ?>">
-                        <?= e($submission['status']) ?>
+                        <?= $submission['status'] === 'pending' ? 'На проверке' : ($submission['status'] === 'approved' ? 'Одобрено' : 'Отклонено') ?>
                     </span>
                 </div>
             </div>
             <audio controls preload="none" src="../studio_audio.php?id=<?= (int) $submission['id'] ?>"></audio>
             <?php if ($submission['status'] === 'pending'): ?>
-                <form method="post" action="studio-reviews.php" class="studio-review-form">
+                <form method="post" action="studio-reviews.php?tab=<?= e($tab) ?>" class="studio-review-form">
                     <?= csrfField() ?>
                     <input type="hidden" name="submission_id" value="<?= (int) $submission['id'] ?>">
                     <textarea name="review_note" maxlength="500" rows="2"
-                              placeholder="Комментарий пользователю"></textarea>
+                              placeholder="Комментарий пользователю (причина решения)"></textarea>
                     <div class="form-actions">
-                        <button class="btn" name="decision" value="approve" type="submit">Одобрить</button>
+                        <button class="btn studio-approve" name="decision" value="approve" type="submit">✓ Одобрить</button>
                         <button class="btn btn-danger" name="decision" value="reject" type="submit">Отклонить</button>
                     </div>
                 </form>
             <?php elseif ($submission['review_note'] !== null && $submission['review_note'] !== ''): ?>
-                <p class="muted">Комментарий: <?= e($submission['review_note']) ?></p>
+                <p class="studio-review-comment">Комментарий: <?= e($submission['review_note']) ?></p>
             <?php endif; ?>
         </article>
     <?php endforeach; ?>

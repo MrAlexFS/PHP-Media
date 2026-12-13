@@ -18,7 +18,7 @@ if ($method === 'GET') {
 
     if ($studio !== false) {
         $stmt = $pdo->prepare(
-            'SELECT id, title, artist, album, status, review_note, created_at, reviewed_at, cover_path
+            'SELECT id, title, artist, album, kind, status, review_note, created_at, reviewed_at, cover_path
              FROM studio_submissions
              WHERE studio_id = :studio_id
              ORDER BY created_at DESC, id DESC'
@@ -131,6 +131,11 @@ if ($action === 'submit') {
     $title = mb_substr(trim((string) ($_POST['title'] ?? $data['title'] ?? '')), 0, 200);
     $artist = mb_substr(trim((string) ($_POST['artist'] ?? $data['artist'] ?? $studio['name'])), 0, 200);
     $album = mb_substr(trim((string) ($_POST['album'] ?? $data['album'] ?? '')), 0, 200);
+    $kind = (string) ($_POST['kind'] ?? $data['kind'] ?? 'music');
+
+    if (!in_array($kind, ['music', 'album', 'playlist'], true)) {
+        $kind = 'music';
+    }
 
     if ($title === '' || $artist === '') {
         jsonFail(422, 'Укажите название трека и исполнителя.');
@@ -154,12 +159,13 @@ if ($action === 'submit') {
 
     $stmt = $pdo->prepare(
         'INSERT INTO studio_submissions
-         (studio_id, user_id, title, artist, album, cover_path, audio_path, mime_type, file_size_bytes)
-         VALUES (:studio_id, :user_id, :title, :artist, :album, :cover, :audio, :mime, :size)'
+         (studio_id, user_id, title, artist, album, kind, cover_path, audio_path, mime_type, file_size_bytes)
+         VALUES (:studio_id, :user_id, :title, :artist, :album, :kind, :cover, :audio, :mime, :size)'
     );
     $stmt->execute([
         'studio_id' => (int) $studio['id'], 'user_id' => $userId,
         'title' => $title, 'artist' => $artist, 'album' => $album !== '' ? $album : null,
+        'kind' => $kind,
         'cover' => $coverName, 'audio' => $audioName, 'mime' => $mime, 'size' => $size,
     ]);
 

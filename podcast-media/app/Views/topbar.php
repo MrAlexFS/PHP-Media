@@ -117,15 +117,15 @@ $topbarSource = 'all';
                     <button class="popover-item" type="button" data-topbar-action="profile">
                         <span>◯</span> Профиль
                     </button>
-                    <button class="popover-item" type="button" data-topbar-action="studio">
-                        <span>♫</span> Моя студия
-                    </button>
                     <?php if ($isEditor): ?>
                         <a class="popover-item" href="<?= $isAdmin ? 'admin/index.php' : 'admin/studio-reviews.php' ?>">
                             <span>▦</span> <?= $isAdmin ? 'Админ-панель' : 'Редакция' ?>
                             <span class="topbar-external">↗</span>
                         </a>
                     <?php endif; ?>
+                    <button class="popover-item" type="button" data-topbar-action="studio">
+                        <span>♫</span> Моя студия
+                    </button>
                     <button class="popover-item" type="button" id="topbarFeedbackBtn">
                         <span>✉</span> Обратная связь
                     </button>
