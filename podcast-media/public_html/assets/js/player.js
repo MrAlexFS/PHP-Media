@@ -5598,16 +5598,22 @@
 
             if (!list) return;
 
-            list.textContent = '';
-
             let items = playlists;
 
             if (!Array.isArray(items)) {
                 try {
                     items = (await api('api/playlists.php')).playlists || [];
                 } catch (error) {
+                    // Не стираем уже показанный список при временной ошибке API.
                     return;
                 }
+            }
+
+            list.textContent = '';
+
+            if (items.length === 0) {
+                list.appendChild(el('p', 'library-empty', 'Плейлистов пока нет'));
+                return;
             }
 
             items.forEach(function (playlist, index) {

@@ -4008,3 +4008,8 @@ img.library-playlist-cover {
     object-fit: cover;
     background: #181818;
 }
+.library-empty {
+    margin: 10px 4px;
+    color: #8f8f99;
+    font-size: 11px;
+}

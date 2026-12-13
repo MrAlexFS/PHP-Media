@@ -54,8 +54,14 @@ final class PlaylistCoverService
 
     public function url(?string $fileName, int $playlistId): string
     {
-        return $fileName !== null && $fileName !== ''
-            ? 'playlist_cover.php?id=' . $playlistId . '&v=' . rawurlencode((string) filemtime($this->dir() . DIRECTORY_SEPARATOR . basename($fileName)))
-            : '';
+        if ($fileName === null || $fileName === '') {
+            return '';
+        }
+
+        $path = $this->dir() . DIRECTORY_SEPARATOR . basename($fileName);
+        $version = is_file($path) ? (int) @filemtime($path) : 0;
+
+        return 'playlist_cover.php?id=' . $playlistId
+            . ($version > 0 ? '&v=' . $version : '');
     }
 }
