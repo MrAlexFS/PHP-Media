@@ -5779,19 +5779,33 @@
             openPlaylistEditor(null);
         });
 
-        document.getElementById('libraryToggleBtn')?.addEventListener('click', function () {
+        const libraryCollapseBtn = document.getElementById('libraryCollapseBtn');
+
+        function setSidebarCollapsed(collapsed) {
+            appLayout.classList.toggle('sidebar-collapsed', collapsed);
+
+            if (libraryCollapseBtn) {
+                libraryCollapseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+                libraryCollapseBtn.setAttribute(
+                    'aria-label',
+                    collapsed ? 'Развернуть медиатеку' : 'Свернуть медиатеку'
+                );
+            }
+        }
+
+        libraryCollapseBtn?.addEventListener('click', function () {
             if (window.matchMedia('(max-width: 720px)').matches) {
                 appLayout.classList.toggle('sidebar-open');
-            } else {
-                appLayout.classList.toggle('sidebar-collapsed');
+                return;
             }
 
-            const collapsed = appLayout.classList.contains('sidebar-collapsed');
-            this.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-            this.setAttribute(
-                'aria-label',
-                collapsed ? 'Развернуть медиатеку' : 'Свернуть медиатеку'
-            );
+            setSidebarCollapsed(!appLayout.classList.contains('sidebar-collapsed'));
+        });
+
+        document.getElementById('libraryHeading')?.addEventListener('click', function () {
+            if (!window.matchMedia('(max-width: 720px)').matches) {
+                setSidebarCollapsed(true);
+            }
         });
 
         document.getElementById('topbarMenuBtn')?.addEventListener('click', function () {
@@ -5833,6 +5847,8 @@
             items.forEach(function (playlist, index) {
                 const button = el('button', 'library-playlist-item');
                 button.type = 'button';
+                button.title = playlist.name;
+                button.setAttribute('aria-label', playlist.name);
                 let cover;
 
                 if (playlist.cover) {

@@ -805,8 +805,34 @@ body:not(.guest-mode) .app-layout {
 .app-layout.sidebar-collapsed .library-filter-row,
 .app-layout.sidebar-collapsed .library-toolbar,
 .app-layout.sidebar-collapsed .library-favorite-copy,
-.app-layout.sidebar-collapsed .library-list,
 .app-layout.sidebar-collapsed .library-folder {
+    display: none;
+}
+
+.app-layout.sidebar-collapsed .library-list {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    gap: 4px;
+    overflow-y: auto;
+}
+
+.app-layout.sidebar-collapsed .library-playlist-item {
+    justify-content: center;
+    padding: 3px 0;
+}
+
+.app-layout.sidebar-collapsed .library-playlist-item > span:not(.library-playlist-cover) {
+    display: none;
+}
+
+.app-layout.sidebar-collapsed .library-playlist-cover {
+    width: 44px;
+    height: 44px;
+    flex-basis: 44px;
+}
+
+.app-layout.sidebar-collapsed .library-empty {
     display: none;
 }
 
@@ -4097,4 +4123,14 @@ img.library-playlist-cover {
     display: block;
     width: 24px;
     height: 24px;
+}
+.library-head-icon {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+}
+
+.library-head h2 {
+    cursor: pointer;
 }

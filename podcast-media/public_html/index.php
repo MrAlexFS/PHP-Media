@@ -274,25 +274,20 @@ function assetUrl(string $path): string
     <!-- ЛЕВАЯ КОЛОНКА: МОЯ МЕДИАТЕКА -->
     <aside class="sidebar" id="appSidebar">
         <header class="library-head">
-            <span class="library-head-icon" aria-hidden="true">
+            <button class="library-head-icon" type="button" id="libraryCollapseBtn"
+                    aria-label="Свернуть медиатеку" aria-expanded="true">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
                      stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
                     <rect x="3" y="4" width="7" height="16" rx="1"></rect>
                     <rect x="14" y="4" width="7" height="16" rx="1"></rect>
                 </svg>
-            </span>
-            <h2>Моя медиатека</h2>
+            </button>
+            <h2 id="libraryHeading">Моя медиатека</h2>
             <div class="library-head-actions">
                 <button class="library-create" type="button" id="libraryCreateBtn"
                         title="Создать плейлист" aria-label="Создать плейлист">＋</button>
-                <button class="library-toggle" type="button" id="libraryToggleBtn"
-                        aria-label="Свернуть медиатеку" aria-expanded="true">↗</button>
             </div>
         </header>
-
-        <div class="library-filter-row">
-            <button class="library-filter active" type="button" id="libraryFilterBtn">Плейлисты</button>
-        </div>
 
         <div class="library-toolbar">
             <span class="library-search-icon" aria-hidden="true">⌕</span>
