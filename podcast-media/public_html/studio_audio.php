@@ -40,8 +40,51 @@ if ($real === false || $root === false || !str_starts_with($real, $root . DIRECT
 $mime = (string) $row['mime_type'];
 if ($mime === '') $mime = mime_content_type($real) ?: 'audio/mpeg';
 
+$size = filesize($real);
+$start = 0;
+$end = $size - 1;
+$range = (string) ($_SERVER['HTTP_RANGE'] ?? '');
+
+if ($range !== '' && preg_match('/^bytes=(\d*)-(\d*)$/i', trim($range), $matches)) {
+    if ($matches[1] !== '') {
+        $start = (int) $matches[1];
+        if ($matches[2] !== '') {
+            $end = min((int) $matches[2], $size - 1);
+        }
+    } elseif ($matches[2] !== '') {
+        $start = max(0, $size - (int) $matches[2]);
+    }
+
+    if ($start > $end || $start >= $size) {
+        header('Content-Range: bytes */' . $size);
+        http_response_code(416);
+        exit;
+    }
+
+    http_response_code(206);
+    header('Content-Range: bytes ' . $start . '-' . $end . '/' . $size);
+}
+
+$length = $end - $start + 1;
+
 header('Content-Type: ' . $mime);
-header('Content-Length: ' . (string) filesize($real));
-header('Accept-Ranges: none');
+header('Content-Length: ' . (string) $length);
+header('Accept-Ranges: bytes');
 header('Cache-Control: private, max-age=60');
-readfile($real);
+
+$handle = fopen($real, 'rb');
+
+if ($handle === false) {
+    jsonFail(404, 'Аудио не найдено.');
+}
+
+fseek($handle, $start);
+
+while (!feof($handle) && $length > 0) {
+    $chunk = fread($handle, min(8192, $length));
+    if ($chunk === false) break;
+    echo $chunk;
+    $length -= strlen($chunk);
+}
+
+fclose($handle);
