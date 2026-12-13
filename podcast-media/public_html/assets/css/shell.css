@@ -3101,6 +3101,7 @@ body:not(.guest-mode) .app-layout.has-bottom-player {
 
 /* Нативные скроллбары скрываются, рисуется единый Spotify-оверлей. */
 .main-content,
+.library-list,
 .sidebar,
 .now-playing-panel,
 .modal-card,
@@ -3115,6 +3116,7 @@ body:not(.guest-mode) .app-layout.has-bottom-player {
 }
 
 .main-content::-webkit-scrollbar,
+.library-list::-webkit-scrollbar,
 .sidebar::-webkit-scrollbar,
 .now-playing-panel::-webkit-scrollbar,
 .modal-card::-webkit-scrollbar,

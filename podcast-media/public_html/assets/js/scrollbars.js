@@ -2,7 +2,7 @@
 (function () {
     'use strict';
 
-    var SELECTOR = '.main-content, .sidebar, .library-list, .now-playing-panel, .modal-card, .settings-panes, .queue-popover, .search-history-panel, .track-list-view, .detail-table';
+    var SELECTOR = '.main-content, .library-list, .now-playing-panel, .modal-card, .settings-panes, .queue-popover, .search-history-panel, .track-list-view, .detail-table';
     var entries = new Map();
     var hideTimers = new WeakMap();
     var dragging = null;

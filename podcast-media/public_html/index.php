@@ -318,15 +318,6 @@ function assetUrl(string $path): string
         </button>
 
         <div class="library-list" id="sidebarPlaylists" aria-live="polite"></div>
-
-        <button class="library-folder" type="button" id="libraryFolderBtn">
-            <span class="library-folder-cover">▱</span>
-            <span class="library-folder-copy">
-                <strong>Новая папка</strong>
-                <small>Плейлисты и папки</small>
-            </span>
-            <span class="library-folder-arrow">▾</span>
-        </button>
     </aside>
 
     <button class="sr-only" id="feedbackOpenProfile" type="button">Обратная связь</button>
