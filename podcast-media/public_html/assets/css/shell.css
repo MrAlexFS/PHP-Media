@@ -4093,3 +4093,8 @@ img.library-playlist-cover {
         flex-basis: 180px;
     }
 }
+.playlist-cover-edit-icon svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+}
