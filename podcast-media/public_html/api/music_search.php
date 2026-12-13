@@ -113,6 +113,17 @@ if (is_array($cachedSearch)) {
             $studioByUid[(string) ($studioTrack['uid'] ?? '')] = $studioTrack;
         }
 
+        $cachedTracks = array_values(array_filter(
+            $cachedTracks,
+            static function ($cachedTrack) use ($studioByUid): bool {
+                if (!is_array($cachedTrack) || ($cachedTrack['source'] ?? '') !== 'studio') {
+                    return true;
+                }
+
+                return isset($studioByUid[(string) ($cachedTrack['uid'] ?? '')]);
+            }
+        ));
+
         foreach ($cachedTracks as $index => $cachedTrack) {
             $uid = is_array($cachedTrack) ? (string) ($cachedTrack['uid'] ?? '') : '';
 
