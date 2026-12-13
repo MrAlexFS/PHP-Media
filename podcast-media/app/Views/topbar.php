@@ -121,8 +121,8 @@ $topbarSource = 'all';
                         <span>♫</span> Моя студия
                     </button>
                     <?php if ($isEditor): ?>
-                        <a class="popover-item" href="admin/index.php">
-                            <span>▦</span> <?= $isAdmin ? 'Админ-панель' : 'Студия' ?>
+                        <a class="popover-item" href="<?= $isAdmin ? 'admin/index.php' : 'admin/studio-reviews.php' ?>">
+                            <span>▦</span> <?= $isAdmin ? 'Админ-панель' : 'Редакция' ?>
                             <span class="topbar-external">↗</span>
                         </a>
                     <?php endif; ?>

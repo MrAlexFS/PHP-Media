@@ -10,7 +10,7 @@ require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 require_once dirname(__DIR__, 2) . '/app/Views/layout.php';
 
 $user = requireAuthenticatedUser($pdo);
-requireEditorOrAdmin($user);
+requireAdminRole($user);
 
 $counts = [];
 

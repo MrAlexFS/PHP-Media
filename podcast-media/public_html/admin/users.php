@@ -12,7 +12,8 @@ require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 require_once dirname(__DIR__, 2) . '/app/Views/layout.php';
 
 $user = requireAuthenticatedUser($pdo);
-requireAdminRole($user);
+requireEditorOrAdmin($user);
+$isAdmin = $user['role'] === 'admin';
 
 $allowedRoles = ['listener', 'editor', 'admin'];
 
@@ -40,6 +41,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         if ($target === null) {
             adminRedirect('users.php', 'Пользователь не найден.', 'error');
         }
+
+        if (!$isAdmin && $target['role'] === 'admin') {
+            adminRedirect('users.php', 'Редактор не может изменять администратора.', 'error');
+        }
     }
 
     if ($action === 'role') {
@@ -49,6 +54,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             adminRedirect('users.php', 'Недопустимая роль.', 'error');
         }
 
+        if (!$isAdmin && ($role === 'admin' || $target['role'] === 'admin')) {
+            adminRedirect('users.php', 'Редактор не может назначать администратора.', 'error');
+        }
         // Администратор не может снять права с самого себя:
         // это защищает от потери единственного администратора.
         if ($targetId === (int) $user['id'] && $role !== 'admin') {
@@ -109,6 +117,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
         if (!in_array($role, $allowedRoles, true)) {
             adminRedirect('users.php', 'Недопустимая роль.', 'error');
+        }
+
+        if (!$isAdmin && $role === 'admin') {
+            adminRedirect('users.php', 'Редактор не может создавать администратора.', 'error');
         }
 
         if (strlen($password) < 8) {

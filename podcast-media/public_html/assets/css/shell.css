@@ -4675,3 +4675,13 @@ img.library-playlist-cover {
     color: #9a9aa5;
     font-size: 12px;
 }
+.studio-submission {
+    cursor: pointer;
+}
+
+.studio-submission:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+.studio-submission {
+    grid-template-columns: 48px minmax(0, 1fr);
+}

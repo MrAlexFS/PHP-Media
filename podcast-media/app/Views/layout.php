@@ -16,13 +16,13 @@ function adminNavItems(array $user): array
         ['href' => 'studio-reviews.php', 'label' => 'Проверка студий', 'icon' => '🎧', 'key' => 'studio-reviews'],
         ['href' => 'tags.php', 'label' => 'Теги', 'icon' => '🏷️', 'key' => 'tags'],
         ['href' => 'feedback.php', 'label' => 'Обратная связь', 'icon' => '✉️', 'key' => 'feedback'],
+        ['href' => 'users.php', 'label' => 'Пользователи', 'icon' => '👥', 'key' => 'users'],
     ];
 
     if ($user['role'] === 'admin') {
         $items[] = ['href' => 'sources.php', 'label' => 'Источники', 'icon' => '🌐', 'key' => 'sources'];
         $items[] = ['href' => 'captcha.php', 'label' => 'Защита / CAPTCHA', 'icon' => '🛡️', 'key' => 'captcha'];
         $items[] = ['href' => 'yandex.php', 'label' => 'Яндекс.Музыка', 'icon' => '🎵', 'key' => 'yandex'];
-        $items[] = ['href' => 'users.php', 'label' => 'Пользователи', 'icon' => '👥', 'key' => 'users'];
         $items[] = ['href' => 'reports.php', 'label' => 'Отчёты', 'icon' => '📊', 'key' => 'reports'];
     }
 

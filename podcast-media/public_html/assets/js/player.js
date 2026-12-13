@@ -1676,11 +1676,33 @@
                     copy.appendChild(el('p', 'studio-review-note', submission.review_note));
                 }
                 row.appendChild(copy);
-                const audio = document.createElement('audio');
-                audio.controls = true;
-                audio.preload = 'none';
-                audio.src = submission.audio_url;
-                row.appendChild(audio);
+                row.tabIndex = 0;
+                row.setAttribute('role', 'button');
+                row.setAttribute('aria-label', 'Слушать ' + submission.title);
+
+                const studioTrack = {
+                    uid: 'studio_' + submission.id,
+                    id: 'studio_' + submission.id,
+                    source: 'studio',
+                    title: submission.title,
+                    artist: submission.artist,
+                    author: submission.artist,
+                    album: submission.album || '',
+                    cover: submission.cover_url || '',
+                    audio: submission.audio_url,
+                    duration: 0
+                };
+
+                row.addEventListener('click', function () {
+                    playTrack(studioTrack, { autoplay: true, resetPosition: true });
+                });
+                row.addEventListener('keydown', function (event) {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        playTrack(studioTrack, { autoplay: true, resetPosition: true });
+                    }
+                });
+
                 list.appendChild(row);
             });
             content.appendChild(list);
@@ -6853,6 +6875,14 @@
                     notificationsBtn?.setAttribute('aria-expanded', 'false');
 
                     if (item.link) {
+                        const role = window.APP_USER && window.APP_USER.role;
+                        const editorOnly = String(item.link).startsWith('/admin/');
+
+                        if (editorOnly && role !== 'editor' && role !== 'admin') {
+                            loadNotifications();
+                            return;
+                        }
+
                         window.location.href = item.link;
                     } else {
                         loadNotifications();

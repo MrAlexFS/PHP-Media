@@ -12,7 +12,7 @@ if ($id === null) {
 }
 
 $stmt = $pdo->prepare(
-    'SELECT s.audio_path, s.mime_type, s.user_id
+    'SELECT s.audio_path, s.mime_type, s.user_id, s.status
      FROM studio_submissions s WHERE s.id = :id LIMIT 1'
 );
 $stmt->execute(['id' => $id]);
@@ -21,7 +21,11 @@ $row = $stmt->fetch();
 $isEditor = in_array($user['role'], ['editor', 'admin'], true);
 
 if ($row === false
-    || (! $isEditor && (int) $row['user_id'] !== (int) $user['id'])) {
+    || (
+        $row['status'] !== 'approved'
+        && ! $isEditor
+        && (int) $row['user_id'] !== (int) $user['id']
+    )) {
     jsonFail(404, 'Аудио не найдено.');
 }
 
