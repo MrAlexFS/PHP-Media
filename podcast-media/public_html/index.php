@@ -292,7 +292,7 @@ function assetUrl(string $path): string
         <div class="library-toolbar">
             <span class="library-search-icon" aria-hidden="true">⌕</span>
             <input type="search" id="librarySearch" aria-label="Поиск в медиатеке" placeholder="Поиск в медиатеке" autocomplete="off">
-            <span class="library-sort" id="librarySortLabel">Недавно</span>
+            <span class="library-sort" id="librarySortLabel" role="button" tabindex="0">Недавно</span>
             <button class="library-sort-icon" type="button" id="librarySortBtn"
                     aria-label="Сортировка и формат библиотеки" aria-expanded="false">☷</button>
 

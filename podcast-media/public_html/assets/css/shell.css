@@ -4249,3 +4249,6 @@ img.library-playlist-cover {
     padding-top: 3px;
     padding-bottom: 3px;
 }
+.library-sort {
+    cursor: pointer;
+}

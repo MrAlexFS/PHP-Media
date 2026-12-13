@@ -5943,12 +5943,24 @@
             });
         }
 
-        document.getElementById('librarySortBtn')?.addEventListener('click', function (event) {
+        function toggleLibrarySortMenu(event) {
             event.stopPropagation();
             const menu = document.getElementById('librarySortMenu');
             const open = menu?.classList.contains('hidden');
             menu?.classList.toggle('hidden', !open);
-            this.setAttribute('aria-expanded', open ? 'true' : 'false');
+            document.getElementById('librarySortBtn')?.setAttribute(
+                'aria-expanded',
+                open ? 'true' : 'false'
+            );
+        }
+
+        document.getElementById('librarySortBtn')?.addEventListener('click', toggleLibrarySortMenu);
+        document.getElementById('librarySortLabel')?.addEventListener('click', toggleLibrarySortMenu);
+        document.getElementById('librarySortLabel')?.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                toggleLibrarySortMenu(event);
+            }
         });
 
         document.querySelectorAll('[data-library-sort]').forEach(function (button) {
