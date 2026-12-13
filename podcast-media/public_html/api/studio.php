@@ -305,7 +305,7 @@ if ($action === 'submit') {
     $submissionId = (int) $pdo->lastInsertId();
 
     $reviewers = $pdo->query(
-        "SELECT id FROM users WHERE role IN ('editor', 'admin') AND is_active = 1"
+        "SELECT id FROM users WHERE role = 'editor' AND is_active = 1"
     )->fetchAll();
 
     $note = $pdo->prepare(

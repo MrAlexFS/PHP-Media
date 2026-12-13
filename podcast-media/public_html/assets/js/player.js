@@ -7224,9 +7224,9 @@
 
                     if (item.link) {
                         const role = window.APP_USER && window.APP_USER.role;
-                        const editorOnly = String(item.link).startsWith('/admin/');
+                        const editorOnly = String(item.link).includes('/admin/studio-reviews.php');
 
-                        if (editorOnly && role !== 'editor' && role !== 'admin') {
+                        if (editorOnly && role !== 'editor') {
                             loadNotifications();
                             return;
                         }

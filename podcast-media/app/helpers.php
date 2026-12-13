@@ -418,6 +418,14 @@ function requireContentManager(array $user): void
 }
 
 /**
+ * Права редактора (без администратора).
+ */
+function requireEditorRole(array $user): void
+{
+    requireRole($user, 'editor');
+}
+
+/**
  * Права администратора.
  */
 function requireAdminRole(array $user): void
