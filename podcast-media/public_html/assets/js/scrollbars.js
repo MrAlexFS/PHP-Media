@@ -56,7 +56,11 @@
 
     function update(entry) {
         var el = entry.element;
-        if (!el || !el.isConnected) return;
+        if (!el || !el.isConnected) {
+            entry.hasOverflow = false;
+            entry.track.classList.remove('is-visible');
+            return;
+        }
         var rect = el.getBoundingClientRect();
         var scrollHeight = el.scrollHeight;
         var clientHeight = el.clientHeight;
@@ -64,10 +68,12 @@
         var hidden = overflow <= 2 || rect.height <= 20 || rect.bottom < 0 || rect.top > window.innerHeight;
 
         if (hidden) {
+            entry.hasOverflow = false;
             entry.track.classList.remove('is-visible');
             return;
         }
 
+        entry.hasOverflow = true;
         var trackHeight = Math.max(24, rect.height - 4);
         var thumbHeight = Math.max(24, Math.round((clientHeight / scrollHeight) * trackHeight));
         thumbHeight = Math.min(trackHeight, thumbHeight);
@@ -84,6 +90,7 @@
     function reveal(entry) {
         if (!entry) return;
         update(entry);
+        if (!entry.hasOverflow || !entry.element.isConnected) return;
         if (entry.track.classList.contains('is-visible')) {
             scheduleHide(entry);
             return;
