@@ -136,6 +136,10 @@ $topbarSource = 'all';
                     <button class="popover-item" type="button" data-topbar-action="settings">
                         <span>⚙</span> Настройки
                     </button>
+                    <button class="popover-item" type="button" id="topbarLangBtn">
+                        <span>◌</span> <span data-i18n="settings.language">Язык</span>:
+                        <span id="topbarLangLabel">Русский</span>
+                    </button>
                     <div class="popover-divider"></div>
                     <button class="popover-item popover-logout" type="button" data-topbar-action="logout">
                         <span>⏻</span> Выйти

@@ -122,6 +122,8 @@
         var label = document.getElementById('guestLangLabel');
         if (!button || !label) return;
 
+        if (window.VARO_I18N) return;
+
         button.addEventListener('click', function () {
             var english = label.textContent.trim() === 'English';
             label.textContent = english ? 'Русский' : 'English';

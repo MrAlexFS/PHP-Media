@@ -59,9 +59,11 @@ if (!$isAdmin) {
 
 $workspaceJs = dirname(__DIR__) . '/assets/js/admin-workspace.js';
 $workspaceCss = dirname(__DIR__) . '/assets/css/admin-workspace.css';
+$i18nJs = dirname(__DIR__) . '/assets/js/i18n.js';
 $assetVersion = (string) max(
     is_file($workspaceJs) ? (int) filemtime($workspaceJs) : 1,
-    is_file($workspaceCss) ? (int) filemtime($workspaceCss) : 1
+    is_file($workspaceCss) ? (int) filemtime($workspaceCss) : 1,
+    is_file($i18nJs) ? (int) filemtime($i18nJs) : 1
 );
 ?>
 <!doctype html>
@@ -110,6 +112,13 @@ $assetVersion = (string) max(
                 </span>
             </div>
             <a class="admin-site-link" href="../index.php">Вернуться на сайт</a>
+            <label class="admin-language">
+                <span data-i18n="settings.language">Язык</span>
+                <select id="adminLanguage">
+                    <option value="ru">Русский</option>
+                    <option value="en">English</option>
+                </select>
+            </label>
             <form method="post" action="logout.php" class="admin-logout">
                 <?= csrfField() ?>
                 <button type="submit">Выйти</button>
@@ -138,6 +147,7 @@ window.ADMIN_WORKSPACE = {
     sections: <?= json_encode(array_map(static fn (array $item): string => $item['title'], $sections), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>
 };
 </script>
+<script src="../assets/js/i18n.js?v=<?= e($assetVersion) ?>"></script>
 <script src="../assets/js/admin-workspace.js?v=<?= e($assetVersion) ?>"></script>
 </body>
 </html>

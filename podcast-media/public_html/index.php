@@ -1703,6 +1703,7 @@ function assetUrl(string $path): string
 
 <?php endif; ?>
 
+<script src="<?= e(assetUrl('assets/js/i18n.js')) ?>" defer></script>
 <script src="<?= e(assetUrl('assets/js/scrollbars.js')) ?>" defer></script>
 <?php if (!$isGuest): ?>
 <script src="https://unpkg.com/wavesurfer.js@7" defer></script>

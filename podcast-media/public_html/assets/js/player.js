@@ -1087,8 +1087,12 @@
             hero.style.backgroundPosition = 'center';
         }
         meta.appendChild(el('span', 'detail-kicker', type));
-        meta.appendChild(el('h2', 'detail-title', title || 'Без названия'));
-        meta.appendChild(el('span', 'detail-subtitle', subtitle || 'VARO SOUND'));
+        const detailTitleNode = el('h2', 'detail-title', title || 'Без названия');
+        detailTitleNode.setAttribute('data-no-i18n', 'true');
+        meta.appendChild(detailTitleNode);
+        const detailSubtitleNode = el('span', 'detail-subtitle', subtitle || 'VARO SOUND');
+        detailSubtitleNode.setAttribute('data-no-i18n', 'true');
+        meta.appendChild(detailSubtitleNode);
         if (round) {
             meta.appendChild(el('span', 'detail-verified', '✓ Проверенный исполнитель'));
         }
@@ -1491,7 +1495,9 @@
         hero.appendChild(avatar);
         const meta = el('div', 'detail-meta');
         meta.appendChild(el('span', 'detail-kicker', 'Профиль'));
-        meta.appendChild(el('h2', 'detail-title', user.display_name || user.username || 'Профиль'));
+        const profileTitleNode = el('h2', 'detail-title', user.display_name || user.username || 'Профиль');
+        profileTitleNode.setAttribute('data-no-i18n', 'true');
+        meta.appendChild(profileTitleNode);
         meta.appendChild(el('span', 'detail-subtitle', 'Слушатель VARO SOUND'));
 
         if (user.bio) {
@@ -1591,8 +1597,12 @@
 
         const meta = el('div', 'detail-meta');
         meta.appendChild(el('span', 'detail-kicker', 'Студия исполнителя'));
-        meta.appendChild(el('h2', 'detail-title', studio.name));
-        meta.appendChild(el('span', 'detail-subtitle', studio.bio || 'Музыкальная студия VARO SOUND'));
+        const studioTitleNode = el('h2', 'detail-title', studio.name);
+        studioTitleNode.setAttribute('data-no-i18n', 'true');
+        meta.appendChild(studioTitleNode);
+        const studioSubtitleNode = el('span', 'detail-subtitle', studio.bio || 'Музыкальная студия VARO SOUND');
+        studioSubtitleNode.setAttribute('data-no-i18n', 'true');
+        meta.appendChild(studioSubtitleNode);
         hero.appendChild(meta);
 
         const edit = el('button', 'profile-edit-btn', 'Редактировать студию');
@@ -1810,7 +1820,9 @@
 
         const meta = el('div', 'detail-meta');
         meta.appendChild(el('span', 'detail-kicker', collection.kind === 'album' ? 'Альбом' : 'Плейлист'));
-        meta.appendChild(el('h2', 'detail-title', collection.title));
+        const collectionTitleNode = el('h2', 'detail-title', collection.title);
+        collectionTitleNode.setAttribute('data-no-i18n', 'true');
+        meta.appendChild(collectionTitleNode);
         if (collection.description) meta.appendChild(el('p', 'profile-bio', collection.description));
         hero.appendChild(meta);
 
