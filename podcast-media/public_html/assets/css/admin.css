@@ -1299,3 +1299,39 @@
     line-height: 1.55;
     white-space: pre-wrap;
 }
+.studio-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.studio-header-notify {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 11px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    color: #d6d6dc;
+    font-size: 10px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.studio-header-notify:hover {
+    border-color: #1ed760;
+    color: #1ed760;
+}
+
+.studio-header-notify b {
+    display: grid;
+    place-items: center;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #1ed760;
+    color: #07120b;
+    font-size: 9px;
+}

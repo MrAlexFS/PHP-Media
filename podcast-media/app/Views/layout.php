@@ -48,6 +48,20 @@ function renderAdminHeader(string $title, array $user, string $active = ''): voi
 
     $flash = $_SESSION['flash'] ?? null;
     unset($_SESSION['flash']);
+
+    $unreadNotifications = 0;
+
+    if (($user['role'] ?? '') === 'editor' && isset($GLOBALS['pdo'])) {
+        try {
+            $unreadStmt = $GLOBALS['pdo']->prepare(
+                'SELECT COUNT(*) FROM notifications WHERE user_id = :user_id AND is_read = 0'
+            );
+            $unreadStmt->execute(['user_id' => (int) $user['id']]);
+            $unreadNotifications = (int) $unreadStmt->fetchColumn();
+        } catch (Throwable $error) {
+            $unreadNotifications = 0;
+        }
+    }
     ?>
 <!doctype html>
 <html lang="ru">
@@ -98,6 +112,14 @@ function renderAdminHeader(string $title, array $user, string $active = ''): voi
     <main class="main-content studio-main">
         <header class="studio-header">
             <h1><?= e($title) ?></h1>
+            <?php if (($user['role'] ?? '') === 'editor'): ?>
+                <a class="studio-header-notify" href="studio-reviews.php">
+                    <span>Проверка студий</span>
+                    <?php if ($unreadNotifications > 0): ?>
+                        <b><?= $unreadNotifications ?></b>
+                    <?php endif; ?>
+                </a>
+            <?php endif; ?>
         </header>
 
         <?php if (is_array($flash) && isset($flash['message'])): ?>
