@@ -4252,3 +4252,28 @@ img.library-playlist-cover {
 .library-sort {
     cursor: pointer;
 }
+/* Центральная область — такая же по высоте, как боковые панели,
+   с внутренней прокруткой контента. */
+.app-layout > .main-content {
+    height: calc(100% - 20px);
+    margin: 10px 0;
+    border: 1px solid var(--shell-line);
+    border-radius: 16px;
+    background: var(--shell-panel);
+    overflow-y: auto;
+}
+
+.app-layout > .main-content > #view-home {
+    min-height: 100%;
+    margin: 0;
+    border: 0;
+    border-radius: 16px;
+}
+
+.app-layout > .sidebar {
+    height: calc(100% - 20px);
+}
+
+.app-layout > .now-playing-panel {
+    height: calc(100% - 20px);
+}
