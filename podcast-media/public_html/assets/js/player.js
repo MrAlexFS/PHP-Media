@@ -392,6 +392,7 @@
 
     async function api(url, options) {
         const opts = Object.assign({}, options || {});
+        opts.cache = opts.cache || 'no-store';
         opts.headers = Object.assign(
             { 'X-CSRF-Token': getCsrf() },
             opts.headers || {}

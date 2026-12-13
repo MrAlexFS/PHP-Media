@@ -14,6 +14,10 @@ $user = requireAuth($pdo);
 $userId = (int) $user['id'];
 $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 
+// История всегда динамическая: не отдаём браузеру закэшированный список.
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+
 function historyJson(array $payload, int $status = 200): never
 {
     http_response_code($status);
