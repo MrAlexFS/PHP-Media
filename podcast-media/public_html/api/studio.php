@@ -48,7 +48,89 @@ if ($method === 'GET') {
     }
     unset($submission);
 
-    jsonOut(['status' => 'ok', 'studio' => $studioData, 'submissions' => $submissions]);
+    $collectionId = intParam($_GET, 'collection', 1);
+    $collection = null;
+    $collectionTracks = [];
+    $availableTracks = [];
+
+    if ($collectionId !== null && $studio !== false) {
+        $stmt = $pdo->prepare(
+            'SELECT id, title, artist, album, kind, description, status, cover_path
+             FROM studio_submissions
+             WHERE id = :id AND studio_id = :studio_id
+               AND kind IN ("album", "playlist") LIMIT 1'
+        );
+        $stmt->execute(['id' => $collectionId, 'studio_id' => (int) $studio['id']]);
+        $collectionRow = $stmt->fetch();
+
+        if ($collectionRow !== false) {
+            $collection = [
+                'id' => (int) $collectionRow['id'],
+                'title' => (string) $collectionRow['title'],
+                'kind' => (string) $collectionRow['kind'],
+                'description' => (string) ($collectionRow['description'] ?? ''),
+                'status' => (string) $collectionRow['status'],
+                'cover_url' => $collectionRow['cover_path']
+                    ? 'studio_media.php?type=cover&id=' . (int) $collectionRow['id'] : '',
+            ];
+
+            $stmt = $pdo->prepare(
+                'SELECT s.id, s.title, s.artist, s.album, s.description, s.cover_path
+                 FROM studio_collection_tracks ct
+                 JOIN studio_submissions s ON s.id = ct.submission_id
+                 WHERE ct.collection_id = :collection_id
+                 ORDER BY ct.sort_order ASC, ct.added_at ASC'
+            );
+            $stmt->execute(['collection_id' => $collectionId]);
+
+            foreach ($stmt->fetchAll() ?: [] as $trackRow) {
+                $collectionTracks[] = [
+                    'id' => (int) $trackRow['id'],
+                    'title' => (string) $trackRow['title'],
+                    'artist' => (string) $trackRow['artist'],
+                    'album' => (string) ($trackRow['album'] ?? ''),
+                    'description' => (string) ($trackRow['description'] ?? ''),
+                    'cover_url' => $trackRow['cover_path']
+                        ? 'studio_media.php?type=cover&id=' . (int) $trackRow['id'] : '',
+                    'audio_url' => 'studio_audio.php?id=' . (int) $trackRow['id'],
+                ];
+            }
+
+            $stmt = $pdo->prepare(
+                'SELECT s.id, s.title, s.artist, s.album, s.cover_path
+                 FROM studio_submissions s
+                 WHERE s.studio_id = :studio_id AND s.kind = "music" AND s.status = "approved"
+                   AND s.id NOT IN (
+                       SELECT submission_id FROM studio_collection_tracks WHERE collection_id = :collection_id
+                   )
+                 ORDER BY s.created_at DESC LIMIT 100'
+            );
+            $stmt->execute([
+                'studio_id' => (int) $studio['id'],
+                'collection_id' => $collectionId,
+            ]);
+
+            foreach ($stmt->fetchAll() ?: [] as $trackRow) {
+                $availableTracks[] = [
+                    'id' => (int) $trackRow['id'],
+                    'title' => (string) $trackRow['title'],
+                    'artist' => (string) $trackRow['artist'],
+                    'album' => (string) ($trackRow['album'] ?? ''),
+                    'cover_url' => $trackRow['cover_path']
+                        ? 'studio_media.php?type=cover&id=' . (int) $trackRow['id'] : '',
+                ];
+            }
+        }
+    }
+
+    jsonOut([
+        'status' => 'ok',
+        'studio' => $studioData,
+        'submissions' => $submissions,
+        'collection' => $collection,
+        'collection_tracks' => $collectionTracks,
+        'available_tracks' => $availableTracks,
+    ]);
 }
 
 requireCsrf();
@@ -142,14 +224,25 @@ if ($action === 'submit') {
         jsonFail(422, 'Укажите название трека и исполнителя.');
     }
 
-    if (!isset($_FILES['audio']) || !is_array($_FILES['audio'])) {
+    $isCollection = $kind !== 'music';
+    $hasAudio = isset($_FILES['audio'])
+        && is_array($_FILES['audio'])
+        && (int) ($_FILES['audio']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+
+    if ($isCollection === false && !$hasAudio) {
         jsonFail(422, 'Загрузите аудиофайл.');
     }
 
-    [$audioName, $mime, $size, $error] = $media->saveAudio($_FILES['audio'], $userId);
+    $audioName = '';
+    $mime = '';
+    $size = 0;
 
-    if ($audioName === null) {
-        jsonFail(422, $error ?: 'Не удалось сохранить аудио.');
+    if ($hasAudio) {
+        [$audioName, $mime, $size, $error] = $media->saveAudio($_FILES['audio'], $userId);
+
+        if ($audioName === null) {
+            jsonFail(422, $error ?: 'Не удалось сохранить аудио.');
+        }
     }
 
     $coverName = null;
@@ -197,6 +290,115 @@ if ($action === 'submit') {
         'message' => 'Ваш материал на проверке. Это занимает не более 30 минут.',
         'submission_id' => $submissionId,
     ], 201);
+}
+
+if ($action === 'update_collection') {
+    $collectionId = intParam($data, 'collection_id', 1);
+    $stmt = $pdo->prepare(
+        'SELECT * FROM studio_submissions
+         WHERE id = :id AND user_id = :user_id
+           AND kind IN ("album", "playlist") AND status = "approved" LIMIT 1'
+    );
+    $stmt->execute(['id' => $collectionId, 'user_id' => $userId]);
+    $collection = $stmt->fetch();
+
+    if ($collection === false) {
+        jsonFail(404, 'Альбом или плейлист не найден.');
+    }
+
+    $title = mb_substr(trim((string) ($data['title'] ?? $collection['title'])), 0, 200);
+    $description = mb_substr(trim((string) ($data['description'] ?? $collection['description'] ?? '')), 0, 5000);
+
+    if ($title === '') {
+        jsonFail(422, 'Введите название.');
+    }
+
+    $cover = $collection['cover_path'] ?? null;
+
+    if (!empty($data['cover_data'])) {
+        $newCover = $media->saveImageData((string) $data['cover_data'], $userId, 'cover');
+        if ($newCover !== null) {
+            if ($cover) $media->delete($cover, 'cover');
+            $cover = $newCover;
+        }
+    }
+
+    $stmt = $pdo->prepare(
+        'UPDATE studio_submissions
+         SET title = :title, description = :description, cover_path = :cover
+         WHERE id = :id AND user_id = :user_id'
+    );
+    $stmt->execute([
+        'title' => $title,
+        'description' => $description !== '' ? $description : null,
+        'cover' => $cover,
+        'id' => $collectionId,
+        'user_id' => $userId,
+    ]);
+
+    jsonOut(['status' => 'ok', 'message' => 'Изменения сохранены.']);
+}
+
+if ($action === 'add_collection_track') {
+    $collectionId = intParam($data, 'collection_id', 1);
+    $submissionId = intParam($data, 'submission_id', 1);
+
+    $stmt = $pdo->prepare(
+        'SELECT id FROM studio_submissions
+         WHERE id = :id AND user_id = :user_id AND kind IN ("album", "playlist")
+           AND status = "approved" LIMIT 1'
+    );
+    $stmt->execute(['id' => $collectionId, 'user_id' => $userId]);
+    if ($stmt->fetchColumn() === false) {
+        jsonFail(404, 'Альбом или плейлист не найден.');
+    }
+
+    $stmt = $pdo->prepare(
+        'SELECT id FROM studio_submissions
+         WHERE id = :id AND user_id = :user_id AND kind = "music" AND status = "approved" LIMIT 1'
+    );
+    $stmt->execute(['id' => $submissionId, 'user_id' => $userId]);
+    if ($stmt->fetchColumn() === false) {
+        jsonFail(404, 'Одобренный трек не найден.');
+    }
+
+    $stmt = $pdo->prepare(
+        'SELECT COALESCE(MAX(sort_order), 0) + 1 FROM studio_collection_tracks WHERE collection_id = :id'
+    );
+    $stmt->execute(['id' => $collectionId]);
+    $nextOrder = (int) $stmt->fetchColumn();
+
+    $stmt = $pdo->prepare(
+        'INSERT INTO studio_collection_tracks (collection_id, submission_id, sort_order)
+         VALUES (:collection_id, :submission_id, :sort_order)
+         ON DUPLICATE KEY UPDATE sort_order = sort_order'
+    );
+    $stmt->execute([
+        'collection_id' => $collectionId,
+        'submission_id' => $submissionId,
+        'sort_order' => $nextOrder,
+    ]);
+
+    jsonOut(['status' => 'ok', 'message' => 'Трек добавлен.']);
+}
+
+if ($action === 'remove_collection_track') {
+    $collectionId = intParam($data, 'collection_id', 1);
+    $submissionId = intParam($data, 'submission_id', 1);
+
+    $stmt = $pdo->prepare(
+        'DELETE ct FROM studio_collection_tracks ct
+         JOIN studio_submissions c ON c.id = ct.collection_id
+         WHERE ct.collection_id = :collection_id AND ct.submission_id = :submission_id
+           AND c.user_id = :user_id'
+    );
+    $stmt->execute([
+        'collection_id' => $collectionId,
+        'submission_id' => $submissionId,
+        'user_id' => $userId,
+    ]);
+
+    jsonOut(['status' => 'ok', 'message' => 'Трек убран.']);
 }
 
 jsonFail(400, 'Неизвестное действие.');

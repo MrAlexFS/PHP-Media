@@ -4685,3 +4685,78 @@ img.library-playlist-cover {
 .studio-submission {
     grid-template-columns: 48px minmax(0, 1fr);
 }
+.studio-add-track-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 380px;
+    overflow-y: auto;
+}
+
+.studio-add-track-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px;
+    border: 0;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.04);
+    color: #fff;
+    text-align: left;
+    cursor: pointer;
+}
+
+.studio-add-track-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.studio-add-track-item img {
+    width: 42px;
+    height: 42px;
+    border-radius: 5px;
+    object-fit: cover;
+    background: #181818;
+}
+
+.studio-add-track-item > span:nth-child(2) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.studio-add-track-item strong,
+.studio-add-track-item small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.studio-add-track-item strong {
+    font-size: 12px;
+}
+
+.studio-add-track-item small {
+    color: #b3b3b3;
+    font-size: 10px;
+}
+
+.studio-add-track-plus {
+    color: #1ed760;
+    font-size: 22px;
+}
+
+.studio-remove-track {
+    justify-self: end;
+    padding: 6px 9px;
+    font-size: 10px;
+}
+
+.studio-back-btn {
+    margin: 10px 0 16px;
+}
+.studio-collection-row {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+}

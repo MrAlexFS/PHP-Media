@@ -1064,6 +1064,48 @@ function assetUrl(string $path): string
     </div>
 </div>
 
+<div class="modal-overlay hidden" id="studioCollectionOverlay">
+    <div class="modal-card profile-edit-modal">
+        <div class="modal-head">
+            <h3>Редактировать альбом / плейлист</h3>
+            <button class="modal-close" id="studioCollectionClose" type="button" aria-label="Закрыть">×</button>
+        </div>
+        <form id="studioCollectionForm">
+            <div class="profile-avatar-editor">
+                <label class="profile-avatar-preview" for="studioCollectionCoverInput">
+                    <img id="studioCollectionCoverPreview" src="assets/img/cover-default.svg" alt="Обложка">
+                    <span>Обложка</span>
+                </label>
+                <input id="studioCollectionCoverInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+            </div>
+            <label class="playlist-field">
+                <span>Название *</span>
+                <input id="studioCollectionTitle" type="text" maxlength="200" required>
+            </label>
+            <label class="playlist-field">
+                <span>Описание</span>
+                <textarea id="studioCollectionDescription" maxlength="5000" rows="3"></textarea>
+            </label>
+            <div id="studioCollectionError" class="form-error"></div>
+            <div class="playlist-edit-actions">
+                <button class="btn" id="studioCollectionSubmit" type="submit">Сохранить</button>
+                <button class="btn btn-secondary" id="studioCollectionCancel" type="button">Отмена</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-overlay hidden" id="studioAddTrackOverlay">
+    <div class="modal-card profile-edit-modal">
+        <div class="modal-head">
+            <h3>Добавить музыку</h3>
+            <button class="modal-close" id="studioAddTrackClose" type="button" aria-label="Закрыть">×</button>
+        </div>
+        <div id="studioAddTrackError" class="form-error"></div>
+        <div id="studioAddTrackList" class="studio-add-track-list"></div>
+    </div>
+</div>
+
 <div class="modal-overlay hidden" id="studioPendingOverlay">
     <div class="modal-card history-clear-modal">
         <div class="modal-head"><h3>Материал отправлен</h3></div>
