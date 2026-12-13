@@ -571,3 +571,169 @@ html[data-theme="light"] .fs-player {
     background: #101014;
     color: #fff;
 }
+
+/* Студия, поиск по студии и уведомления */
+
+html[data-theme="light"] .studio-tabs,
+html[data-theme="light"] .studio-content-head {
+    border-color: rgba(0, 0, 0, 0.1);
+}
+
+html[data-theme="light"] .studio-tab {
+    color: #5f5f68;
+}
+
+html[data-theme="light"] .studio-tab.active,
+html[data-theme="light"] .studio-tab:hover {
+    background: #17171f;
+    color: #ffffff;
+}
+
+html[data-theme="light"] .studio-content-head h3,
+html[data-theme="light"] .studio-empty h2,
+html[data-theme="light"] .studio-section-empty h3,
+html[data-theme="light"] .studio-submission-copy strong,
+html[data-theme="light"] .studio-search-head h2,
+html[data-theme="light"] .studio-search-result-copy strong,
+html[data-theme="light"] .studio-search-detail-hero h3,
+html[data-theme="light"] .studio-search-artist-head h3 {
+    color: #17171f;
+}
+
+html[data-theme="light"] .studio-submission,
+html[data-theme="light"] .studio-submission:hover {
+    background: #ffffff;
+}
+
+html[data-theme="light"] .studio-submission:hover {
+    background: #f0f0f2;
+}
+
+html[data-theme="light"] .studio-submission-copy small,
+html[data-theme="light"] .studio-review-note,
+html[data-theme="light"] .studio-search-result-copy small,
+html[data-theme="light"] .studio-search-head p,
+html[data-theme="light"] .studio-search-meta dt {
+    color: #666672;
+}
+
+html[data-theme="light"] .studio-plus {
+    border-color: rgba(0, 0, 0, 0.25);
+    color: #17171f;
+}
+
+html[data-theme="light"] .studio-plus:hover {
+    background: #ececf0;
+}
+
+html[data-theme="light"] .studio-row-action {
+    border-color: rgba(0, 0, 0, 0.15);
+    color: #51515c;
+}
+
+html[data-theme="light"] .studio-row-action:hover {
+    border-color: rgba(0, 0, 0, 0.3);
+    color: #17171f;
+}
+
+html[data-theme="light"] .studio-search-form input,
+html[data-theme="light"] .studio-search-form select {
+    border-color: rgba(0, 0, 0, 0.14);
+    background: #ffffff;
+    color: #17171f;
+}
+
+html[data-theme="light"] .studio-search-tabs {
+    border-bottom-color: rgba(0, 0, 0, 0.1);
+}
+
+html[data-theme="light"] .studio-search-tab {
+    color: #5f5f68;
+}
+
+html[data-theme="light"] .studio-search-tab:hover,
+html[data-theme="light"] .studio-search-tab.is-active {
+    background: #17171f;
+    color: #ffffff;
+}
+
+html[data-theme="light"] .studio-search-result:hover {
+    background: #f0f0f2;
+}
+
+html[data-theme="light"] .studio-search-detail,
+html[data-theme="light"] .studio-search-artist {
+    border-color: rgba(0, 0, 0, 0.1);
+    background: #ffffff;
+    color: #17171f;
+}
+
+html[data-theme="light"] .studio-search-meta {
+    border-color: rgba(0, 0, 0, 0.1);
+}
+
+html[data-theme="light"] .studio-search-meta dd,
+html[data-theme="light"] .studio-search-description,
+html[data-theme="light"] .studio-search-lyrics pre,
+html[data-theme="light"] .studio-search-collection a {
+    color: #31313a;
+}
+
+html[data-theme="light"] .studio-search-lyrics,
+html[data-theme="light"] .studio-search-collection a {
+    background: #f5f5f7;
+}
+
+html[data-theme="light"] .notifications-menu {
+    background: #ffffff;
+    border-color: rgba(0, 0, 0, 0.1);
+    box-shadow: 0 14px 35px rgba(0, 0, 0, 0.16);
+}
+
+html[data-theme="light"] .notifications-head {
+    border-color: rgba(0, 0, 0, 0.1);
+}
+
+html[data-theme="light"] .notifications-head strong,
+html[data-theme="light"] .notification-item strong {
+    color: #17171f;
+}
+
+html[data-theme="light"] .notifications-head button,
+html[data-theme="light"] .notification-item small,
+html[data-theme="light"] .notifications-empty {
+    color: #666672;
+}
+
+html[data-theme="light"] .notification-item:hover {
+    background: #f0f0f2;
+}
+
+html[data-theme="light"] .notification-item.is-unread {
+    background: #e5f6ed;
+}
+
+html[data-theme="light"] .profile-hero .detail-title,
+html[data-theme="light"] .profile-hero .detail-subtitle {
+    color: #17171f;
+}
+html[data-theme="light"] .profile-hero.has-banner .detail-title,
+html[data-theme="light"] .profile-hero.has-banner .detail-subtitle,
+html[data-theme="light"] .profile-hero.has-banner .detail-kicker,
+html[data-theme="light"] .studio-hero.has-banner .detail-title,
+html[data-theme="light"] .studio-hero.has-banner .detail-subtitle,
+html[data-theme="light"] .studio-hero.has-banner .detail-kicker {
+    color: #ffffff;
+}
+html[data-theme="light"] .studio-hero:not(.has-banner),
+html[data-theme="light"] .profile-hero:not(.has-banner) {
+    background-image: none !important;
+    background-color: #e8e8ec !important;
+}
+
+html[data-theme="light"] .studio-hero:not(.has-banner) .detail-title,
+html[data-theme="light"] .studio-hero:not(.has-banner) .detail-subtitle,
+html[data-theme="light"] .profile-hero:not(.has-banner) .detail-title,
+html[data-theme="light"] .profile-hero:not(.has-banner) .detail-subtitle {
+    color: #17171f;
+}

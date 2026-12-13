@@ -1,0 +1,359 @@
+/* VARO SOUND: светлая тема рабочей области администратора и редактора. */
+
+html[data-theme="light"] {
+    color-scheme: light;
+    --workspace-bg: #f5f5f7;
+    --workspace-panel: #ffffff;
+    --workspace-sidebar: #ffffff;
+    --workspace-border: rgba(0, 0, 0, 0.1);
+    --workspace-text: #17171f;
+    --workspace-muted: #666672;
+    --workspace-green: #067a4b;
+}
+
+html[data-theme="light"] body.admin-workspace-body {
+    background: #f5f5f7;
+    color: #17171f;
+}
+
+html[data-theme="light"] .admin-workspace,
+html[data-theme="light"] .admin-main {
+    background: #f5f5f7;
+}
+
+html[data-theme="light"] .admin-sidebar {
+    background: #ffffff;
+    border-color: rgba(0, 0, 0, 0.09);
+}
+
+html[data-theme="light"] .admin-brand {
+    color: #111118;
+}
+
+html[data-theme="light"] .admin-brand-caption,
+html[data-theme="light"] .admin-eyebrow,
+html[data-theme="light"] .admin-head-note,
+html[data-theme="light"] .admin-site-link {
+    color: #6b6b75;
+}
+
+html[data-theme="light"] .admin-eyebrow {
+    color: #067a4b;
+}
+
+html[data-theme="light"] .admin-nav-item {
+    color: #51515c;
+}
+
+html[data-theme="light"] .admin-nav-item:hover {
+    background: #f0f0f2;
+    color: #17171f;
+}
+
+html[data-theme="light"] .admin-nav-item.is-active {
+    background: #e5f6ed;
+    color: #067a4b;
+}
+
+html[data-theme="light"] .admin-user {
+    border-color: rgba(0, 0, 0, 0.1);
+    background: #f7f7f9;
+}
+
+html[data-theme="light"] .admin-user-avatar {
+    background: #067a4b;
+    color: #fff;
+}
+
+html[data-theme="light"] .admin-user-copy strong {
+    color: #17171f;
+}
+
+html[data-theme="light"] .admin-user-copy small {
+    color: #666672;
+}
+
+html[data-theme="light"] .admin-logout button,
+html[data-theme="light"] .admin-language select {
+    border-color: rgba(0, 0, 0, 0.14);
+    background: #ffffff;
+    color: #51515c;
+}
+
+html[data-theme="light"] .admin-language {
+    color: #666672;
+}
+
+html[data-theme="light"] .admin-main-head h1,
+html[data-theme="light"] .admin-content h1,
+html[data-theme="light"] .admin-content h2,
+html[data-theme="light"] .admin-content h3,
+html[data-theme="light"] .admin-content h4,
+html[data-theme="light"] .panel-head h2,
+html[data-theme="light"] .sources-hero-title,
+html[data-theme="light"] .studio-search-head h2,
+html[data-theme="light"] .workspace-overview h2,
+html[data-theme="light"] .workspace-section-head h3 {
+    color: #17171f;
+}
+
+html[data-theme="light"] .admin-content,
+html[data-theme="light"] .admin-content .panel,
+html[data-theme="light"] .admin-content .sources-card,
+html[data-theme="light"] .admin-content .sources-hero,
+html[data-theme="light"] .admin-content .stat-card,
+html[data-theme="light"] .admin-content .studio-review-card,
+html[data-theme="light"] .admin-content .studio-artist-card,
+html[data-theme="light"] .admin-content .studio-material-detail,
+html[data-theme="light"] .admin-content .studio-search-detail,
+html[data-theme="light"] .admin-content .studio-search-artist,
+html[data-theme="light"] .admin-content .studio-add-track-item {
+    border-color: rgba(0, 0, 0, 0.1);
+    background: #ffffff;
+    color: #17171f;
+    box-shadow: none;
+}
+
+html[data-theme="light"] .admin-content .studio-review-panel {
+    background: transparent;
+}
+
+html[data-theme="light"] .admin-content .studio-review-tabs,
+html[data-theme="light"] .admin-content .studio-search-tabs {
+    border-bottom-color: rgba(0, 0, 0, 0.1);
+}
+
+html[data-theme="light"] .admin-content .studio-review-tab,
+html[data-theme="light"] .admin-content .studio-search-tab {
+    color: #60606b;
+}
+
+html[data-theme="light"] .admin-content .studio-review-tab:hover,
+html[data-theme="light"] .admin-content .studio-review-tab.active,
+html[data-theme="light"] .admin-content .studio-search-tab:hover,
+html[data-theme="light"] .admin-content .studio-search-tab.is-active {
+    background: #17171f;
+    color: #ffffff;
+}
+
+html[data-theme="light"] .admin-content .studio-review-list-item,
+html[data-theme="light"] .admin-content .studio-search-result:hover,
+html[data-theme="light"] .admin-content .workspace-list-row:hover {
+    background: #f0f0f2;
+}
+
+html[data-theme="light"] .admin-content .studio-search-result {
+    color: #17171f;
+}
+
+html[data-theme="light"] .admin-content .studio-search-result-cover,
+html[data-theme="light"] .admin-content .studio-review-cover,
+html[data-theme="light"] .admin-content .studio-review-cover--empty,
+html[data-theme="light"] .admin-content .studio-search-cover-empty,
+html[data-theme="light"] .admin-content .studio-search-avatar-empty {
+    background: #ececf0;
+    color: #777780;
+}
+
+html[data-theme="light"] .admin-content .studio-search-result-copy small,
+html[data-theme="light"] .admin-content .studio-review-title p,
+html[data-theme="light"] .admin-content .studio-search-head p,
+html[data-theme="light"] .admin-content .workspace-overview p,
+html[data-theme="light"] .admin-content .workspace-empty p,
+html[data-theme="light"] .admin-content .muted,
+html[data-theme="light"] .admin-content .cell-muted,
+html[data-theme="light"] .admin-content .studio-review-comment {
+    color: #666672;
+}
+
+html[data-theme="light"] .admin-content .studio-search-form input,
+html[data-theme="light"] .admin-content .studio-search-form select,
+html[data-theme="light"] .admin-content .form-grid input,
+html[data-theme="light"] .admin-content .form-grid select,
+html[data-theme="light"] .admin-content .form-grid textarea,
+html[data-theme="light"] .admin-content .filter-bar select,
+html[data-theme="light"] .admin-content .studio-review-form textarea,
+html[data-theme="light"] .admin-content .sources-field input,
+html[data-theme="light"] .admin-content .sources-field textarea {
+    border-color: rgba(0, 0, 0, 0.14);
+    background: #ffffff;
+    color: #17171f;
+}
+
+html[data-theme="light"] .admin-content .form-grid input::placeholder,
+html[data-theme="light"] .admin-content .form-grid textarea::placeholder,
+html[data-theme="light"] .admin-content .studio-search-form input::placeholder,
+html[data-theme="light"] .admin-content .studio-review-form textarea::placeholder {
+    color: #85858f;
+}
+
+html[data-theme="light"] .admin-content .data-table th,
+html[data-theme="light"] .admin-content .data-table td {
+    border-color: rgba(0, 0, 0, 0.09);
+    color: #31313a;
+}
+
+html[data-theme="light"] .admin-content .data-table th {
+    color: #686873;
+}
+
+html[data-theme="light"] .admin-content .data-table tbody tr:hover {
+    background: #f5f5f7;
+}
+
+html[data-theme="light"] .admin-content .sources-status-card,
+html[data-theme="light"] .admin-content .captcha-mode-card,
+html[data-theme="light"] .admin-content .captcha-warning {
+    border-color: rgba(0, 0, 0, 0.11);
+    background: #ffffff;
+    color: #17171f;
+}
+
+html[data-theme="light"] .admin-content .sources-status-label,
+html[data-theme="light"] .admin-content .sources-field label,
+html[data-theme="light"] .admin-content .form-grid label,
+html[data-theme="light"] .admin-content .sources-card small,
+html[data-theme="light"] .admin-content .hint {
+    color: #666672;
+}
+
+html[data-theme="light"] .admin-content .sources-chip {
+    background: #f0f0f2;
+    color: #51515c;
+}
+
+html[data-theme="light"] .admin-content .btn-secondary,
+html[data-theme="light"] .admin-content .sources-clear {
+    border-color: rgba(0, 0, 0, 0.14);
+    background: #ffffff;
+    color: #31313a;
+}
+
+html[data-theme="light"] .admin-content .btn-secondary:hover,
+html[data-theme="light"] .admin-content .sources-clear:hover {
+    background: #f0f0f2;
+}
+
+html[data-theme="light"] .admin-content .badge-draft {
+    background: #f0f0f2;
+    color: #555560;
+}
+
+html[data-theme="light"] .workspace-flash--ok {
+    background: #e5f6ed;
+    color: #067a4b;
+}
+
+html[data-theme="light"] .workspace-flash--error {
+    background: #fde8ea;
+    color: #a32834;
+}
+
+html[data-theme="light"] .workspace-list-row,
+html[data-theme="light"] .studio-artist-card,
+html[data-theme="light"] .studio-search-result {
+    color: #17171f;
+}
+
+html[data-theme="light"] .workspace-kind {
+    background: #e5f6ed;
+    color: #067a4b;
+}
+
+html[data-theme="light"] .workspace-action {
+    border-color: rgba(0, 0, 0, 0.14);
+    color: #31313a;
+}
+
+html[data-theme="light"] .workspace-action--primary {
+    border-color: #067a4b;
+    background: #067a4b;
+    color: #ffffff;
+}
+
+html[data-theme="light"] .workspace-empty {
+    border-color: rgba(0, 0, 0, 0.16);
+}
+
+html[data-theme="light"] .studio-search-query span,
+html[data-theme="light"] .studio-search-type span {
+    color: #666672;
+}
+
+html[data-theme="light"] .studio-search-detail-hero h3,
+html[data-theme="light"] .studio-search-artist-head h3 {
+    color: #17171f;
+}
+
+html[data-theme="light"] .studio-search-meta {
+    border-color: rgba(0, 0, 0, 0.1);
+}
+
+html[data-theme="light"] .studio-search-meta dt {
+    color: #777780;
+}
+
+html[data-theme="light"] .studio-search-meta dd,
+html[data-theme="light"] .studio-search-description,
+html[data-theme="light"] .studio-search-lyrics pre {
+    color: #31313a;
+}
+
+html[data-theme="light"] .studio-search-lyrics {
+    background: #f5f5f7;
+}
+
+html[data-theme="light"] .studio-search-collection a {
+    background: #f5f5f7;
+    color: #17171f;
+}
+
+html[data-theme="light"] .studio-search-collection a:hover {
+    background: #ececf0;
+}
+
+html[data-theme="light"] .studio-search-delete {
+    border-top-color: rgba(0, 0, 0, 0.1);
+}
+
+html[data-theme="light"] .admin-content .stat-value,
+html[data-theme="light"] .stat-value {
+    color: #17171f;
+}
+
+html[data-theme="light"] .admin-content .stat-label,
+html[data-theme="light"] .stat-label {
+    color: #666672;
+}
+
+html[data-theme="light"] .admin-content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+html[data-theme="light"] .admin-content select,
+html[data-theme="light"] .admin-content textarea {
+    border-color: rgba(0, 0, 0, 0.14);
+    background: #ffffff;
+    color: #17171f;
+}
+
+html[data-theme="light"] .admin-content .filter-bar input,
+html[data-theme="light"] .admin-content .filter-bar select,
+html[data-theme="light"] .admin-content .inline-form input,
+html[data-theme="light"] .admin-content .inline-form select,
+html[data-theme="light"] .admin-content .data-table select {
+    border-color: rgba(0, 0, 0, 0.14);
+    background: #ffffff;
+    color: #17171f;
+}
+
+html[data-theme="light"] .admin-content input::placeholder,
+html[data-theme="light"] .admin-content textarea::placeholder {
+    color: #85858f;
+}
+
+html[data-theme="light"] .admin-content .panel-head h2,
+html[data-theme="light"] .admin-content .data-table .cell-strong {
+    color: #17171f;
+}
+
+html[data-theme="light"] .admin-content .data-table .cell-muted {
+    color: #6b6b75;
+}

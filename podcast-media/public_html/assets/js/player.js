@@ -1507,6 +1507,7 @@
         hero.appendChild(meta);
 
         if (user.banner_url) {
+            hero.classList.add('has-banner');
             hero.style.backgroundImage = 'linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,.82)), url("'
                 + safeMediaUrl(user.banner_url, '') + '")';
             hero.style.backgroundSize = 'cover';
@@ -1589,6 +1590,7 @@
         hero.appendChild(avatar);
 
         if (studio.banner_url) {
+            hero.classList.add('has-banner');
             hero.style.backgroundImage = 'linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,.82)), url("'
                 + safeMediaUrl(studio.banner_url, '') + '")';
             hero.style.backgroundSize = 'cover';
@@ -1812,6 +1814,7 @@
         hero.appendChild(cover);
 
         if (collection.banner_url) {
+            hero.classList.add('has-banner');
             hero.style.backgroundImage = 'linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,.82)), url("'
                 + safeMediaUrl(collection.banner_url, '') + '")';
             hero.style.backgroundSize = 'cover';

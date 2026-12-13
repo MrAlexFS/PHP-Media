@@ -59,10 +59,12 @@ if (!$isAdmin) {
 
 $workspaceJs = dirname(__DIR__) . '/assets/js/admin-workspace.js';
 $workspaceCss = dirname(__DIR__) . '/assets/css/admin-workspace.css';
+$adminLightCss = dirname(__DIR__) . '/assets/css/admin-light.css';
 $i18nJs = dirname(__DIR__) . '/assets/js/i18n.js';
 $assetVersion = (string) max(
     is_file($workspaceJs) ? (int) filemtime($workspaceJs) : 1,
     is_file($workspaceCss) ? (int) filemtime($workspaceCss) : 1,
+    is_file($adminLightCss) ? (int) filemtime($adminLightCss) : 1,
     is_file($i18nJs) ? (int) filemtime($i18nJs) : 1
 );
 ?>
@@ -73,12 +75,28 @@ $assetVersion = (string) max(
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="<?= e(csrfToken()) ?>">
     <title><?= e($currentTitle) ?> — VARO SOUND</title>
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('mediateka_theme') || 'dark';
+                var dark = window.matchMedia
+                    && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var theme = saved === 'system'
+                    ? (dark ? 'dark' : 'light')
+                    : (saved === 'light' ? 'light' : 'dark');
+                document.documentElement.dataset.theme = theme;
+            } catch (error) {
+                document.documentElement.dataset.theme = 'dark';
+            }
+        })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap&subset=cyrillic" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/style.css">
     <link rel="stylesheet" href="../assets/css/admin.css">
     <link rel="stylesheet" href="../assets/css/admin-workspace.css?v=<?= e($assetVersion) ?>">
+    <link rel="stylesheet" href="../assets/css/admin-light.css?v=<?= e($assetVersion) ?>">
 </head>
 <body class="admin-workspace-body">
 <div class="admin-workspace" data-workspace>
