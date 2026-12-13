@@ -55,6 +55,13 @@ if (!$isAdmin) {
         $reviewUnread = 0;
     }
 }
+
+$workspaceJs = dirname(__DIR__) . '/assets/js/admin-workspace.js';
+$workspaceCss = dirname(__DIR__) . '/assets/css/admin-workspace.css';
+$assetVersion = (string) max(
+    is_file($workspaceJs) ? (int) filemtime($workspaceJs) : 1,
+    is_file($workspaceCss) ? (int) filemtime($workspaceCss) : 1
+);
 ?>
 <!doctype html>
 <html lang="ru">
@@ -68,7 +75,7 @@ if (!$isAdmin) {
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap&subset=cyrillic" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/style.css">
     <link rel="stylesheet" href="../assets/css/admin.css">
-    <link rel="stylesheet" href="../assets/css/admin-workspace.css">
+    <link rel="stylesheet" href="../assets/css/admin-workspace.css?v=<?= e($assetVersion) ?>">
 </head>
 <body class="admin-workspace-body">
 <div class="admin-workspace" data-workspace>
@@ -130,6 +137,6 @@ window.ADMIN_WORKSPACE = {
     sections: <?= json_encode(array_map(static fn (array $item): string => $item['title'], $sections), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>
 };
 </script>
-<script src="../assets/js/admin-workspace.js"></script>
+<script src="../assets/js/admin-workspace.js?v=<?= e($assetVersion) ?>"></script>
 </body>
 </html>
