@@ -3952,6 +3952,7 @@
                 return {
                     id: numericId,
                     uid: rawId,
+                    track_key: rawId,
                     trackId: externalMatch ? externalMatch[2] : '',
                     source: externalMatch ? sourceMap[externalMatch[1]] : 'local',
                     title: row.track_title,
@@ -4643,16 +4644,50 @@
     let historyPage = 1;
     let historyItems = [];
 
+    function historyTrackKey(track) {
+        if (!track) return '';
+
+        if (track.track_key) return String(track.track_key);
+
+        const numericId = trackNumericId(track);
+        if (numericId !== null) return 'db_' + numericId;
+
+        const source = String(track.source || (isYandexTrack(track) ? 'yandex' : '')).toLowerCase();
+        const rawUid = String(track.uid || track.id || '');
+
+        if (source === 'yandex') {
+            const id = yandexTrackId(track);
+            if (id !== '') return 'ya_' + id;
+        }
+
+        if (source === 'spotify') {
+            const id = String(track.trackId || sourceId(track, 'track') || rawUid)
+                .replace(/^sp_(track_)?/, '');
+            if (/^[A-Za-z0-9]{10,40}$/.test(id)) return 'sp_' + id;
+        }
+
+        if (source === 'vk') {
+            const ownerId = String(track.ownerId || '');
+            const audioId = String(track.trackId || rawUid.replace(/^vk_-?\d+_/, ''));
+            if (/^-?\d+$/.test(ownerId) && /^\d+$/.test(audioId)) {
+                return 'vk_' + ownerId + '_' + audioId;
+            }
+        }
+
+        if (/^(db|ya|sp|vk)_/.test(rawUid)) return rawUid;
+
+        return trackIdentity(track);
+    }
+
     function recordHistory(track) {
         if (!track || !state.playerReady) return;
 
-        const key = trackIdentity(track);
+        const key = historyTrackKey(track);
         if (key === '') return;
 
         const payload = {
             track_key: key,
-            source: track.source || 'local',
-            title: track.title || 'Без названия',
+            source: track.source || 'local',            title: track.title || 'Без названия',
             artist: track.author || track.artist || '',
             album: track.album || '',
             cover: safeMediaUrl(track.cover, ''),
@@ -4736,6 +4771,7 @@
             return {
                 uid: item.track_key || ('history_' + item.id),
                 id: item.track_key || item.id,
+                track_key: item.track_key || '',
                 source: item.source,
                 title: item.title,
                 artist: item.artist,

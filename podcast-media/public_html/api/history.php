@@ -84,34 +84,58 @@ if ($method === 'POST') {
         historyJson(['status' => 'error', 'error' => 'Недостаточно данных трека.'], 422);
     }
 
-    $stmt = $pdo->prepare(
-        'INSERT INTO listening_history
-         (user_id, track_key, source, title, artist, album, cover_url, duration, audio_url, played_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
-         ON DUPLICATE KEY UPDATE
-             id = LAST_INSERT_ID(id),
-             source = VALUES(source),
-             title = VALUES(title),
-             artist = VALUES(artist),
-             album = VALUES(album),
-             cover_url = VALUES(cover_url),
-             duration = VALUES(duration),
-             audio_url = VALUES(audio_url),
-             played_at = NOW()'
-    );
-    $stmt->execute([
-        $userId,
-        mb_substr($trackKey, 0, 191),
-        mb_substr($source !== '' ? $source : 'local', 0, 32),
-        mb_substr($title, 0, 255),
-        mb_substr($artist, 0, 255),
-        mb_substr($album, 0, 255),
-        mb_substr($cover, 0, 1000),
-        $duration,
-        mb_substr($audio, 0, 2000),
-    ]);
+    $trackKey = mb_substr($trackKey, 0, 191);
+    $source = mb_substr($source !== '' ? $source : 'local', 0, 32);
+    $title = mb_substr($title, 0, 255);
+    $artist = mb_substr($artist, 0, 255);
+    $album = mb_substr($album, 0, 255);
+    $cover = mb_substr($cover, 0, 1000);
+    $audio = mb_substr($audio, 0, 2000);
 
-    historyJson(['status' => 'ok', 'id' => (int) $pdo->lastInsertId()]);
+    // Сначала обновляем существующую запись, затем создаём новую.
+    // Совпадение по ключу или по source+title+artist покрывает старые
+    // записи, созданные до унификации track_key.
+    $existing = $pdo->prepare(
+        'SELECT id FROM listening_history
+         WHERE user_id = ?
+           AND (
+               track_key = ?
+               OR (source = ? AND title = ? AND artist = ?)
+           )
+         ORDER BY played_at DESC, id DESC LIMIT 1'
+    );
+    $existing->execute([
+        $userId, $trackKey, $source, $title, $artist,
+    ]);
+    $existingId = $existing->fetchColumn();
+
+    if ($existingId !== false) {
+        $update = $pdo->prepare(
+            'UPDATE listening_history
+             SET source = ?, title = ?, artist = ?, album = ?,
+                 cover_url = ?, duration = ?, audio_url = ?, played_at = NOW()
+             WHERE user_id = ? AND id = ?'
+        );
+        $update->execute([
+            $source, $title, $artist, $album, $cover, $duration,
+            $audio, $userId, (int) $existingId,
+        ]);
+        $historyId = (int) $existingId;
+    } else {
+        $insert = $pdo->prepare(
+            'INSERT INTO listening_history
+             (user_id, track_key, source, title, artist, album, cover_url,
+              duration, audio_url, played_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())'
+        );
+        $insert->execute([
+            $userId, $trackKey, $source, $title, $artist, $album, $cover,
+            $duration, $audio,
+        ]);
+        $historyId = (int) $pdo->lastInsertId();
+    }
+
+    historyJson(['status' => 'ok', 'id' => $historyId]);
 }
 
 if ($method === 'DELETE') {
