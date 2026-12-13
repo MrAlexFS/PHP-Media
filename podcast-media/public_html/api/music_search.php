@@ -98,20 +98,22 @@ $cachedSearch = sourceCacheRead('public', $cacheName, 180);
 if (is_array($cachedSearch)) {
     if ($studioTracks !== []) {
         $cachedTracks = is_array($cachedSearch['tracks'] ?? null) ? $cachedSearch['tracks'] : [];
-        $knownUids = [];
+        $studioByUid = [];
 
-        foreach ($cachedTracks as $cachedTrack) {
-            if (is_array($cachedTrack) && isset($cachedTrack['uid'])) {
-                $knownUids[(string) $cachedTrack['uid']] = true;
+        foreach ($studioTracks as $studioTrack) {
+            $studioByUid[(string) ($studioTrack['uid'] ?? '')] = $studioTrack;
+        }
+
+        foreach ($cachedTracks as $index => $cachedTrack) {
+            $uid = is_array($cachedTrack) ? (string) ($cachedTrack['uid'] ?? '') : '';
+
+            if (isset($studioByUid[$uid])) {
+                $cachedTracks[$index] = $studioByUid[$uid];
+                unset($studioByUid[$uid]);
             }
         }
 
-        $freshStudioTracks = array_values(array_filter(
-            $studioTracks,
-            static fn (array $track): bool => !isset($knownUids[(string) ($track['uid'] ?? '')])
-        ));
-
-        $cachedSearch['tracks'] = array_merge($freshStudioTracks, $cachedTracks);
+        $cachedSearch['tracks'] = array_merge(array_values($studioByUid), $cachedTracks);
     }
     jsonOut($cachedSearch);
 }
