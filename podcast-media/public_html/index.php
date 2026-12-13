@@ -969,6 +969,21 @@ function assetUrl(string $path): string
     </div>
 </div>
 
+<div class="modal-overlay hidden" id="historyClearOverlay">
+    <div class="modal-card history-clear-modal">
+        <div class="modal-head">
+            <h3>Очистить историю?</h3>
+            <button class="modal-close" id="historyClearClose" type="button" aria-label="Закрыть">×</button>
+        </div>
+        <p class="history-clear-text">Вы точно хотите очистить историю прослушивания? Это действие нельзя отменить.</p>
+        <div id="historyClearError" class="form-error"></div>
+        <div class="playlist-edit-actions">
+            <button class="btn btn-danger" id="historyClearConfirm" type="button">Очистить</button>
+            <button class="btn btn-secondary" id="historyClearCancel" type="button">Отмена</button>
+        </div>
+    </div>
+</div>
+
 <!-- ==================== МОДАЛЬНОЕ ОКНО АВТОРИЗАЦИИ ==================== -->
 <div class="auth-overlay" id="authOverlay">
     <div class="auth-modal">

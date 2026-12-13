@@ -4698,6 +4698,8 @@
         api('api/history.php', {
             method: 'POST',
             body: payload
+        }).then(function () {
+            if (state.view === 'history') loadHistory(1);
         }).catch(function () {
             // История не должна ломать воспроизведение.
         });
@@ -4793,15 +4795,41 @@
             loadHistory(historyPage + 1, true);
         });
 
-        document.getElementById('historyClear')?.addEventListener('click', async function () {
-            if (!window.confirm('Очистить всю историю прослушивания?')) return;
+        const clearOverlay = document.getElementById('historyClearOverlay');
+        const clearError = document.getElementById('historyClearError');
+
+        function closeClearDialog() {
+            clearOverlay?.classList.add('hidden');
+            if (clearError) clearError.textContent = '';
+        }
+
+        document.getElementById('historyClear')?.addEventListener('click', function () {
+            if (clearError) clearError.textContent = '';
+            clearOverlay?.classList.remove('hidden');
+        });
+
+        document.getElementById('historyClearCancel')?.addEventListener('click', closeClearDialog);
+        document.getElementById('historyClearClose')?.addEventListener('click', closeClearDialog);
+        clearOverlay?.addEventListener('click', function (event) {
+            if (event.target.id === 'historyClearOverlay') closeClearDialog();
+        });
+
+        document.getElementById('historyClearConfirm')?.addEventListener('click', async function () {
+            const button = this;
+            button.disabled = true;
 
             try {
                 await api('api/history.php', { method: 'DELETE' });
                 historyItems = [];
-                loadHistory(1);
+                closeClearDialog();
+                await loadHistory(1);
+                showToast('История очищена');
             } catch (error) {
-                window.alert(error.message || 'Не удалось очистить историю.');
+                if (clearError) {
+                    clearError.textContent = error.message || 'Не удалось очистить историю.';
+                }
+            } finally {
+                button.disabled = false;
             }
         });
     }

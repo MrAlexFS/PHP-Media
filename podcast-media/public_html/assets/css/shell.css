@@ -4024,3 +4024,13 @@ img.library-playlist-cover {
 .detail-hero[data-contrast="light"] .detail-subtitle {
     color: #2f2f2f;
 }
+.history-clear-modal {
+    width: min(420px, calc(100vw - 28px));
+}
+
+.history-clear-text {
+    margin: 4px 0 16px;
+    color: #d2d2da;
+    font-size: 14px;
+    line-height: 1.5;
+}
