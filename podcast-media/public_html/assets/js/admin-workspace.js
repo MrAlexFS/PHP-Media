@@ -30,7 +30,8 @@
         'captcha.php': 'captcha',
         'yandex.php': 'yandex',
         'reports.php': 'reports',
-        'studio-reviews.php': 'review'
+        'studio-reviews.php': 'review',
+        'studio-search.php': 'search'
     };
 
     function sectionFromPath(path) {

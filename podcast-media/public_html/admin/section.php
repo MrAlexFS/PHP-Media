@@ -31,6 +31,7 @@ $sections = [
     'yandex' => 'yandex.php',
     'reports' => 'reports.php',
     'review' => 'studio-reviews.php',
+    'search' => 'studio-search.php',
 ];
 
 $section = strtolower(trim((string) ($_GET['section'] ?? 'overview')));
@@ -53,7 +54,7 @@ if (in_array($section, $adminOnly, true) && ($user['role'] ?? '') !== 'admin') {
     exit;
 }
 
-if ($section === 'review' && ($user['role'] ?? '') !== 'editor') {
+if (in_array($section, ['review', 'search'], true) && ($user['role'] ?? '') !== 'editor') {
     http_response_code(403);
     echo '<div class="workspace-error">Раздел доступен только редактору.</div>';
     exit;

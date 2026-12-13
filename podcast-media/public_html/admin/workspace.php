@@ -14,6 +14,7 @@ $modeTitle = $isAdmin ? 'Админ-панель' : 'Редакция';
 $sections = [
     'overview' => ['label' => 'Обзор', 'title' => 'Обзор'],
     'review' => ['label' => 'Редакция', 'title' => 'Проверка материалов'],
+    'search' => ['label' => 'Поиск', 'title' => 'Поиск по студии'],
     'upload' => ['label' => 'Загрузка', 'title' => 'Загрузка аудио'],
     'podcasts' => ['label' => 'Подкасты', 'title' => 'Подкасты'],
     'tracks' => ['label' => 'Материалы', 'title' => 'Материалы'],
@@ -27,7 +28,7 @@ $sections = [
 ];
 
 if ($isAdmin) {
-    unset($sections['review']);
+    unset($sections['review'], $sections['search']);
 } else {
     unset($sections['sources'], $sections['captcha'], $sections['yandex'], $sections['reports']);
 }
