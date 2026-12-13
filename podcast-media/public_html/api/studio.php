@@ -18,7 +18,7 @@ if ($method === 'GET') {
 
     if ($studio !== false) {
         $stmt = $pdo->prepare(
-            'SELECT id, title, artist, album, kind, description, status, review_note, created_at, reviewed_at, cover_path
+            'SELECT id, title, artist, album, kind, description, status, review_note, created_at, reviewed_at, cover_path, banner_path
              FROM studio_submissions
              WHERE studio_id = :studio_id
              ORDER BY created_at DESC, id DESC'
@@ -44,6 +44,8 @@ if ($method === 'GET') {
     foreach ($submissions as &$submission) {
         $submission['cover_url'] = $submission['cover_path']
             ? 'studio_media.php?type=cover&id=' . (int) $submission['id'] : '';
+        $submission['banner_url'] = $submission['banner_path']
+            ? 'studio_media.php?type=banner&id=' . (int) $submission['id'] . '&collection=1' : '';
         $submission['audio_url'] = 'studio_audio.php?id=' . (int) $submission['id'];
     }
     unset($submission);
@@ -55,7 +57,7 @@ if ($method === 'GET') {
 
     if ($collectionId !== null && $studio !== false) {
         $stmt = $pdo->prepare(
-            'SELECT id, title, artist, album, kind, description, status, cover_path
+            'SELECT id, title, artist, album, kind, description, status, cover_path, banner_path
              FROM studio_submissions
              WHERE id = :id AND studio_id = :studio_id
                AND kind IN ("album", "playlist") LIMIT 1'
@@ -72,6 +74,8 @@ if ($method === 'GET') {
                 'status' => (string) $collectionRow['status'],
                 'cover_url' => $collectionRow['cover_path']
                     ? 'studio_media.php?type=cover&id=' . (int) $collectionRow['id'] : '',
+                'banner_url' => $collectionRow['banner_path']
+                    ? 'studio_media.php?type=banner&id=' . (int) $collectionRow['id'] . '&collection=1' : '',
             ];
 
             $stmt = $pdo->prepare(
@@ -220,11 +224,16 @@ if ($action === 'submit') {
         $kind = 'music';
     }
 
-    if ($title === '' || $artist === '') {
-        jsonFail(422, 'Укажите название трека и исполнителя.');
+    $isCollection = $kind !== 'music';
+
+    if ($artist === '') {
+        $artist = (string) $studio['name'];
     }
 
-    $isCollection = $kind !== 'music';
+    if ($title === '' || ($isCollection === false && $artist === '')) {
+        jsonFail(422, $isCollection ? 'Укажите название.' : 'Укажите название трека и исполнителя.');
+    }
+
     $hasAudio = isset($_FILES['audio'])
         && is_array($_FILES['audio'])
         && (int) ($_FILES['audio']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
@@ -246,22 +255,28 @@ if ($action === 'submit') {
     }
 
     $coverName = null;
+    $bannerName = null;
 
     if (!empty($data['cover_data'])) {
         $coverName = $media->saveImageData((string) $data['cover_data'], $userId, 'cover');
     }
 
+    if (!empty($data['banner_data'])) {
+        $bannerName = $media->saveImageData((string) $data['banner_data'], $userId, 'banner');
+    }
+
     $stmt = $pdo->prepare(
         'INSERT INTO studio_submissions
-         (studio_id, user_id, title, artist, album, kind, description, cover_path, audio_path, mime_type, file_size_bytes)
-         VALUES (:studio_id, :user_id, :title, :artist, :album, :kind, :description, :cover, :audio, :mime, :size)'
+         (studio_id, user_id, title, artist, album, kind, description, cover_path, banner_path, audio_path, mime_type, file_size_bytes)
+         VALUES (:studio_id, :user_id, :title, :artist, :album, :kind, :description, :cover, :banner, :audio, :mime, :size)'
     );
     $stmt->execute([
         'studio_id' => (int) $studio['id'], 'user_id' => $userId,
-        'title' => $title, 'artist' => $artist, 'album' => $album !== '' ? $album : null,
+        'title' => $title, 'artist' => $artist, 'album' => $album,
         'kind' => $kind,
         'description' => $description !== '' ? $description : null,
-        'cover' => $coverName, 'audio' => $audioName, 'mime' => $mime, 'size' => $size,
+        'cover' => $coverName, 'banner' => $bannerName,
+        'audio' => $audioName, 'mime' => $mime, 'size' => $size,
     ]);
 
     $submissionId = (int) $pdo->lastInsertId();
@@ -314,6 +329,7 @@ if ($action === 'update_collection') {
     }
 
     $cover = $collection['cover_path'] ?? null;
+    $banner = $collection['banner_path'] ?? null;
 
     if (!empty($data['cover_data'])) {
         $newCover = $media->saveImageData((string) $data['cover_data'], $userId, 'cover');
@@ -323,15 +339,25 @@ if ($action === 'update_collection') {
         }
     }
 
+    if (!empty($data['banner_data'])) {
+        $newBanner = $media->saveImageData((string) $data['banner_data'], $userId, 'banner');
+        if ($newBanner !== null) {
+            if ($banner) $media->delete($banner, 'banner');
+            $banner = $newBanner;
+        }
+    }
+
     $stmt = $pdo->prepare(
         'UPDATE studio_submissions
-         SET title = :title, description = :description, cover_path = :cover
+         SET title = :title, description = :description,
+             cover_path = :cover, banner_path = :banner
          WHERE id = :id AND user_id = :user_id'
     );
     $stmt->execute([
         'title' => $title,
         'description' => $description !== '' ? $description : null,
         'cover' => $cover,
+        'banner' => $banner,
         'id' => $collectionId,
         'user_id' => $userId,
     ]);

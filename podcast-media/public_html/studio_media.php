@@ -14,8 +14,14 @@ if ($id === null || !in_array($type, ['avatar', 'banner', 'cover'], true)) {
 
 $isEditor = in_array($user['role'], ['editor', 'admin'], true);
 $path = null;
+$collectionBanner = $type === 'banner' && !empty($_GET['collection']);
 
-if ($type === 'cover') {
+if ($collectionBanner) {
+    $stmt = $pdo->prepare(
+        'SELECT banner_path AS file, user_id
+         FROM studio_submissions WHERE id = :id LIMIT 1'
+    );
+} elseif ($type === 'cover') {
     $stmt = $pdo->prepare(
         'SELECT s.cover_path AS file, st.user_id, st.id AS studio_id
          FROM studio_submissions s

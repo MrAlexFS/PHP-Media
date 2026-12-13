@@ -1034,26 +1034,33 @@ function assetUrl(string $path): string
                 </label>
                 <input id="studioCoverInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
             </div>
+            <div class="profile-banner-editor hidden" id="studioUploadBannerWrap">
+                <label class="profile-banner-preview" for="studioUploadBannerInput">
+                    <img id="studioUploadBannerPreview" src="assets/img/cover-default.svg" alt="Баннер">
+                    <span>Баннер</span>
+                </label>
+                <input id="studioUploadBannerInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+            </div>
             <label class="playlist-field">
-                <span>Название трека *</span>
+                <span>Название *</span>
                 <input id="studioTrackTitle" type="text" maxlength="200" required>
             </label>
-            <label class="playlist-field">
+            <label class="playlist-field" id="studioArtistField">
                 <span>Исполнитель *</span>
-                <input id="studioTrackArtist" type="text" maxlength="200" required>
+                <input id="studioTrackArtist" type="text" maxlength="200">
             </label>
-            <label class="playlist-field">
+            <label class="playlist-field" id="studioAlbumField">
                 <span>Альбом</span>
                 <input id="studioTrackAlbum" type="text" maxlength="200">
+            </label>
+            <label class="playlist-field" id="studioAudioField">
+                <span>Аудиофайл *</span>
+                <input id="studioTrackAudio" type="file" accept="audio/*">
             </label>
             <label class="playlist-field">
                 <span>Описание</span>
                 <textarea id="studioTrackDescription" maxlength="5000" rows="3"
                           placeholder="Расскажите о материале"></textarea>
-            </label>
-            <label class="playlist-field">
-                <span>Аудиофайл *</span>
-                <input id="studioTrackAudio" type="file" accept="audio/*" required>
             </label>
             <div id="studioUploadError" class="form-error"></div>
             <div class="playlist-edit-actions">
@@ -1077,6 +1084,13 @@ function assetUrl(string $path): string
                     <span>Обложка</span>
                 </label>
                 <input id="studioCollectionCoverInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+            </div>
+            <div class="profile-banner-editor">
+                <label class="profile-banner-preview" for="studioCollectionBannerInput">
+                    <img id="studioCollectionBannerPreview" src="assets/img/cover-default.svg" alt="Баннер">
+                    <span>Баннер</span>
+                </label>
+                <input id="studioCollectionBannerInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
             </div>
             <label class="playlist-field">
                 <span>Название *</span>
