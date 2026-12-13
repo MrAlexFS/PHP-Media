@@ -2290,7 +2290,7 @@
     }
 
     function setSearchSource(source) {
-        if (['all', 'spotify', 'yandex', 'vk'].indexOf(source) === -1) {
+        if (['all', 'spotify', 'yandex', 'vk', 'varo'].indexOf(source) === -1) {
             source = 'all';
         }
 
@@ -2330,7 +2330,7 @@
             source = 'all';
         }
 
-        if (['all', 'spotify', 'yandex', 'vk'].indexOf(source) === -1) {
+        if (['all', 'spotify', 'yandex', 'vk', 'varo'].indexOf(source) === -1) {
             source = 'all';
         }
 
@@ -2511,7 +2511,7 @@
 
         if (query === '') {
             hint.classList.remove('hidden');
-            hint.textContent = 'Начните вводить название — ищем в Spotify, Яндекс Музыке и VK.';
+            hint.textContent = 'Начните вводить название — ищем в Spotify, Яндекс Музыке, VK и VARO SOUND.';
             return;
         }
 

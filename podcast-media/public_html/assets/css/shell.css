@@ -4760,3 +4760,10 @@ img.library-playlist-cover {
 .studio-collection-row {
     grid-template-columns: 48px minmax(0, 1fr) auto;
 }
+.search-source[data-search-source="varo"] {
+    color: #1ed760;
+}
+
+.search-source[data-search-source="varo"].active {
+    color: #08080c;
+}

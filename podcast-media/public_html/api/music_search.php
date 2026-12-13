@@ -20,7 +20,7 @@ $user = requireAuth($pdo);
 $query = trim((string) ($_GET['q'] ?? ''));
 $source = strtolower(trim((string) ($_GET['source'] ?? 'all')));
 
-if (!in_array($source, ['all', 'spotify', 'yandex', 'vk'], true)) {
+if (!in_array($source, ['all', 'spotify', 'yandex', 'vk', 'varo'], true)) {
     $source = 'all';
 }
 
@@ -28,7 +28,7 @@ $query = function_exists('clip') ? clip($query, 160) : mb_substr($query, 0, 160)
 
 $studioTracks = [];
 
-if ($query !== '') {
+if ($query !== '' && ($source === 'all' || $source === 'varo')) {
     $studioStmt = $pdo->prepare(
         "SELECT s.id, s.title, s.artist, s.album, s.description, s.cover_path
          FROM studio_submissions s
@@ -78,7 +78,21 @@ $cachedSearch = sourceCacheRead('public', $cacheName, 180);
 
 if (is_array($cachedSearch)) {
     if ($studioTracks !== []) {
-        $cachedSearch['tracks'] = array_merge($studioTracks, $cachedSearch['tracks'] ?? []);
+        $cachedTracks = is_array($cachedSearch['tracks'] ?? null) ? $cachedSearch['tracks'] : [];
+        $knownUids = [];
+
+        foreach ($cachedTracks as $cachedTrack) {
+            if (is_array($cachedTrack) && isset($cachedTrack['uid'])) {
+                $knownUids[(string) $cachedTrack['uid']] = true;
+            }
+        }
+
+        $freshStudioTracks = array_values(array_filter(
+            $studioTracks,
+            static fn (array $track): bool => !isset($knownUids[(string) ($track['uid'] ?? '')])
+        ));
+
+        $cachedSearch['tracks'] = array_merge($freshStudioTracks, $cachedTracks);
     }
     jsonOut($cachedSearch);
 }

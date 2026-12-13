@@ -513,6 +513,7 @@ function assetUrl(string $path): string
                 <button type="button" role="tab" aria-selected="false" class="search-source" data-search-source="spotify">Spotify</button>
                 <button type="button" role="tab" aria-selected="false" class="search-source" data-search-source="yandex">Яндекс</button>
                 <button type="button" role="tab" aria-selected="false" class="search-source" data-search-source="vk">VK</button>
+                <button type="button" role="tab" aria-selected="false" class="search-source" data-search-source="varo">VARO SOUND</button>
             </div>
 
             <div class="search-type-filters" id="searchTypeFilters" role="tablist" aria-label="Тип результата">
