@@ -416,7 +416,7 @@ body:not(.guest-mode) .app-layout.has-bottom-player {
 }
 
 .bottom-player {
-    height: 80px;
+    height: var(--player-height, 100px);
     background: #000;
     border-top-color: rgba(255, 255, 255, 0.08);
 }
@@ -3097,7 +3097,7 @@ html {
 /* ==================== Performance / UI hardening ==================== */
 :root {
     --topbar-height: 64px;
-    --player-height: 80px;
+    --player-height: 100px;
 }
 
 html:not([data-theme="light"]),
@@ -3106,11 +3106,11 @@ html:not([data-theme="light"]) body {
 }
 
 body:not(.guest-mode) .app-layout {
-    height: calc(100vh - var(--topbar-height) - var(--player-height) - 16px);
+    height: calc(100vh - var(--topbar-height) - var(--player-height));
 }
 
 body:not(.guest-mode) .app-layout.has-bottom-player {
-    height: calc(100vh - var(--topbar-height) - var(--player-height) - 16px);
+    height: calc(100vh - var(--topbar-height) - var(--player-height));
 }
 
 .sidebar,
@@ -3284,7 +3284,7 @@ body:not(.guest-mode) .app-layout.has-bottom-player {
 
     body:not(.guest-mode) .app-layout,
     body:not(.guest-mode) .app-layout.has-bottom-player {
-        height: calc(100vh - var(--topbar-height) - var(--player-height) - 8px);
+        height: calc(100vh - var(--topbar-height) - var(--player-height));
     }
 
     .search-source-inline .search-source,
