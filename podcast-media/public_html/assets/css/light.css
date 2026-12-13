@@ -737,3 +737,14 @@ html[data-theme="light"] .profile-hero:not(.has-banner) .detail-title,
 html[data-theme="light"] .profile-hero:not(.has-banner) .detail-subtitle {
     color: #17171f;
 }
+html[data-theme="light"] .detail-hero[data-contrast="dark"] .detail-kicker,
+html[data-theme="light"] .detail-hero[data-contrast="dark"] .detail-title,
+html[data-theme="light"] .detail-hero[data-contrast="dark"] .detail-subtitle,
+html[data-theme="light"] .detail-hero[data-contrast="dark"] .detail-meta,
+html[data-theme="light"] .detail-hero[data-contrast="dark"] .detail-verified {
+    color: #ffffff;
+}
+
+html[data-theme="light"] .detail-hero[data-contrast="dark"] .detail-subtitle {
+    color: rgba(255, 255, 255, 0.82);
+}
