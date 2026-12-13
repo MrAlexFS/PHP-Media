@@ -23,7 +23,7 @@ if ($collectionBanner) {
     );
 } elseif ($type === 'cover') {
     $stmt = $pdo->prepare(
-        'SELECT s.cover_path AS file, st.user_id, st.id AS studio_id
+        'SELECT s.cover_path AS file, s.status, st.user_id, st.id AS studio_id
          FROM studio_submissions s
          JOIN artist_studios st ON st.id = s.studio_id
          WHERE s.id = :id LIMIT 1'
@@ -40,7 +40,11 @@ $stmt->execute(['id' => $id]);
 $row = $stmt->fetch();
 
 if ($row === false || empty($row['file'])
-    || (! $isEditor && (int) $row['user_id'] !== (int) $user['id'])) {
+    || (
+        ! $isEditor
+        && (int) $row['user_id'] !== (int) $user['id']
+        && (($row['status'] ?? '') !== 'approved')
+    )) {
     jsonFail(404, 'Файл не найден.');
 }
 

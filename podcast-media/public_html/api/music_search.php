@@ -26,10 +26,58 @@ if (!in_array($source, ['all', 'spotify', 'yandex', 'vk'], true)) {
 
 $query = function_exists('clip') ? clip($query, 160) : mb_substr($query, 0, 160);
 
+$studioTracks = [];
+
+if ($query !== '') {
+    $studioStmt = $pdo->prepare(
+        "SELECT s.id, s.title, s.artist, s.album, s.description, s.cover_path
+         FROM studio_submissions s
+         WHERE s.kind = 'music' AND s.status = 'approved'
+           AND (
+               s.title LIKE :q_title
+               OR s.artist LIKE :q_artist
+               OR s.album LIKE :q_album
+               OR s.description LIKE :q_description
+           )
+         ORDER BY s.reviewed_at DESC, s.id DESC
+         LIMIT 20"
+    );
+    $searchLike = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query) . '%';
+    $studioStmt->execute([
+        'q_title' => $searchLike,
+        'q_artist' => $searchLike,
+        'q_album' => $searchLike,
+        'q_description' => $searchLike,
+    ]);
+
+    foreach ($studioStmt->fetchAll() ?: [] as $studioTrack) {
+        $studioTracks[] = [
+            'id' => 'studio_' . (int) $studioTrack['id'],
+            'uid' => 'studio_' . (int) $studioTrack['id'],
+            'source' => 'studio',
+            'sourceLabel' => 'VARO Studio',
+            'title' => (string) $studioTrack['title'],
+            'artist' => (string) $studioTrack['artist'],
+            'author' => (string) $studioTrack['artist'],
+            'album' => (string) ($studioTrack['album'] ?? ''),
+            'description' => (string) ($studioTrack['description'] ?? ''),
+            'cover' => $studioTrack['cover_path']
+                ? 'studio_media.php?type=cover&id=' . (int) $studioTrack['id'] : '',
+            'audio' => 'studio_audio.php?id=' . (int) $studioTrack['id'],
+            'download' => 'studio_audio.php?id=' . (int) $studioTrack['id'] . '&dl=1',
+            'duration' => 0,
+            'isPodcast' => false,
+        ];
+    }
+}
+
 $cacheName = 'search-v3-' . sha1($source . '|' . mb_strtolower($query)) . '.json';
 $cachedSearch = sourceCacheRead('public', $cacheName, 180);
 
 if (is_array($cachedSearch)) {
+    if ($studioTracks !== []) {
+        $cachedSearch['tracks'] = array_merge($studioTracks, $cachedSearch['tracks'] ?? []);
+    }
     jsonOut($cachedSearch);
 }
 
@@ -47,7 +95,7 @@ if ($query === '') {
     ]);
 }
 
-$tracks = [];
+$tracks = $studioTracks;
 $artists = [];
 $albums = [];
 $playlists = [];
