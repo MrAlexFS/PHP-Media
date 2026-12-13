@@ -1101,6 +1101,106 @@
             : 'linear-gradient(90deg, rgba(12,12,16,.88), rgba(12,12,16,.55))';
     }
 
+    const coverPaletteCache = new Map();
+
+    function coverPalette(url) {
+        if (coverPaletteCache.has(url)) {
+            return Promise.resolve(coverPaletteCache.get(url));
+        }
+
+        return new Promise(function (resolve) {
+            const image = new Image();
+            image.decoding = 'async';
+
+            image.onload = function () {
+                try {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 36;
+                    canvas.height = 36;
+                    const context = canvas.getContext('2d', { willReadFrequently: true });
+                    context.drawImage(image, 0, 0, 36, 36);
+                    const pixels = context.getImageData(0, 0, 36, 36).data;
+                    const buckets = new Map();
+
+                    for (let i = 0; i < pixels.length; i += 4) {
+                        const alpha = pixels[i + 3];
+                        if (alpha < 180) continue;
+
+                        const r = pixels[i];
+                        const g = pixels[i + 1];
+                        const b = pixels[i + 2];
+                        const brightness = (r + g + b) / 3;
+
+                        if (brightness < 22 || brightness > 242) continue;
+
+                        const key = (r >> 4) + ':' + (g >> 4) + ':' + (b >> 4);
+                        const bucket = buckets.get(key) || { r: 0, g: 0, b: 0, count: 0 };
+                        bucket.r += r;
+                        bucket.g += g;
+                        bucket.b += b;
+                        bucket.count += 1;
+                        buckets.set(key, bucket);
+                    }
+
+                    const colors = Array.from(buckets.values())
+                        .sort(function (a, b) { return b.count - a.count; })
+                        .slice(0, 8)
+                        .map(function (bucket) {
+                            return [
+                                Math.round(bucket.r / bucket.count),
+                                Math.round(bucket.g / bucket.count),
+                                Math.round(bucket.b / bucket.count)
+                            ];
+                        });
+
+                    const selected = [];
+
+                    colors.forEach(function (color) {
+                        const distinct = selected.every(function (other) {
+                            return Math.abs(color[0] - other[0])
+                                + Math.abs(color[1] - other[1])
+                                + Math.abs(color[2] - other[2]) > 48;
+                        });
+
+                        if (distinct && selected.length < 3) selected.push(color);
+                    });
+
+                    if (selected.length < 2) {
+                        resolve([]);
+                        return;
+                    }
+
+                    coverPaletteCache.set(url, selected);
+                    resolve(selected);
+                } catch (error) {
+                    resolve([]);
+                }
+            };
+
+            image.onerror = function () { resolve([]); };
+            image.src = url;
+        });
+    }
+
+    function applyCoverPalette(hero, cover) {
+        if (!hero || !cover) return;
+
+        coverPalette(safeMediaUrl(cover, '')).then(function (colors) {
+            if (!hero.isConnected || colors.length < 2) return;
+
+            const stops = colors.map(function (color, index) {
+                const alpha = index === 1 ? 0.74 : 0.86;
+                const position = Math.round((index / Math.max(1, colors.length - 1)) * 100);
+                return 'rgba(' + color[0] + ',' + color[1] + ',' + color[2] + ',' + alpha + ') ' + position + '%';
+            });
+
+            hero.style.backgroundImage = 'linear-gradient(120deg, ' + stops.join(', ') + '), url("'
+                + safeMediaUrl(cover, '') + '")';
+            hero.style.backgroundSize = 'cover';
+            hero.style.backgroundPosition = 'center';
+        });
+    }
+
     function detailSkeleton() {
         const wrap = el('div', 'detail-skeleton');
         const hero = el('div', 'detail-skeleton-hero');
@@ -1289,6 +1389,10 @@
                 false
             );
             container.appendChild(block.hero);
+
+            if (playlist.cover) {
+                applyCoverPalette(block.hero, playlist.cover);
+            }
 
             if (tracks.length) {
                 block.play.addEventListener('click', function () { playQueue(tracks, 0); });
