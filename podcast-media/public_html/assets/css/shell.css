@@ -4301,3 +4301,94 @@ img.library-playlist-cover {
     border-radius: 0;
     background: transparent;
 }
+.profile-hero {
+    position: relative;
+    overflow: hidden;
+}
+
+.profile-edit-btn {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    z-index: 2;
+    padding: 8px 13px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.38);
+    color: #fff;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.profile-edit-btn:hover {
+    background: rgba(0, 0, 0, 0.62);
+}
+
+.profile-bio {
+    max-width: 680px;
+    margin: 4px 0 0;
+    color: #d0d0d8;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.profile-edit-modal {
+    width: min(540px, calc(100vw - 28px));
+    max-height: calc(100vh - 36px);
+    overflow-y: auto;
+}
+
+.profile-banner-editor {
+    margin: 4px 0 14px;
+}
+
+.profile-banner-preview {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 128px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #181818;
+    cursor: pointer;
+}
+
+.profile-banner-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.profile-banner-preview span,
+.profile-avatar-preview span {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 7px;
+    background: rgba(0, 0, 0, 0.68);
+    color: #fff;
+    font-size: 11px;
+    text-align: center;
+}
+
+.profile-avatar-editor {
+    margin-bottom: 14px;
+}
+
+.profile-avatar-preview {
+    position: relative;
+    display: block;
+    width: 96px;
+    height: 96px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #181818;
+    cursor: pointer;
+}
+
+.profile-avatar-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}

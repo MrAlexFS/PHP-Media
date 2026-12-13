@@ -172,6 +172,18 @@ function avatarUrl(array $user): string
         . '&v=' . substr(sha1($path), 0, 10);
 }
 
+function profileBannerUrl(array $user): string
+{
+    $path = (string) ($user['banner_path'] ?? '');
+
+    if ($path === '') {
+        return '';
+    }
+
+    return 'profile_banner.php?id=' . (int) $user['id']
+        . '&v=' . substr(sha1($path), 0, 10);
+}
+
 /**
  * Экранирует строку для безопасной вставки в JS-строку
  * (например, в атрибут data-*).

@@ -52,6 +52,11 @@ define(
     STORAGE_ROOT . DIRECTORY_SEPARATOR . 'avatars'
 );
 
+define(
+    'PROFILE_BANNER_STORAGE_DIR',
+    STORAGE_ROOT . DIRECTORY_SEPARATOR . 'profile-banners'
+);
+
 // Настройки сессии.
 ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');

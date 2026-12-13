@@ -982,6 +982,44 @@ function assetUrl(string $path): string
     </div>
 </div>
 
+<div class="modal-overlay hidden" id="profileEditOverlay">
+    <div class="modal-card profile-edit-modal">
+        <div class="modal-head">
+            <h3>Редактировать профиль</h3>
+            <button class="modal-close" id="profileEditClose" type="button" aria-label="Закрыть">×</button>
+        </div>
+        <form id="profileEditForm">
+            <div class="profile-banner-editor">
+                <label class="profile-banner-preview" for="profileBannerInput">
+                    <img id="profileBannerPreview" src="assets/img/cover-default.svg" alt="Баннер профиля">
+                    <span>Изменить баннер</span>
+                </label>
+                <input id="profileBannerInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+            </div>
+            <div class="profile-avatar-editor">
+                <label class="profile-avatar-preview" for="profileAvatarInput">
+                    <img id="profileAvatarPreview" src="assets/img/cover-default.svg" alt="Фото профиля">
+                    <span>Изменить фото</span>
+                </label>
+                <input id="profileAvatarInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+            </div>
+            <label class="playlist-field">
+                <span>Имя</span>
+                <input id="profileEditName" type="text" maxlength="100" required placeholder="Ваше имя">
+            </label>
+            <label class="playlist-field">
+                <span>Описание</span>
+                <textarea id="profileEditBio" maxlength="500" rows="3" placeholder="Расскажите о себе"></textarea>
+            </label>
+            <div id="profileEditError" class="form-error"></div>
+            <div class="playlist-edit-actions">
+                <button class="btn" id="profileEditSubmit" type="submit">Сохранить</button>
+                <button class="btn btn-secondary" id="profileEditCancel" type="button">Отмена</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="modal-overlay hidden" id="playlistDeleteOverlay">
     <div class="modal-card history-clear-modal">
         <div class="modal-head">

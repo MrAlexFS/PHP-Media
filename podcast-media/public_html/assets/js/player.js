@@ -1467,7 +1467,7 @@
         container.textContent = '';
 
         const user = window.APP_USER || {};
-        const hero = el('section', 'detail-hero');
+        const hero = el('section', 'detail-hero profile-hero');
         const avatar = coverImage();
         avatar.className = 'detail-avatar';
         avatar.src = safeMediaUrl(user.avatar_url, 'assets/img/cover-default.svg');
@@ -1476,7 +1476,28 @@
         meta.appendChild(el('span', 'detail-kicker', 'Профиль'));
         meta.appendChild(el('h2', 'detail-title', user.display_name || user.username || 'Профиль'));
         meta.appendChild(el('span', 'detail-subtitle', 'Слушатель VARO SOUND'));
+
+        if (user.bio) {
+            meta.appendChild(el('p', 'profile-bio', user.bio));
+        }
+
         hero.appendChild(meta);
+
+        if (user.banner_url) {
+            hero.style.backgroundImage = 'linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,.82)), url("'
+                + safeMediaUrl(user.banner_url, '') + '")';
+            hero.style.backgroundSize = 'cover';
+            hero.style.backgroundPosition = 'center';
+        }
+
+        const profileEditBtn = el('button', 'profile-edit-btn', 'Редактировать профиль');
+        profileEditBtn.type = 'button';
+        profileEditBtn.addEventListener('click', function () {
+            if (typeof window.openProfileEditor === 'function') {
+                window.openProfileEditor(user);
+            }
+        });
+        hero.appendChild(profileEditBtn);
         container.appendChild(hero);
 
         const section = el('section', 'detail-section');
@@ -5531,6 +5552,115 @@
             state.playlistCoverData = '';
             state.pickerTrack = null;
         }
+
+        let profileAvatarData = '';
+        let profileBannerData = '';
+
+        function openProfileEditor(user) {
+            const data = user || window.APP_USER || {};
+
+            profileAvatarData = '';
+            profileBannerData = '';
+            document.getElementById('profileEditName').value =
+                data.display_name || data.username || '';
+            document.getElementById('profileEditBio').value = data.bio || '';
+            document.getElementById('profileAvatarPreview').src =
+                safeMediaUrl(data.avatar_url, 'assets/img/cover-default.svg');
+            document.getElementById('profileBannerPreview').src =
+                safeMediaUrl(data.banner_url, 'assets/img/cover-default.svg');
+            document.getElementById('profileEditError').textContent = '';
+            document.getElementById('profileEditOverlay')?.classList.remove('hidden');
+            window.setTimeout(function () {
+                document.getElementById('profileEditName')?.focus();
+            }, 50);
+        }
+
+        function closeProfileEditor() {
+            document.getElementById('profileEditOverlay')?.classList.add('hidden');
+            profileAvatarData = '';
+            profileBannerData = '';
+        }
+
+        function bindProfileImageInput(inputId, previewId, type) {
+            document.getElementById(inputId)?.addEventListener('change', function () {
+                const file = this.files && this.files[0];
+                const errorBox = document.getElementById('profileEditError');
+
+                if (!file) return;
+
+                if (!/^image\/(jpeg|png|webp)$/.test(file.type)
+                    || file.size > 5 * 1024 * 1024) {
+                    errorBox.textContent = 'Выберите JPG, PNG или WEBP до 5 МБ.';
+                    this.value = '';
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function () {
+                    const value = String(reader.result || '');
+                    document.getElementById(previewId).src = value;
+
+                    if (type === 'banner') {
+                        profileBannerData = value;
+                    } else {
+                        profileAvatarData = value;
+                    }
+
+                    errorBox.textContent = '';
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        bindProfileImageInput('profileAvatarInput', 'profileAvatarPreview', 'avatar');
+        bindProfileImageInput('profileBannerInput', 'profileBannerPreview', 'banner');
+
+        window.openProfileEditor = openProfileEditor;
+
+        document.getElementById('profileEditClose')?.addEventListener('click', closeProfileEditor);
+        document.getElementById('profileEditCancel')?.addEventListener('click', closeProfileEditor);
+        document.getElementById('profileEditOverlay')?.addEventListener('click', function (event) {
+            if (event.target.id === 'profileEditOverlay') closeProfileEditor();
+        });
+
+        document.getElementById('profileEditForm')?.addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            const errorBox = document.getElementById('profileEditError');
+            const name = document.getElementById('profileEditName').value.trim();
+
+            if (name === '') {
+                errorBox.textContent = 'Введите имя.';
+                return;
+            }
+
+            const body = {
+                name: name,
+                bio: document.getElementById('profileEditBio').value.trim()
+            };
+
+            if (profileAvatarData) body.avatar_data = profileAvatarData;
+            if (profileBannerData) body.banner_data = profileBannerData;
+
+            const submit = document.getElementById('profileEditSubmit');
+            submit.disabled = true;
+            errorBox.textContent = '';
+
+            try {
+                const data = await api('api/update_profile.php', {
+                    method: 'POST',
+                    body: body
+                });
+
+                window.APP_USER = Object.assign({}, window.APP_USER || {}, data.user || {});
+                closeProfileEditor();
+                window.location.reload();
+            } catch (error) {
+                errorBox.textContent = error.message;
+            } finally {
+                submit.disabled = false;
+            }
+        });
 
         document.getElementById('playlistCoverInput')?.addEventListener('change', function () {
             const file = this.files && this.files[0];
