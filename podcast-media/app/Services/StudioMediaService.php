@@ -12,6 +12,7 @@ final class StudioMediaService
             'banner' => 'studio-banners',
             'cover' => 'studio-covers',
             'audio' => 'studio-audio',
+            'audio_backup' => 'studio-audio-backup',
         ];
         $dir = STORAGE_ROOT . DIRECTORY_SEPARATOR . ($map[$type] ?? 'studio');
 
@@ -76,6 +77,9 @@ final class StudioMediaService
             return [null, null, 0, 'Не удалось сохранить аудио.'];
         }
 
+        // Вторая копия защищает от случайной очистки рабочего каталога.
+        @copy($path, $this->dir('audio_backup') . DIRECTORY_SEPARATOR . $fileName);
+
         return [$fileName, $mime, $size, null];
     }
 
@@ -84,6 +88,10 @@ final class StudioMediaService
         if ($fileName === null || $fileName === '') return;
         $path = $this->dir($type) . DIRECTORY_SEPARATOR . basename($fileName);
         if (is_file($path)) @unlink($path);
+        if ($type === 'audio') {
+            $backup = $this->dir('audio_backup') . DIRECTORY_SEPARATOR . basename($fileName);
+            if (is_file($backup)) @unlink($backup);
+        }
     }
 
     /**
@@ -92,6 +100,10 @@ final class StudioMediaService
     public function durationSeconds(string $fileName): int
     {
         $path = $this->dir('audio') . DIRECTORY_SEPARATOR . basename($fileName);
+
+        if (!is_file($path)) {
+            $path = $this->dir('audio_backup') . DIRECTORY_SEPARATOR . basename($fileName);
+        }
 
         if (!is_file($path) || !function_exists('exec')) return 0;
 

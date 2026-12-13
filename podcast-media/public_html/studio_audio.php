@@ -38,7 +38,16 @@ $real = realpath($dir . DIRECTORY_SEPARATOR . basename((string) $row['audio_path
 $root = realpath($dir);
 
 if ($real === false || $root === false || !str_starts_with($real, $root . DIRECTORY_SEPARATOR)) {
-    jsonFail(404, 'Аудио не найдено.');
+    $backupDir = STORAGE_ROOT . DIRECTORY_SEPARATOR . 'studio-audio-backup';
+    $backupReal = realpath($backupDir . DIRECTORY_SEPARATOR . basename((string) $row['audio_path']));
+    $backupRoot = realpath($backupDir);
+
+    if ($backupReal !== false && $backupRoot !== false
+        && str_starts_with($backupReal, $backupRoot . DIRECTORY_SEPARATOR)) {
+        $real = $backupReal;
+    } else {
+        jsonFail(404, 'Аудио не найдено.');
+    }
 }
 
 $mime = (string) $row['mime_type'];

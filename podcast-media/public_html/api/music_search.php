@@ -61,6 +61,13 @@ if ($query !== '' && ($source === 'all' || $source === 'varo')) {
             : '';
 
         if ($audioFile === '' || !is_file($audioFile)) {
+            $audioFile = $audioPath !== ''
+                ? STORAGE_ROOT . DIRECTORY_SEPARATOR . 'studio-audio-backup'
+                    . DIRECTORY_SEPARATOR . basename($audioPath)
+                : '';
+        }
+
+        if ($audioFile === '' || !is_file($audioFile)) {
             continue;
         }
 

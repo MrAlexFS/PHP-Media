@@ -50,9 +50,15 @@ if ($method === 'GET') {
         $submission['audio_url'] = 'studio_audio.php?id=' . (int) $submission['id'];
         $submission['duration'] = (int) ($submission['duration_seconds'] ?? 0);
         $submission['audio_available'] = !empty($submission['audio_path'])
-            && is_file(
-                STORAGE_ROOT . DIRECTORY_SEPARATOR . 'studio-audio'
-                . DIRECTORY_SEPARATOR . basename((string) $submission['audio_path'])
+            && (
+                is_file(
+                    STORAGE_ROOT . DIRECTORY_SEPARATOR . 'studio-audio'
+                    . DIRECTORY_SEPARATOR . basename((string) $submission['audio_path'])
+                )
+                || is_file(
+                    STORAGE_ROOT . DIRECTORY_SEPARATOR . 'studio-audio-backup'
+                    . DIRECTORY_SEPARATOR . basename((string) $submission['audio_path'])
+                )
             );
     }
     unset($submission);
