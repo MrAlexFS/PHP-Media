@@ -214,7 +214,7 @@ renderAdminHeader('Редакция', $user, 'studio-reviews');
                     <textarea name="review_note" maxlength="500" rows="3"
                               placeholder="Комментарий пользователю (причина решения)"></textarea>
                     <div class="form-actions">
-                        <button class="btn studio-approve" name="decision" value="approve" type="submit">✓ Одобрить</button>
+                        <button class="btn studio-approve" name="decision" value="approve" type="submit">Одобрить</button>
                         <button class="btn btn-danger" name="decision" value="reject" type="submit">Отклонить</button>
                     </div>
                 </form>
