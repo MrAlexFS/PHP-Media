@@ -798,6 +798,11 @@
             return /^-?\d+_\d+$/.test(id) ? { source: 'vk', external_id: id } : null;
         }
 
+        if (source === 'studio') {
+            const id = String(track.trackId || rawUid).replace(/^studio_/, '');
+            return /^\d+$/.test(id) ? { source: 'studio', external_id: id } : null;
+        }
+
         return null;
     }
 

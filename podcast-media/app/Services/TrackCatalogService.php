@@ -8,7 +8,7 @@ declare(strict_types=1);
  */
 final class TrackCatalogService
 {
-    private const SOURCES = ['yandex', 'spotify', 'vk'];
+    private const SOURCES = ['yandex', 'spotify', 'vk', 'studio'];
 
     public function externalPayload(array $data): ?array
     {
@@ -58,6 +58,10 @@ final class TrackCatalogService
 
     public function streamUrl(string $source, string $externalId, string $title, string $artist, int $duration): string
     {
+        if ($source === 'studio') {
+            return 'studio_audio.php?id=' . rawurlencode($externalId);
+        }
+
         $query = ['source' => $source];
 
         if ($source === 'vk' && str_contains($externalId, '_')) {

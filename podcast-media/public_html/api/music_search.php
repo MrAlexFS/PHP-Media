@@ -38,6 +38,7 @@ if ($query !== '') {
                OR s.artist LIKE :q_artist
                OR s.album LIKE :q_album
                OR s.description LIKE :q_description
+               OR s.lyrics LIKE :q_lyrics
            )
          ORDER BY s.reviewed_at DESC, s.id DESC
          LIMIT 20"
@@ -48,6 +49,7 @@ if ($query !== '') {
         'q_artist' => $searchLike,
         'q_album' => $searchLike,
         'q_description' => $searchLike,
+        'q_lyrics' => $searchLike,
     ]);
 
     foreach ($studioStmt->fetchAll() ?: [] as $studioTrack) {

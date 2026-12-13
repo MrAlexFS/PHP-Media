@@ -127,7 +127,9 @@ if ($method === 'GET') {
             $query['title'] = (string) $row['title'];
             $query['artist'] = (string) $row['artist'];
             $query['duration'] = (int) ($row['duration_seconds'] ?? 0);
-            $streamUrl = 'stream_remote.php?' . http_build_query($query);
+            $streamUrl = $externalSource === 'studio'
+                ? 'studio_audio.php?id=' . rawurlencode($externalId)
+                : 'stream_remote.php?' . http_build_query($query);
 
             $tracks[] = [
                 'id' => $externalSource . '_' . $externalId,
