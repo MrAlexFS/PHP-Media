@@ -5512,6 +5512,7 @@
                 : '';
             document.getElementById('playlistEditPublic').checked = Boolean(playlist && playlist.is_public);
             document.getElementById('playlistEditError').textContent = '';
+            document.getElementById('playlistEditDelete')?.classList.toggle('hidden', !playlist);
             preview.src = playlist && playlist.cover
                 ? safeMediaUrl(playlist.cover, 'assets/img/cover-default.svg')
                 : 'assets/img/cover-default.svg';
@@ -5607,6 +5608,66 @@
         document.getElementById('playlistEditCancel')?.addEventListener('click', closePlaylistEditor);
         document.getElementById('playlistEditOverlay')?.addEventListener('click', function (event) {
             if (event.target.id === 'playlistEditOverlay') closePlaylistEditor();
+        });
+
+        const playlistDeleteOverlay = document.getElementById('playlistDeleteOverlay');
+
+        function closePlaylistDeleteDialog() {
+            playlistDeleteOverlay?.classList.add('hidden');
+            state.deletingPlaylist = null;
+            const error = document.getElementById('playlistDeleteError');
+            if (error) error.textContent = '';
+        }
+
+        function openPlaylistDeleteDialog(playlist) {
+            if (!playlist) return;
+
+            state.deletingPlaylist = playlist;
+            closePlaylistEditor();
+            document.getElementById('playlistDeleteText').textContent =
+                'Вы уверены, что хотите удалить плейлист «' + playlist.name + '»?';
+            document.getElementById('playlistDeleteError').textContent = '';
+            playlistDeleteOverlay?.classList.remove('hidden');
+        }
+
+        document.getElementById('playlistEditDelete')?.addEventListener('click', function () {
+            openPlaylistDeleteDialog(state.editingPlaylist);
+        });
+        document.getElementById('playlistDeleteCancel')?.addEventListener('click', closePlaylistDeleteDialog);
+        document.getElementById('playlistDeleteClose')?.addEventListener('click', closePlaylistDeleteDialog);
+        playlistDeleteOverlay?.addEventListener('click', function (event) {
+            if (event.target.id === 'playlistDeleteOverlay') closePlaylistDeleteDialog();
+        });
+        document.getElementById('playlistDeleteConfirm')?.addEventListener('click', async function () {
+            const playlist = state.deletingPlaylist;
+            if (!playlist) return;
+
+            const button = this;
+            button.disabled = true;
+
+            try {
+                await api('api/playlists.php', {
+                    method: 'POST',
+                    body: {
+                        action: 'delete',
+                        playlist_id: playlist.id
+                    }
+                });
+
+                closePlaylistDeleteDialog();
+                window.dispatchEvent(new CustomEvent('varo:playlists-changed'));
+
+                if (window.location.pathname === '/playlist/' + playlist.id) {
+                    window.history.pushState({ view: 'home' }, '', '/');
+                    switchView('home');
+                }
+
+                showToast('Плейлист удалён');
+            } catch (error) {
+                document.getElementById('playlistDeleteError').textContent = error.message;
+            } finally {
+                button.disabled = false;
+            }
         });
 
         document.getElementById('playlistPickClose').addEventListener('click', closePlaylistPicker);

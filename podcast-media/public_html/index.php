@@ -974,10 +974,26 @@ function assetUrl(string $path): string
             </label>
             <div id="playlistEditError" class="form-error"></div>
             <div class="playlist-edit-actions">
+                <button class="btn btn-danger hidden" id="playlistEditDelete" type="button">Удалить</button>
                 <button class="btn" id="playlistEditSubmit" type="submit">Создать</button>
                 <button class="btn btn-secondary" id="playlistEditCancel" type="button">Отмена</button>
             </div>
         </form>
+    </div>
+</div>
+
+<div class="modal-overlay hidden" id="playlistDeleteOverlay">
+    <div class="modal-card history-clear-modal">
+        <div class="modal-head">
+            <h3>Удалить плейлист?</h3>
+            <button class="modal-close" id="playlistDeleteClose" type="button" aria-label="Закрыть">×</button>
+        </div>
+        <p class="history-clear-text" id="playlistDeleteText">Вы уверены, что хотите удалить плейлист?</p>
+        <div id="playlistDeleteError" class="form-error"></div>
+        <div class="playlist-edit-actions">
+            <button class="btn btn-danger" id="playlistDeleteConfirm" type="button">Удалить</button>
+            <button class="btn btn-secondary" id="playlistDeleteCancel" type="button">Отмена</button>
+        </div>
     </div>
 </div>
 
