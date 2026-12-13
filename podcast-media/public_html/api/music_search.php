@@ -13,6 +13,7 @@ require_once dirname(__DIR__, 2) . '/app/source_settings.php';
 require_once dirname(__DIR__, 2) . '/app/Services/YandexMusicService.php';
 require_once dirname(__DIR__, 2) . '/app/Services/SpotifyService.php';
 require_once dirname(__DIR__, 2) . '/app/Services/VkMusicService.php';
+require_once dirname(__DIR__, 2) . '/app/Services/StudioMediaService.php';
 
 requireMethod('GET');
 $user = requireAuth($pdo);
@@ -30,7 +31,8 @@ $studioTracks = [];
 
 if ($query !== '' && ($source === 'all' || $source === 'varo')) {
     $studioStmt = $pdo->prepare(
-        "SELECT s.id, s.title, s.artist, s.album, s.description, s.cover_path, s.duration_seconds
+        "SELECT s.id, s.title, s.artist, s.album, s.description, s.cover_path,
+                s.audio_path, s.duration_seconds
          FROM studio_submissions s
          WHERE s.kind = 'music' AND s.status = 'approved'
            AND (
@@ -53,6 +55,23 @@ if ($query !== '' && ($source === 'all' || $source === 'varo')) {
     ]);
 
     foreach ($studioStmt->fetchAll() ?: [] as $studioTrack) {
+        $studioDuration = (int) ($studioTrack['duration_seconds'] ?? 0);
+
+        if ($studioDuration <= 0 && !empty($studioTrack['audio_path'])) {
+            $media = new StudioMediaService();
+            $studioDuration = $media->durationSeconds((string) $studioTrack['audio_path']);
+
+            if ($studioDuration > 0) {
+                $durationStmt = $pdo->prepare(
+                    'UPDATE studio_submissions SET duration_seconds = :duration WHERE id = :id'
+                );
+                $durationStmt->execute([
+                    'duration' => $studioDuration,
+                    'id' => (int) $studioTrack['id'],
+                ]);
+            }
+        }
+
         $studioTracks[] = [
             'id' => 'studio_' . (int) $studioTrack['id'],
             'uid' => 'studio_' . (int) $studioTrack['id'],
@@ -67,7 +86,7 @@ if ($query !== '' && ($source === 'all' || $source === 'varo')) {
                 ? 'studio_media.php?type=cover&id=' . (int) $studioTrack['id'] : '',
             'audio' => 'studio_audio.php?id=' . (int) $studioTrack['id'],
             'download' => 'studio_audio.php?id=' . (int) $studioTrack['id'] . '&dl=1',
-            'duration' => (int) ($studioTrack['duration_seconds'] ?? 0),
+            'duration' => $studioDuration,
             'isPodcast' => false,
         ];
     }
