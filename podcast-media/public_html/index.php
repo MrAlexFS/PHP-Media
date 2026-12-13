@@ -982,6 +982,93 @@ function assetUrl(string $path): string
     </div>
 </div>
 
+<div class="modal-overlay hidden" id="studioEditOverlay">
+    <div class="modal-card profile-edit-modal">
+        <div class="modal-head">
+            <h3>Студия исполнителя</h3>
+            <button class="modal-close" id="studioEditClose" type="button" aria-label="Закрыть">×</button>
+        </div>
+        <form id="studioEditForm">
+            <div class="profile-banner-editor">
+                <label class="profile-banner-preview" for="studioBannerInput">
+                    <img id="studioBannerPreview" src="assets/img/cover-default.svg" alt="Баннер студии">
+                    <span>Изменить баннер</span>
+                </label>
+                <input id="studioBannerInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+            </div>
+            <div class="profile-avatar-editor">
+                <label class="profile-avatar-preview" for="studioAvatarInput">
+                    <img id="studioAvatarPreview" src="assets/img/cover-default.svg" alt="Аватар студии">
+                    <span>Изменить фото</span>
+                </label>
+                <input id="studioAvatarInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+            </div>
+            <label class="playlist-field">
+                <span>Название студии *</span>
+                <input id="studioEditName" type="text" maxlength="150" required placeholder="Название студии">
+            </label>
+            <label class="playlist-field">
+                <span>Описание</span>
+                <textarea id="studioEditBio" maxlength="500" rows="3" placeholder="Расскажите о творчестве"></textarea>
+            </label>
+            <div id="studioEditError" class="form-error"></div>
+            <div class="playlist-edit-actions">
+                <button class="btn" id="studioEditSubmit" type="submit">Создать</button>
+                <button class="btn btn-secondary" id="studioEditCancel" type="button">Отмена</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-overlay hidden" id="studioUploadOverlay">
+    <div class="modal-card profile-edit-modal">
+        <div class="modal-head">
+            <h3>Выложить материал</h3>
+            <button class="modal-close" id="studioUploadClose" type="button" aria-label="Закрыть">×</button>
+        </div>
+        <form id="studioUploadForm">
+            <div class="profile-avatar-editor">
+                <label class="profile-avatar-preview" for="studioCoverInput">
+                    <img id="studioCoverPreview" src="assets/img/cover-default.svg" alt="Обложка трека">
+                    <span>Обложка</span>
+                </label>
+                <input id="studioCoverInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+            </div>
+            <label class="playlist-field">
+                <span>Название трека *</span>
+                <input id="studioTrackTitle" type="text" maxlength="200" required>
+            </label>
+            <label class="playlist-field">
+                <span>Исполнитель *</span>
+                <input id="studioTrackArtist" type="text" maxlength="200" required>
+            </label>
+            <label class="playlist-field">
+                <span>Альбом</span>
+                <input id="studioTrackAlbum" type="text" maxlength="200">
+            </label>
+            <label class="playlist-field">
+                <span>Аудиофайл *</span>
+                <input id="studioTrackAudio" type="file" accept="audio/*" required>
+            </label>
+            <div id="studioUploadError" class="form-error"></div>
+            <div class="playlist-edit-actions">
+                <button class="btn" id="studioUploadSubmit" type="submit">Выложить</button>
+                <button class="btn btn-secondary" id="studioUploadCancel" type="button">Отмена</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal-overlay hidden" id="studioPendingOverlay">
+    <div class="modal-card history-clear-modal">
+        <div class="modal-head"><h3>Материал отправлен</h3></div>
+        <p class="history-clear-text">Ваш материал на проверке. Это занимает не более 30 минут.</p>
+        <div class="playlist-edit-actions">
+            <button class="btn" id="studioPendingOk" type="button">Хорошо</button>
+        </div>
+    </div>
+</div>
+
 <div class="modal-overlay hidden" id="profileEditOverlay">
     <div class="modal-card profile-edit-modal">
         <div class="modal-head">

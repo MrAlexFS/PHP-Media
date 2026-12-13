@@ -397,7 +397,7 @@
             { 'X-CSRF-Token': getCsrf() },
             opts.headers || {}
         );
-        if (opts.body && typeof opts.body !== 'string') {
+        if (opts.body && typeof opts.body !== 'string' && !(opts.body instanceof FormData)) {
             opts.headers['Content-Type'] = 'application/json';
             opts.body = JSON.stringify(opts.body);
         }
@@ -1536,6 +1536,159 @@
         }
     }
 
+    async function renderStudioRoute() {
+        const container = document.getElementById('view-detail');
+        if (!container) return;
+
+        switchView('detail');
+        container.textContent = '';
+
+        let data;
+
+        try {
+            data = await api('api/studio.php');
+        } catch (error) {
+            container.appendChild(el('p', 'detail-empty', error.message));
+            return;
+        }
+
+        const studio = data.studio;
+
+        if (!studio) {
+            const empty = el('section', 'studio-empty');
+            empty.appendChild(el('h2', '', 'Создать студию исполнителя'));
+            const button = el('button', 'btn studio-create-btn', 'Создать');
+            button.type = 'button';
+            button.addEventListener('click', function () {
+                if (typeof window.openStudioEditor === 'function') {
+                    window.openStudioEditor(null);
+                }
+            });
+            empty.appendChild(button);
+            container.appendChild(empty);
+            return;
+        }
+
+        const hero = el('section', 'detail-hero profile-hero studio-hero');
+        const avatar = coverImage();
+        avatar.className = 'detail-avatar';
+        avatar.src = safeMediaUrl(studio.avatar_url, 'assets/img/cover-default.svg');
+        hero.appendChild(avatar);
+
+        if (studio.banner_url) {
+            hero.style.backgroundImage = 'linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,.82)), url("'
+                + safeMediaUrl(studio.banner_url, '') + '")';
+            hero.style.backgroundSize = 'cover';
+            hero.style.backgroundPosition = 'center';
+        }
+
+        const meta = el('div', 'detail-meta');
+        meta.appendChild(el('span', 'detail-kicker', 'Студия исполнителя'));
+        meta.appendChild(el('h2', 'detail-title', studio.name));
+        meta.appendChild(el('span', 'detail-subtitle', studio.bio || 'Музыкальная студия VARO SOUND'));
+        hero.appendChild(meta);
+
+        const edit = el('button', 'profile-edit-btn', 'Редактировать студию');
+        edit.type = 'button';
+        edit.addEventListener('click', function () {
+            if (typeof window.openStudioEditor === 'function') {
+                window.openStudioEditor(studio);
+            }
+        });
+        hero.appendChild(edit);
+        container.appendChild(hero);
+
+        const tabs = el('div', 'studio-tabs');
+        ['music', 'albums', 'playlists'].forEach(function (key) {
+            const label = key === 'music' ? 'Музыка' : (key === 'albums' ? 'Альбомы' : 'Плейлисты');
+            const button = el('button', 'studio-tab' + (key === 'music' ? ' active' : ''), label);
+            button.type = 'button';
+            button.dataset.studioTab = key;
+            button.addEventListener('click', function () {
+                tabs.querySelectorAll('.studio-tab').forEach(function (node) {
+                    node.classList.toggle('active', node === button);
+                });
+                renderTab(key);
+            });
+            tabs.appendChild(button);
+        });
+        container.appendChild(tabs);
+
+        const content = el('section', 'studio-content');
+        container.appendChild(content);
+
+        const submissions = data.submissions || [];
+
+        function renderTab(tab) {
+            content.textContent = '';
+
+            if (tab !== 'music') {
+                const empty = el('div', 'studio-section-empty');
+                empty.appendChild(el('h3', '', tab === 'albums' ? 'Альбомов пока нет' : 'Плейлистов пока нет'));
+                empty.appendChild(el('p', 'muted', 'Раздел появится после добавления материалов.'));
+                content.appendChild(empty);
+                return;
+            }
+
+            const head = el('div', 'studio-content-head');
+            head.appendChild(el('h3', '', 'Музыка'));
+            const add = el('button', 'btn studio-add-btn', '+ Добавить трек');
+            add.type = 'button';
+            add.addEventListener('click', function () {
+                if (typeof window.openStudioUpload === 'function') {
+                    window.openStudioUpload(studio);
+                }
+            });
+            head.appendChild(add);
+            content.appendChild(head);
+
+            if (submissions.length === 0) {
+                const empty = el('div', 'studio-empty studio-empty--music');
+                empty.appendChild(el('h2', '', 'Создать'));
+                const plus = el('button', 'studio-plus', '＋');
+                plus.type = 'button';
+                plus.setAttribute('aria-label', 'Добавить трек');
+                plus.addEventListener('click', function () {
+                    if (typeof window.openStudioUpload === 'function') {
+                        window.openStudioUpload(studio);
+                    }
+                });
+                empty.appendChild(plus);
+                content.appendChild(empty);
+                return;
+            }
+
+            const list = el('div', 'studio-submissions');
+            submissions.forEach(function (submission) {
+                const row = el('article', 'studio-submission');
+                const cover = coverImage();
+                cover.src = safeMediaUrl(submission.cover_url, 'assets/img/cover-default.svg');
+                cover.alt = '';
+                row.appendChild(cover);
+                const copy = el('div', 'studio-submission-copy');
+                copy.appendChild(el('strong', '', submission.title));
+                copy.appendChild(el('small', '', submission.artist
+                    + (submission.album ? ' · ' + submission.album : '')));
+                copy.appendChild(el('span', 'studio-status studio-status--' + submission.status,
+                    submission.status === 'pending' ? 'На проверке'
+                        : (submission.status === 'approved' ? 'Одобрено' : 'Отклонено')));
+                if (submission.review_note) {
+                    copy.appendChild(el('p', 'studio-review-note', submission.review_note));
+                }
+                row.appendChild(copy);
+                const audio = document.createElement('audio');
+                audio.controls = true;
+                audio.preload = 'none';
+                audio.src = submission.audio_url;
+                row.appendChild(audio);
+                list.appendChild(row);
+            });
+            content.appendChild(list);
+        }
+
+        renderTab('music');
+    }
+
     function updateSeoForRoute(path) {
         const clean = String(path || '/').split('?')[0];
         let title = 'VARO SOUND — музыка и подкасты';
@@ -1564,6 +1717,10 @@
         } else if (clean.startsWith('/user/')) {
             title = 'Профиль — VARO SOUND';
             description = 'Профиль слушателя VARO SOUND.';
+            robots = 'noindex,follow';
+        } else if (clean === '/studio') {
+            title = 'Моя студия — VARO SOUND';
+            description = 'Студия исполнителя VARO SOUND.';
             robots = 'noindex,follow';
         } else if (clean === '/queue') {
             title = 'Очередь — VARO SOUND';
@@ -1626,6 +1783,11 @@
 
         if (clean === '/playlists') {
             switchView('home');
+            return;
+        }
+
+        if (clean === '/studio') {
+            renderStudioRoute();
             return;
         }
 
@@ -5674,6 +5836,155 @@
             }
         });
 
+        let studioAvatarData = '';
+        let studioBannerData = '';
+        let studioCoverData = '';
+
+        function openStudioEditor(studio) {
+            const data = studio || {};
+            studioAvatarData = '';
+            studioBannerData = '';
+            document.getElementById('studioEditName').value = data.name || '';
+            document.getElementById('studioEditBio').value = data.bio || '';
+            document.getElementById('studioAvatarPreview').src =
+                safeMediaUrl(data.avatar_url, 'assets/img/cover-default.svg');
+            document.getElementById('studioBannerPreview').src =
+                safeMediaUrl(data.banner_url, 'assets/img/cover-default.svg');
+            document.getElementById('studioEditSubmit').textContent = data.id ? 'Сохранить' : 'Создать';
+            document.getElementById('studioEditError').textContent = '';
+            document.getElementById('studioEditOverlay')?.classList.remove('hidden');
+        }
+
+        function closeStudioEditor() {
+            document.getElementById('studioEditOverlay')?.classList.add('hidden');
+        }
+
+        function bindStudioImage(inputId, previewId, kind) {
+            document.getElementById(inputId)?.addEventListener('change', function () {
+                const file = this.files && this.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = function () {
+                    const value = String(reader.result || '');
+                    document.getElementById(previewId).src = value;
+
+                    if (kind === 'avatar') studioAvatarData = value;
+                    else if (kind === 'banner') studioBannerData = value;
+                    else studioCoverData = value;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        bindStudioImage('studioAvatarInput', 'studioAvatarPreview', 'avatar');
+        bindStudioImage('studioBannerInput', 'studioBannerPreview', 'banner');
+        bindStudioImage('studioCoverInput', 'studioCoverPreview', 'cover');
+
+        window.openStudioEditor = openStudioEditor;
+
+        document.getElementById('studioEditClose')?.addEventListener('click', closeStudioEditor);
+        document.getElementById('studioEditCancel')?.addEventListener('click', closeStudioEditor);
+        document.getElementById('studioEditOverlay')?.addEventListener('click', function (event) {
+            if (event.target.id === 'studioEditOverlay') closeStudioEditor();
+        });
+
+        document.getElementById('studioEditForm')?.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const errorBox = document.getElementById('studioEditError');
+            const name = document.getElementById('studioEditName').value.trim();
+
+            if (name === '') {
+                errorBox.textContent = 'Введите название студии.';
+                return;
+            }
+
+            const body = {
+                action: 'create',
+                name: name,
+                bio: document.getElementById('studioEditBio').value.trim()
+            };
+
+            if (studioAvatarData) body.avatar_data = studioAvatarData;
+            if (studioBannerData) body.banner_data = studioBannerData;
+
+            const submit = document.getElementById('studioEditSubmit');
+            submit.disabled = true;
+
+            try {
+                await api('api/studio.php', { method: 'POST', body: body });
+                closeStudioEditor();
+                showToast('Студия сохранена');
+                renderStudioRoute();
+            } catch (error) {
+                errorBox.textContent = error.message;
+            } finally {
+                submit.disabled = false;
+            }
+        });
+
+        function openStudioUpload(studio) {
+            studioCoverData = '';
+            document.getElementById('studioCoverPreview').src = 'assets/img/cover-default.svg';
+            document.getElementById('studioTrackTitle').value = '';
+            document.getElementById('studioTrackArtist').value = studio ? studio.name : '';
+            document.getElementById('studioTrackAlbum').value = '';
+            document.getElementById('studioTrackAudio').value = '';
+            document.getElementById('studioUploadError').textContent = '';
+            document.getElementById('studioUploadOverlay')?.classList.remove('hidden');
+        }
+
+        window.openStudioUpload = openStudioUpload;
+
+        function closeStudioUpload() {
+            document.getElementById('studioUploadOverlay')?.classList.add('hidden');
+        }
+
+        document.getElementById('studioUploadClose')?.addEventListener('click', closeStudioUpload);
+        document.getElementById('studioUploadCancel')?.addEventListener('click', closeStudioUpload);
+        document.getElementById('studioUploadOverlay')?.addEventListener('click', function (event) {
+            if (event.target.id === 'studioUploadOverlay') closeStudioUpload();
+        });
+
+        document.getElementById('studioUploadForm')?.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const errorBox = document.getElementById('studioUploadError');
+            const title = document.getElementById('studioTrackTitle').value.trim();
+            const artist = document.getElementById('studioTrackArtist').value.trim();
+            const audio = document.getElementById('studioTrackAudio').files[0];
+
+            if (title === '' || artist === '' || !audio) {
+                errorBox.textContent = 'Заполните название, исполнителя и выберите аудио.';
+                return;
+            }
+
+            const form = new FormData();
+            form.append('action', 'submit');
+            form.append('title', title);
+            form.append('artist', artist);
+            form.append('album', document.getElementById('studioTrackAlbum').value.trim());
+            form.append('audio', audio);
+            if (studioCoverData) form.append('cover_data', studioCoverData);
+
+            const submit = document.getElementById('studioUploadSubmit');
+            submit.disabled = true;
+
+            try {
+                await api('api/studio.php', { method: 'POST', body: form });
+                closeStudioUpload();
+                document.getElementById('studioPendingOverlay')?.classList.remove('hidden');
+            } catch (error) {
+                errorBox.textContent = error.message;
+            } finally {
+                submit.disabled = false;
+            }
+        });
+
+        document.getElementById('studioPendingOk')?.addEventListener('click', function () {
+            document.getElementById('studioPendingOverlay')?.classList.add('hidden');
+            renderStudioRoute();
+        });
+
         document.getElementById('playlistCoverInput')?.addEventListener('change', function () {
             const file = this.files && this.files[0];
             const errorBox = document.getElementById('playlistEditError');
@@ -6497,6 +6808,104 @@
         const topbarProfileBtn = document.getElementById('topbarProfileBtn');
         const topbarProfileMenu = document.getElementById('topbarProfileMenu');
 
+        const notificationsBtn = document.getElementById('notificationsBtn');
+        const notificationsMenu = document.getElementById('notificationsMenu');
+        const notificationsBadge = document.getElementById('notificationsBadge');
+        const notificationsList = document.getElementById('notificationsList');
+
+        function renderNotifications(data) {
+            if (!notificationsList) return;
+
+            const items = (data && data.items) || [];
+            const unread = Number(data && data.unread) || 0;
+
+            notificationsList.textContent = '';
+
+            if (notificationsBadge) {
+                notificationsBadge.textContent = String(unread);
+                notificationsBadge.classList.toggle('hidden', unread === 0);
+            }
+
+            notificationsBtn?.classList.toggle('has-unread', unread > 0);
+
+            if (items.length === 0) {
+                notificationsList.appendChild(el('p', 'notifications-empty', 'Уведомлений пока нет'));
+                return;
+            }
+
+            items.forEach(function (item) {
+                const button = el('button', 'notification-item');
+                button.type = 'button';
+                button.classList.toggle('is-unread', Number(item.is_read) === 0);
+                button.appendChild(el('strong', '', item.title || 'Уведомление'));
+                button.appendChild(el('small', '', item.message || ''));
+                button.addEventListener('click', async function () {
+                    try {
+                        await api('api/notifications.php', {
+                            method: 'POST',
+                            body: { id: item.id }
+                        });
+                    } catch (error) {
+                        // ignore
+                    }
+
+                    notificationsMenu?.classList.add('hidden');
+                    notificationsBtn?.setAttribute('aria-expanded', 'false');
+
+                    if (item.link) {
+                        window.location.href = item.link;
+                    } else {
+                        loadNotifications();
+                    }
+                });
+                notificationsList.appendChild(button);
+            });
+        }
+
+        async function loadNotifications() {
+            try {
+                const data = await api('api/notifications.php');
+                renderNotifications(data);
+                return data;
+            } catch (error) {
+                return null;
+            }
+        }
+
+        notificationsBtn?.addEventListener('click', function (event) {
+            event.stopPropagation();
+            const willOpen = notificationsMenu?.classList.contains('hidden');
+            notificationsMenu?.classList.toggle('hidden', !willOpen);
+            this.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+
+            if (willOpen) loadNotifications();
+        });
+
+        notificationsMenu?.addEventListener('click', function (event) {
+            event.stopPropagation();
+        });
+
+        document.addEventListener('click', function () {
+            notificationsMenu?.classList.add('hidden');
+            notificationsBtn?.setAttribute('aria-expanded', 'false');
+        });
+
+        document.getElementById('notificationsReadAll')?.addEventListener('click', async function () {
+            try {
+                await api('api/notifications.php', {
+                    method: 'POST',
+                    body: { all: 1 }
+                });
+                loadNotifications();
+            } catch (error) {
+                // ignore
+            }
+        });
+
+        loadNotifications();
+        window.setInterval(loadNotifications, 60000);
+
+
         document.getElementById('topbarLogo')?.addEventListener('click', function (event) {
             event.preventDefault();
             navigateView('home');
@@ -6517,7 +6926,7 @@
                 }
             });
 
-            topbarProfileMenu.querySelectorAll('[data-topbar-action="settings"], [data-topbar-action="profile"]').forEach(function (button) {
+            topbarProfileMenu.querySelectorAll('[data-topbar-action="settings"], [data-topbar-action="profile"], [data-topbar-action="studio"]').forEach(function (button) {
                 button.addEventListener('click', function () {
                     if (button.dataset.topbarAction === 'profile') {
                         const id = window.APP_USER && window.APP_USER.id
@@ -6525,6 +6934,9 @@
                             : 'me';
                         window.history.pushState({}, '', '/user/' + encodeURIComponent(id));
                         renderProfileRoute();
+                    } else if (button.dataset.topbarAction === 'studio') {
+                        window.history.pushState({}, '', '/studio');
+                        renderStudioRoute();
                     } else {
                         document.getElementById('profileSettingsTrigger')?.click();
                     }

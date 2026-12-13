@@ -13,6 +13,7 @@ function adminNavItems(array $user): array
         ['href' => 'upload-form.php', 'label' => 'Загрузить аудио', 'icon' => '⬆️', 'key' => 'upload'],
         ['href' => 'podcasts.php', 'label' => 'Подкасты', 'icon' => '🎙️', 'key' => 'podcasts'],
         ['href' => 'tracks.php', 'label' => 'Материалы', 'icon' => '🎚️', 'key' => 'tracks'],
+        ['href' => 'studio-reviews.php', 'label' => 'Проверка студий', 'icon' => '🎧', 'key' => 'studio-reviews'],
         ['href' => 'tags.php', 'label' => 'Теги', 'icon' => '🏷️', 'key' => 'tags'],
         ['href' => 'feedback.php', 'label' => 'Обратная связь', 'icon' => '✉️', 'key' => 'feedback'],
     ];

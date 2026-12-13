@@ -830,3 +830,53 @@
 .captcha-actions .sources-save:hover {
     background: #8ff0b8;
 }
+.studio-review-card {
+    margin-bottom: 12px;
+    padding: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.studio-review-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.studio-review-cover {
+    width: 54px;
+    height: 54px;
+    border-radius: 6px;
+    object-fit: cover;
+}
+
+.studio-review-head h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+}
+
+.studio-review-head p {
+    margin: 0 0 5px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.studio-review-card audio {
+    width: 100%;
+    height: 36px;
+    margin-bottom: 10px;
+}
+
+.studio-review-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 8px;
+    padding: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.22);
+    color: #fff;
+    font: inherit;
+}
