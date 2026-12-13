@@ -4767,3 +4767,39 @@ img.library-playlist-cover {
 .search-source[data-search-source="varo"].active {
     color: #08080c;
 }
+.studio-submission {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+}
+
+.studio-submission-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+.studio-row-action {
+    padding: 5px 7px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 5px;
+    background: transparent;
+    color: #b9b9c2;
+    font: inherit;
+    font-size: 9px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.studio-row-action:hover {
+    border-color: rgba(255, 255, 255, 0.32);
+    color: #fff;
+}
+
+.studio-row-action--danger:hover {
+    border-color: #ff7d88;
+    color: #ff9aa2;
+}
+
+.studio-collection-delete {
+    margin-left: 6px;
+}

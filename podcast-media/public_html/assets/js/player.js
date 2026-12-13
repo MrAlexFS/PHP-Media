@@ -1686,6 +1686,28 @@
                     copy.appendChild(el('span', 'studio-status studio-status--rejected', 'Файл недоступен'));
                 }
                 row.appendChild(copy);
+
+                const actions = el('div', 'studio-submission-actions');
+                const editButton = el('button', 'studio-row-action', 'Редактировать');
+                editButton.type = 'button';
+                editButton.addEventListener('click', function (event) {
+                    event.stopPropagation();
+                    if (typeof window.openStudioSubmissionEditor === 'function') {
+                        window.openStudioSubmissionEditor(submission);
+                    }
+                });
+                const deleteButton = el('button', 'studio-row-action studio-row-action--danger', 'Удалить');
+                deleteButton.type = 'button';
+                deleteButton.addEventListener('click', function (event) {
+                    event.stopPropagation();
+                    if (typeof window.deleteStudioSubmission === 'function') {
+                        window.deleteStudioSubmission(submission);
+                    }
+                });
+                actions.appendChild(editButton);
+                actions.appendChild(deleteButton);
+                row.appendChild(actions);
+
                 row.tabIndex = 0;
                 row.setAttribute('role', 'button');
                 row.setAttribute('aria-label', 'Слушать ' + submission.title);
@@ -1800,6 +1822,18 @@
             }
         });
         hero.appendChild(edit);
+
+        const removeCollection = el('button', 'btn btn-secondary studio-collection-delete', 'Удалить');
+        removeCollection.type = 'button';
+        removeCollection.addEventListener('click', function () {
+            if (typeof window.deleteStudioSubmission === 'function') {
+                window.deleteStudioSubmission({
+                    id: collection.id,
+                    title: collection.title
+                });
+            }
+        });
+        hero.appendChild(removeCollection);
         container.appendChild(hero);
 
         const back = el('button', 'btn btn-secondary studio-back-btn', '← В студию');
@@ -6208,6 +6242,145 @@
             document.getElementById('studioPendingOverlay')?.classList.add('hidden');
             renderStudioRoute();
         });
+
+        let studioSubmissionCoverData = '';
+        let studioSubmissionBannerData = '';
+        let studioSubmissionCurrent = null;
+
+        function openStudioSubmissionEditor(submission) {
+            studioSubmissionCurrent = submission;
+            studioSubmissionCoverData = '';
+            studioSubmissionBannerData = '';
+
+            const isCollection = submission.kind === 'album' || submission.kind === 'playlist';
+            document.getElementById('studioSubmissionId').value = submission.id;
+            document.getElementById('studioSubmissionKind').value = submission.kind || 'music';
+            document.getElementById('studioSubmissionTitle').value = submission.title || '';
+            document.getElementById('studioSubmissionArtist').value = submission.artist || '';
+            document.getElementById('studioSubmissionDescription').value = submission.description || '';
+            document.getElementById('studioSubmissionLyrics').value = submission.lyrics || '';
+            document.getElementById('studioSubmissionCoverPreview').src =
+                safeMediaUrl(submission.cover_url, 'assets/img/cover-default.svg');
+            document.getElementById('studioSubmissionBannerPreview').src =
+                safeMediaUrl(submission.banner_url, 'assets/img/cover-default.svg');
+            document.getElementById('studioSubmissionBannerWrap').classList.toggle('hidden', !isCollection);
+            document.getElementById('studioSubmissionArtistField').classList.toggle('hidden', isCollection);
+            document.getElementById('studioSubmissionLyricsField').classList.toggle('hidden', isCollection);
+            document.getElementById('studioSubmissionArtist').required = !isCollection;
+            document.getElementById('studioSubmissionError').textContent = '';
+            document.getElementById('studioSubmissionOverlay')?.classList.remove('hidden');
+        }
+
+        function closeStudioSubmissionEditor() {
+            document.getElementById('studioSubmissionOverlay')?.classList.add('hidden');
+        }
+
+        window.openStudioSubmissionEditor = openStudioSubmissionEditor;
+
+        document.getElementById('studioSubmissionClose')?.addEventListener('click', closeStudioSubmissionEditor);
+        document.getElementById('studioSubmissionCancel')?.addEventListener('click', closeStudioSubmissionEditor);
+        document.getElementById('studioSubmissionOverlay')?.addEventListener('click', function (event) {
+            if (event.target.id === 'studioSubmissionOverlay') closeStudioSubmissionEditor();
+        });
+
+        document.getElementById('studioSubmissionCoverInput')?.addEventListener('change', function () {
+            const file = this.files && this.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function () {
+                studioSubmissionCoverData = String(reader.result || '');
+                document.getElementById('studioSubmissionCoverPreview').src = studioSubmissionCoverData;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('studioSubmissionBannerInput')?.addEventListener('change', function () {
+            const file = this.files && this.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function () {
+                studioSubmissionBannerData = String(reader.result || '');
+                document.getElementById('studioSubmissionBannerPreview').src = studioSubmissionBannerData;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('studioSubmissionForm')?.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const submission = studioSubmissionCurrent;
+            if (!submission) return;
+
+            const errorBox = document.getElementById('studioSubmissionError');
+            const title = document.getElementById('studioSubmissionTitle').value.trim();
+            const artist = document.getElementById('studioSubmissionArtist').value.trim();
+            const isCollection = submission.kind === 'album' || submission.kind === 'playlist';
+
+            if (title === '' || (!isCollection && artist === '')) {
+                errorBox.textContent = isCollection ? 'Введите название.' : 'Введите название и исполнителя.';
+                return;
+            }
+
+            const body = {
+                action: 'update_submission',
+                submission_id: submission.id,
+                title: title,
+                artist: artist,
+                description: document.getElementById('studioSubmissionDescription').value.trim(),
+                lyrics: document.getElementById('studioSubmissionLyrics').value
+            };
+
+            if (studioSubmissionCoverData) body.cover_data = studioSubmissionCoverData;
+            if (isCollection && studioSubmissionBannerData) body.banner_data = studioSubmissionBannerData;
+
+            try {
+                await api('api/studio.php', { method: 'POST', body: body });
+                closeStudioSubmissionEditor();
+                showToast('Изменения сохранены');
+                refreshStudioAfterMutation();
+            } catch (error) {
+                errorBox.textContent = error.message;
+            }
+        });
+
+        async function deleteStudioSubmission(submission) {
+            if (!submission || !submission.id) return;
+
+            if (!window.confirm('Удалить материал «' + (submission.title || '') + '»?')) {
+                return;
+            }
+
+            try {
+                await api('api/studio.php', {
+                    method: 'POST',
+                    body: {
+                        action: 'delete_submission',
+                        submission_id: submission.id
+                    }
+                });
+                showToast('Материал удалён');
+                if (window.location.pathname.indexOf('/studio/collection/') === 0) {
+                    window.history.pushState({}, '', '/studio');
+                    renderStudioRoute();
+                } else {
+                    refreshStudioAfterMutation();
+                }
+            } catch (error) {
+                showToast(error.message);
+            }
+        }
+
+        window.deleteStudioSubmission = deleteStudioSubmission;
+
+        function refreshStudioAfterMutation() {
+            if (window.location.pathname.indexOf('/studio/collection/') === 0) {
+                const id = window.location.pathname.split('/').pop();
+                renderStudioCollection(id);
+            } else {
+                renderStudioRoute();
+            }
+        }
 
         let studioCollectionCurrent = null;
         let studioCollectionCoverData = '';

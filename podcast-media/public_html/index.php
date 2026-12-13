@@ -1073,6 +1073,54 @@ function assetUrl(string $path): string
     </div>
 </div>
 
+<div class="modal-overlay hidden" id="studioSubmissionOverlay">
+    <div class="modal-card profile-edit-modal">
+        <div class="modal-head">
+            <h3>Редактировать материал</h3>
+            <button class="modal-close" id="studioSubmissionClose" type="button" aria-label="Закрыть">×</button>
+        </div>
+        <form id="studioSubmissionForm">
+            <input id="studioSubmissionId" type="hidden">
+            <input id="studioSubmissionKind" type="hidden">
+            <div class="profile-avatar-editor">
+                <label class="profile-avatar-preview" for="studioSubmissionCoverInput">
+                    <img id="studioSubmissionCoverPreview" src="assets/img/cover-default.svg" alt="Обложка">
+                    <span>Обложка</span>
+                </label>
+                <input id="studioSubmissionCoverInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+            </div>
+            <div class="profile-banner-editor hidden" id="studioSubmissionBannerWrap">
+                <label class="profile-banner-preview" for="studioSubmissionBannerInput">
+                    <img id="studioSubmissionBannerPreview" src="assets/img/cover-default.svg" alt="Баннер">
+                    <span>Баннер</span>
+                </label>
+                <input id="studioSubmissionBannerInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+            </div>
+            <label class="playlist-field">
+                <span>Название *</span>
+                <input id="studioSubmissionTitle" type="text" maxlength="200" required>
+            </label>
+            <label class="playlist-field" id="studioSubmissionArtistField">
+                <span>Исполнитель *</span>
+                <input id="studioSubmissionArtist" type="text" maxlength="200">
+            </label>
+            <label class="playlist-field">
+                <span>Описание</span>
+                <textarea id="studioSubmissionDescription" maxlength="5000" rows="3"></textarea>
+            </label>
+            <label class="playlist-field" id="studioSubmissionLyricsField">
+                <span>Текст песни</span>
+                <textarea id="studioSubmissionLyrics" maxlength="50000" rows="7"></textarea>
+            </label>
+            <div id="studioSubmissionError" class="form-error"></div>
+            <div class="playlist-edit-actions">
+                <button class="btn" id="studioSubmissionSubmit" type="submit">Сохранить</button>
+                <button class="btn btn-secondary" id="studioSubmissionCancel" type="button">Отмена</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="modal-overlay hidden" id="studioCollectionOverlay">
     <div class="modal-card profile-edit-modal">
         <div class="modal-head">

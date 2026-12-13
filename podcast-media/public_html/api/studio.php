@@ -388,6 +388,107 @@ if ($action === 'update_collection') {
     jsonOut(['status' => 'ok', 'message' => 'Изменения сохранены.']);
 }
 
+if ($action === 'update_submission') {
+    $submissionId = intParam($data, 'submission_id', 1);
+
+    $stmt = $pdo->prepare(
+        'SELECT * FROM studio_submissions
+         WHERE id = :id AND user_id = :user_id LIMIT 1'
+    );
+    $stmt->execute(['id' => $submissionId, 'user_id' => $userId]);
+    $submission = $stmt->fetch();
+
+    if ($submission === false) {
+        jsonFail(404, 'Материал не найден.');
+    }
+
+    $kind = (string) $submission['kind'];
+    $isCollection = in_array($kind, ['album', 'playlist'], true);
+    $title = mb_substr(trim((string) ($data['title'] ?? '')), 0, 200);
+    $artist = mb_substr(trim((string) ($data['artist'] ?? '')), 0, 200);
+    $description = mb_substr(trim((string) ($data['description'] ?? '')), 0, 5000);
+    $lyrics = mb_substr(trim((string) ($data['lyrics'] ?? '')), 0, 50000);
+
+    if ($title === '' || (!$isCollection && $artist === '')) {
+        jsonFail(422, $isCollection ? 'Введите название.' : 'Введите название и исполнителя.');
+    }
+
+    if ($isCollection) {
+        $artist = (string) $submission['artist'];
+        $lyrics = '';
+    }
+
+    $cover = $submission['cover_path'] ?? null;
+    $banner = $submission['banner_path'] ?? null;
+
+    if (!empty($data['cover_data'])) {
+        $newCover = $media->saveImageData((string) $data['cover_data'], $userId, 'cover');
+        if ($newCover !== null) {
+            if ($cover) $media->delete($cover, 'cover');
+            $cover = $newCover;
+        }
+    }
+
+    if ($isCollection && !empty($data['banner_data'])) {
+        $newBanner = $media->saveImageData((string) $data['banner_data'], $userId, 'banner');
+        if ($newBanner !== null) {
+            if ($banner) $media->delete($banner, 'banner');
+            $banner = $newBanner;
+        }
+    }
+
+    $stmt = $pdo->prepare(
+        'UPDATE studio_submissions
+         SET title = :title, artist = :artist, description = :description,
+             lyrics = :lyrics, cover_path = :cover, banner_path = :banner
+         WHERE id = :id AND user_id = :user_id'
+    );
+    $stmt->execute([
+        'title' => $title,
+        'artist' => $artist,
+        'description' => $description !== '' ? $description : null,
+        'lyrics' => $isCollection ? null : ($lyrics !== '' ? $lyrics : null),
+        'cover' => $cover,
+        'banner' => $banner,
+        'id' => $submissionId,
+        'user_id' => $userId,
+    ]);
+
+    jsonOut(['status' => 'ok', 'message' => 'Изменения сохранены.']);
+}
+
+if ($action === 'delete_submission') {
+    $submissionId = intParam($data, 'submission_id', 1);
+
+    $stmt = $pdo->prepare(
+        'SELECT id, title, audio_path, cover_path, banner_path
+         FROM studio_submissions
+         WHERE id = :id AND user_id = :user_id LIMIT 1'
+    );
+    $stmt->execute(['id' => $submissionId, 'user_id' => $userId]);
+    $submission = $stmt->fetch();
+
+    if ($submission === false) {
+        jsonFail(404, 'Материал не найден.');
+    }
+
+    try {
+        $pdo->beginTransaction();
+        $pdo->prepare('DELETE FROM studio_submissions WHERE id = :id AND user_id = :user_id')
+            ->execute(['id' => $submissionId, 'user_id' => $userId]);
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        jsonFail(500, 'Не удалось удалить материал.');
+    }
+
+    $media->delete($submission['cover_path'] ?? null, 'cover');
+    $media->delete($submission['banner_path'] ?? null, 'banner');
+    $media->delete($submission['audio_path'] ?? null, 'audio');
+
+    jsonOut(['status' => 'ok', 'message' => 'Материал удалён.']);
+}
+
 if ($action === 'add_collection_track') {
     $collectionId = intParam($data, 'collection_id', 1);
     $submissionId = intParam($data, 'submission_id', 1);
