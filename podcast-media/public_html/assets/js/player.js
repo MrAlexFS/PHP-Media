@@ -1387,6 +1387,7 @@
             const data = await api('api/playlists.php?id=' + encodeURIComponent(id));
             const playlist = data.playlist || {};
             const tracks = data.tracks || playlist.tracks || [];
+            state.currentPlaylist = playlist;
             const block = detailHeader(
                 'Плейлист',
                 playlist.name || 'Плейлист',
@@ -1395,6 +1396,27 @@
                 false
             );
             container.appendChild(block.hero);
+
+            const coverNode = block.hero.querySelector('.detail-cover');
+
+            if (coverNode) {
+                const coverWrap = el('div', 'playlist-cover-edit-wrap');
+                coverNode.parentNode.insertBefore(coverWrap, coverNode);
+                coverWrap.appendChild(coverNode);
+
+                const editButton = el('button', 'playlist-cover-edit-btn');
+                editButton.type = 'button';
+                editButton.setAttribute('aria-label', 'Редактировать плейлист');
+                editButton.appendChild(el('span', 'playlist-cover-edit-icon', '✎'));
+                editButton.appendChild(el('span', '', 'Редактировать'));
+                editButton.addEventListener('click', function (event) {
+                    event.stopPropagation();
+                    if (typeof window.openPlaylistEditor === 'function') {
+                        window.openPlaylistEditor(playlist);
+                    }
+                });
+                coverWrap.appendChild(editButton);
+            }
 
             if (playlist.cover) {
                 applyCoverPalette(block.hero, playlist.cover);
@@ -5489,6 +5511,8 @@
             }, 50);
         }
 
+        window.openPlaylistEditor = openPlaylistEditor;
+
         function closePlaylistEditor() {
             document.getElementById('playlistEditOverlay')?.classList.add('hidden');
             state.editingPlaylist = null;
@@ -5551,6 +5575,11 @@
 
                 if (pending) {
                     await addTrackToPlaylist(data.playlist.id, pending);
+                }
+
+                if (editing
+                    && window.location.pathname === '/playlist/' + editing.id) {
+                    renderPlaylistRoute(editing.id);
                 }
             } catch (error) {
                 errorBox.textContent = error.message;

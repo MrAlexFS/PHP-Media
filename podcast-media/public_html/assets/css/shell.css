@@ -4034,3 +4034,62 @@ img.library-playlist-cover {
     font-size: 14px;
     line-height: 1.5;
 }
+.playlist-cover-edit-wrap {
+    position: relative;
+    width: 232px;
+    height: 232px;
+    flex: 0 0 232px;
+    overflow: hidden;
+    border-radius: 8px;
+}
+
+.playlist-cover-edit-wrap .detail-cover {
+    width: 100%;
+    height: 100%;
+    flex: none;
+    border-radius: 8px;
+}
+
+.playlist-cover-edit-btn {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 0;
+    background: rgba(0, 0, 0, 0.62);
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    opacity: 0;
+    cursor: pointer;
+    transition: opacity 0.18s ease;
+}
+
+.playlist-cover-edit-wrap:hover .playlist-cover-edit-btn,
+.playlist-cover-edit-btn:focus-visible {
+    opacity: 1;
+}
+
+.playlist-cover-edit-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.94);
+    color: #111;
+    font-size: 24px;
+    line-height: 1;
+}
+
+@media (max-width: 760px) {
+    .playlist-cover-edit-wrap {
+        width: 180px;
+        height: 180px;
+        flex-basis: 180px;
+    }
+}
